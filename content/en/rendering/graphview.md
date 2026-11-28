@@ -58,6 +58,30 @@ g.NodeColor = func(n toolkit.GraphNode) (toolkit.RGBA, bool) { return c, true }
 comparable with `==`. Code that compared nodes must use `reflect.DeepEqual` or
 compare the ids.
 
+## Icons
+
+Since toolkit v0.415.0 a node, a toggle or a badge can carry an icon by name
+instead of a text glyph:
+
+```go
+import "github.com/go-widgets/toolkit/iconoir"
+
+g.Icons = iconoir.Drawer // resolves the names; the toolkit links no icon set itself
+hub := toolkit.GraphNode{ID: "gw", Label: "gateway", Shape: toolkit.GraphShapeGateway, Icon: "wifi"}
+mute := toolkit.GraphToggle{ID: "mute", Label: "Mute", Glyph: "S", Icon: "sound-high"} // host picks "sound-off" when muted
+badge := toolkit.GraphBadge{Icon: "sound-off", Text: "muted"}
+```
+
+- `GraphNode.Icon` is drawn left of the label, which moves right.
+- `GraphToggle.Icon` and `GraphBadge.Icon` replace their `Glyph`. The toggle
+  icon takes the chip's ink in both states; the host swaps the name with `On`.
+- The text `Glyph` stays the fallback: no `Icons`, an empty name, or a name the
+  resolver returns `nil` for, draws the glyph.
+- `Icons` is any `func(name string) func(painter.Painter, Rect, RGBA)`, so a
+  program that needs only a few icons can supply its own small table instead
+  of importing the full Iconoir set.
+- The new fields are strings: they add nothing non-comparable to `GraphNode`.
+
 ## Zoom
 
 The labels follow the zoom through `FontScaler`. Two limits are deliberate:
