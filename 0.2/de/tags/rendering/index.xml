@@ -969,4 +969,43 @@ Kanten, 32 Anschlüsse pro Seite, Koordinaten innerhalb von ±1e6 (&lt;code&gt;N
 &lt;p&gt;Touch-Gesten und Verbinden per Tastatur sind nicht implementiert.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="barrierefreiheit"&gt;Barrierefreiheit&lt;span class="hx:absolute hx:-mt-20" id="barrierefreiheit"&gt;&lt;/span&gt;
 &lt;a href="#barrierefreiheit" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; ist eine Gruppe namens „node graph editor“, deren Wert„N nodes, M edges“ lautet. Ihre Kinder sind je ein Baumelement pro sichtbarem
-Knoten und ein Listenelement pro sichtbarer Kante.&lt;/p&gt;</description></item></channel></rss>
+Knoten und ein Listenelement pro sichtbarer Kante.&lt;/p&gt;</description></item><item><title>Änderungen am Toolkit: v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/de/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/de/rendering/toolkit-changes/</guid><description>
+&lt;h2 data-hextra-search-id="abgewiesene-kinder-werden-nicht-gezeichnet"&gt;Abgewiesene Kinder werden nicht gezeichnet&lt;span class="hx:absolute hx:-mt-20" id="abgewiesene-kinder-werden-nicht-gezeichnet"&gt;&lt;/span&gt;
+&lt;a href="#abgewiesene-kinder-werden-nicht-gezeichnet" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt; und &lt;code&gt;VBox&lt;/code&gt; geben einem Kind, für das sie keinen Platz haben (ein&lt;code&gt;AddOptional&lt;/code&gt;-Kind oder ein verdrängtes festes Kind), leere Grenzen und rufen
+seit v0.418.0 sein &lt;code&gt;Draw&lt;/code&gt; nicht mehr auf. Früher zentrierte ein &lt;code&gt;Label&lt;/code&gt; mit
+leeren Grenzen seinen Text trotzdem darauf und hinterließ Glyphen bei
+negativen Versätzen, sichtbar in der oberen linken Fensterecke.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="timeserieschartlocation"&gt;TimeSeriesChart.Location&lt;span class="hx:absolute hx:-mt-20" id="timeserieschartlocation"&gt;&lt;/span&gt;
+&lt;a href="#timeserieschartlocation" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;TimeSeriesChart.Location&lt;/code&gt; (&lt;code&gt;*time.Location&lt;/code&gt;) ist die Zeitzone der
+Zeitachsenbeschriftungen und der vertikalen Gitterstriche. Der Standard ist nil,das bedeutet &lt;code&gt;time.Local&lt;/code&gt;, wie bisher.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;NewTimeSeriesChart&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Location&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;time&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;UTC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// dieselben Beschriftungen auf jedem Rechner&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="inkompatibel-graphnode-ist-nicht-mehr-vergleichbar"&gt;Inkompatibel: GraphNode ist nicht mehr vergleichbar&lt;span class="hx:absolute hx:-mt-20" id="inkompatibel-graphnode-ist-nicht-mehr-vergleichbar"&gt;&lt;/span&gt;
+&lt;a href="#inkompatibel-graphnode-ist-nicht-mehr-vergleichbar" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.GraphNode&lt;/code&gt; enthält Slices (&lt;code&gt;Badges&lt;/code&gt;, &lt;code&gt;Toggles&lt;/code&gt;) und ist daher nicht mehr
+vergleichbar: &lt;code&gt;a == b&lt;/code&gt;, ein Map-Schlüssel oder eine generische&lt;code&gt;comparable&lt;/code&gt;-Einschränkung auf diesen Typ lassen sich nicht mehr kompilieren.Vergleichen Sie Knotenlisten mit &lt;code&gt;reflect.DeepEqual&lt;/code&gt;, mit einer expliziten
+Gleichheitsfunktion oder über die ID:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;same&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;reflect&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;DeepEqual&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;oldNodes&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;newNodes&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;</description></item></channel></rss>

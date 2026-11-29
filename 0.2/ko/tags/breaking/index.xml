@@ -1,0 +1,34 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Breaking</title><link>https://go-widgets.github.io/docs/0.2/ko/tags/breaking/</link><description>Recent content in Breaking on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>ko</language><atom:link href="https://go-widgets.github.io/docs/0.2/ko/tags/breaking/index.xml" rel="self" type="application/rss+xml"/><item><title>toolkit 변경 사항: v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/toolkit-changes/</guid><description>
+&lt;h2 data-hextra-search-id="제외된-자식은-그려지지-않습니다"&gt;제외된 자식은 그려지지 않습니다&lt;span class="hx:absolute hx:-mt-20" id="제외된-자식은-그려지지-않습니다"&gt;&lt;/span&gt;
+&lt;a href="#%ec%a0%9c%ec%99%b8%eb%90%9c-%ec%9e%90%ec%8b%9d%ec%9d%80-%ea%b7%b8%eb%a0%a4%ec%a7%80%ec%a7%80-%ec%95%8a%ec%8a%b5%eb%8b%88%eb%8b%a4" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt;와 &lt;code&gt;VBox&lt;/code&gt;는 자리가 없는 자식(&lt;code&gt;AddOptional&lt;/code&gt; 자식이나 밀려난 고정 자식)에게 빈 경계를 주며, v0.418.0부터 그 &lt;code&gt;Draw&lt;/code&gt;를 호출하지 않습니다. 이전에는 빈 경계를 가진 &lt;code&gt;Label&lt;/code&gt;도 그 위에 텍스트를 가운데 정렬해 그렸고, 음수 오프셋에 글리프가 남아 창의 왼쪽 위 모서리에 나타났습니다.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="timeserieschartlocation"&gt;TimeSeriesChart.Location&lt;span class="hx:absolute hx:-mt-20" id="timeserieschartlocation"&gt;&lt;/span&gt;
+&lt;a href="#timeserieschartlocation" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;TimeSeriesChart.Location&lt;/code&gt;(&lt;code&gt;*time.Location&lt;/code&gt;)은 시간 축 레이블과 세로 그리드 눈금의 시간대입니다. 기본값은 nil이며, 이전처럼 &lt;code&gt;time.Local&lt;/code&gt;을 뜻합니다.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;NewTimeSeriesChart&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Location&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;time&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;UTC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// 어느 기기에서나 같은 레이블&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="코드 복사"
+aria-label="코드 복사"
+data-copied-label="복사됨!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="호환성-깨짐-graphnode는-더-이상-비교할-수-없습니다"&gt;호환성 깨짐: GraphNode는 더 이상 비교할 수 없습니다&lt;span class="hx:absolute hx:-mt-20" id="호환성-깨짐-graphnode는-더-이상-비교할-수-없습니다"&gt;&lt;/span&gt;
+&lt;a href="#%ed%98%b8%ed%99%98%ec%84%b1-%ea%b9%a8%ec%a7%90-graphnode%eb%8a%94-%eb%8d%94-%ec%9d%b4%ec%83%81-%eb%b9%84%ea%b5%90%ed%95%a0-%ec%88%98-%ec%97%86%ec%8a%b5%eb%8b%88%eb%8b%a4" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.GraphNode&lt;/code&gt;는 슬라이스(&lt;code&gt;Badges&lt;/code&gt;, &lt;code&gt;Toggles&lt;/code&gt;)를 가지므로 비교할 수 없습니다. &lt;code&gt;a == b&lt;/code&gt;, 맵 키, 이 타입에 대한 &lt;code&gt;comparable&lt;/code&gt; 제약은 더 이상 컴파일되지 않습니다. 노드 목록은 &lt;code&gt;reflect.DeepEqual&lt;/code&gt;, 명시적인 동등 함수, 또는 id로 비교하세요.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;same&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;reflect&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;DeepEqual&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;oldNodes&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;newNodes&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="코드 복사"
+aria-label="코드 복사"
+data-copied-label="복사됨!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;</description></item></channel></rss>

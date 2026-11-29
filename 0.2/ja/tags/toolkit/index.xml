@@ -505,4 +505,37 @@ data-copied-label="コピーしました！"
 &lt;/table&gt;
 &lt;p&gt;タッチ操作とキーボードによる接続は実装されていません。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="アクセシビリティ"&gt;アクセシビリティ&lt;span class="hx:absolute hx:-mt-20" id="アクセシビリティ"&gt;&lt;/span&gt;
-&lt;a href="#%e3%82%a2%e3%82%af%e3%82%bb%e3%82%b7%e3%83%93%e3%83%aa%e3%83%86%e3%82%a3" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; は「node graph editor」という名前のグループで、値は「N nodes, M edges」です。子は、表示中のノードごとのツリー項目と、表示中のエッジごとのリスト項目です。&lt;/p&gt;</description></item></channel></rss>
+&lt;a href="#%e3%82%a2%e3%82%af%e3%82%bb%e3%82%b7%e3%83%93%e3%83%aa%e3%83%86%e3%82%a3" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; は「node graph editor」という名前のグループで、値は「N nodes, M edges」です。子は、表示中のノードごとのツリー項目と、表示中のエッジごとのリスト項目です。&lt;/p&gt;</description></item><item><title>toolkit の変更: v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/ja/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ja/rendering/toolkit-changes/</guid><description>
+&lt;h2 data-hextra-search-id="除外された子は描画されません"&gt;除外された子は描画されません&lt;span class="hx:absolute hx:-mt-20" id="除外された子は描画されません"&gt;&lt;/span&gt;
+&lt;a href="#%e9%99%a4%e5%a4%96%e3%81%95%e3%82%8c%e3%81%9f%e5%ad%90%e3%81%af%e6%8f%8f%e7%94%bb%e3%81%95%e3%82%8c%e3%81%be%e3%81%9b%e3%82%93" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt; と &lt;code&gt;VBox&lt;/code&gt; は、置き場所のない子(&lt;code&gt;AddOptional&lt;/code&gt; の子や押し出された固定の子)に空の境界を与え、v0.418.0 からはその &lt;code&gt;Draw&lt;/code&gt; を呼びません。以前は、空の境界を持つ &lt;code&gt;Label&lt;/code&gt; でもその上にテキストを中央揃えで描き、負のオフセットにグリフが残って、ウィンドウの左上隅に現れていました。&lt;/p&gt;
+&lt;h2 data-hextra-search-id="timeserieschartlocation"&gt;TimeSeriesChart.Location&lt;span class="hx:absolute hx:-mt-20" id="timeserieschartlocation"&gt;&lt;/span&gt;
+&lt;a href="#timeserieschartlocation" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;TimeSeriesChart.Location&lt;/code&gt;(&lt;code&gt;*time.Location&lt;/code&gt;)は、時間軸のラベルと縦のグリッド目盛りのタイムゾーンです。既定値は nil で、これまでどおり &lt;code&gt;time.Local&lt;/code&gt; を意味します。&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;NewTimeSeriesChart&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Location&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;time&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;UTC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// どのマシンでも同じラベル&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="コードをコピー"
+aria-label="コードをコピー"
+data-copied-label="コピーしました！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="互換性なし-graphnode-は比較できなくなりました"&gt;互換性なし: GraphNode は比較できなくなりました&lt;span class="hx:absolute hx:-mt-20" id="互換性なし-graphnode-は比較できなくなりました"&gt;&lt;/span&gt;
+&lt;a href="#%e4%ba%92%e6%8f%9b%e6%80%a7%e3%81%aa%e3%81%97-graphnode-%e3%81%af%e6%af%94%e8%bc%83%e3%81%a7%e3%81%8d%e3%81%aa%e3%81%8f%e3%81%aa%e3%82%8a%e3%81%be%e3%81%97%e3%81%9f" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.GraphNode&lt;/code&gt; はスライス(&lt;code&gt;Badges&lt;/code&gt;、&lt;code&gt;Toggles&lt;/code&gt;)を持つため比較できません。&lt;code&gt;a == b&lt;/code&gt;、マップのキー、この型への &lt;code&gt;comparable&lt;/code&gt; 制約はコンパイルできなくなります。ノードのリストは &lt;code&gt;reflect.DeepEqual&lt;/code&gt;、明示的な等価関数、または id で比較してください。&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;same&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;reflect&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;DeepEqual&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;oldNodes&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;newNodes&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="コードをコピー"
+aria-label="コードをコピー"
+data-copied-label="コピーしました！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;</description></item></channel></rss>

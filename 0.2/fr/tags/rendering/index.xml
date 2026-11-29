@@ -149,4 +149,45 @@ ports par côté, coordonnées dans ±1e6 (&lt;code&gt;NaN&lt;/code&gt; devient 
 &lt;h2 data-hextra-search-id="accessibilité"&gt;Accessibilité&lt;span class="hx:absolute hx:-mt-20" id="accessibilité"&gt;&lt;/span&gt;
 &lt;a href="#accessibilit%c3%a9" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; est un groupe nommé « node graph editor » dont la valeur
 indique « N nodes, M edges ». Ses enfants sont un élément d&amp;rsquo;arbre par nœud
-visible et un élément de liste par arête visible.&lt;/p&gt;</description></item></channel></rss>
+visible et un élément de liste par arête visible.&lt;/p&gt;</description></item><item><title>Changements du toolkit : v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/fr/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/fr/rendering/toolkit-changes/</guid><description>
+&lt;h2 data-hextra-search-id="les-enfants-écartés-ne-sont-pas-dessinés"&gt;Les enfants écartés ne sont pas dessinés&lt;span class="hx:absolute hx:-mt-20" id="les-enfants-écartés-ne-sont-pas-dessinés"&gt;&lt;/span&gt;
+&lt;a href="#les-enfants-%c3%a9cart%c3%a9s-ne-sont-pas-dessin%c3%a9s" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt; et &lt;code&gt;VBox&lt;/code&gt; donnent des bornes vides à un enfant pour lequel elles n&amp;rsquo;ont
+pas de place (un enfant &lt;code&gt;AddOptional&lt;/code&gt;, ou un enfant fixe évincé) et, depuis la
+v0.418.0, n&amp;rsquo;appellent plus son &lt;code&gt;Draw&lt;/code&gt;. Avant, un &lt;code&gt;Label&lt;/code&gt; aux bornes vides
+centrait quand même son texte dessus et laissait des glyphes à des décalages
+négatifs, visibles dans le coin supérieur gauche de la fenêtre.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="timeserieschartlocation"&gt;TimeSeriesChart.Location&lt;span class="hx:absolute hx:-mt-20" id="timeserieschartlocation"&gt;&lt;/span&gt;
+&lt;a href="#timeserieschartlocation" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;TimeSeriesChart.Location&lt;/code&gt; (&lt;code&gt;*time.Location&lt;/code&gt;) est le fuseau des libellés de
+l&amp;rsquo;axe du temps et des graduations verticales de la grille. Il vaut nil par
+défaut, ce qui signifie &lt;code&gt;time.Local&lt;/code&gt;, comme avant.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;NewTimeSeriesChart&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;c&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Location&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;time&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;UTC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// les mêmes libellés sur toutes les machines&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="rupture--graphnode-nest-plus-comparable"&gt;Rupture : GraphNode n&amp;rsquo;est plus comparable&lt;span class="hx:absolute hx:-mt-20" id="rupture--graphnode-nest-plus-comparable"&gt;&lt;/span&gt;
+&lt;a href="#rupture--graphnode-nest-plus-comparable" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.GraphNode&lt;/code&gt; contient des slices (&lt;code&gt;Badges&lt;/code&gt;, &lt;code&gt;Toggles&lt;/code&gt;) et n&amp;rsquo;est donc plus
+comparable : &lt;code&gt;a == b&lt;/code&gt;, une clé de map ou une contrainte générique &lt;code&gt;comparable&lt;/code&gt;
+sur ce type ne compilent plus. Comparez les listes de nœuds avec&lt;code&gt;reflect.DeepEqual&lt;/code&gt;, avec une fonction d&amp;rsquo;égalité explicite, ou par identifiant :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;same&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;reflect&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;DeepEqual&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;oldNodes&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;newNodes&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;</description></item></channel></rss>
