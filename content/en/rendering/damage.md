@@ -156,7 +156,8 @@ least 1), and the row follows from the scroll offset. A point with
 hits no cell, and neither does an index at or beyond the model length. The
 exported `ScrollOffset` is not clamped when the grid is resized, while `Draw`
 uses the clamped value, so a row computed from it can be wrong after the grid
-grows.
+grows. After a resize (`SetBounds`), call `g.ScrollTo(g.ScrollOffset)` before
+hit-testing: it clamps the offset against the current bounds.
 
 A grid narrower than one cell lays out one column, and `Draw` clips to `Bounds()`
 in that case when the painter supports clipping (`painter.Clipper`), so painting
@@ -177,7 +178,7 @@ All of these are tracked in go-widgets/toolkit#672.
   view jump. Writing `Model` or `Render` needs only `MarkDirty()`. After a
   `CellSize` write, call `g.ScrollTo(g.ScrollOffset)` and then `g.MarkDirty()`:
   `ScrollTo` resynchronises the anchor but reports nothing when the value is
-  unchanged, so `MarkDirty()` is still needed. Without it the scroll position
+  unchanged, so `MarkDirty()` is still needed. Without the `ScrollTo` call the scroll position
   can jump on the next model change (tracked in
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Writes to public fields are not reported.** Assigning a field directly, such

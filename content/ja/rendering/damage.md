@@ -155,7 +155,9 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 の点は最後の列の右に余った帯にあり、どのセルにも当たりません。モデルの長さ以上の
 インデックスも同様です。公開されている `ScrollOffset` はグリッドのリサイズ時に
 制限されませんが、`Draw` は制限後の値を使うため、そこから求めた行はグリッドが
-大きくなった後に誤ることがあります。
+大きくなった後に誤ることがあります。リサイズ(`SetBounds`)の後、ヒットテストの前に
+`g.ScrollTo(g.ScrollOffset)` を呼んでください。現在の境界に合わせてオフセットが
+制限されます。
 
 1 セルより狭いグリッドは 1 列に並べられ、その場合 `Draw` はペインタがクリップに
 対応していれば(`painter.Clipper`)`Bounds()` にクリップするため、描画と
@@ -176,8 +178,8 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   次のモデル変更でビューが飛ぶことがあります。`Model` や `Render` への書き込みは
   `MarkDirty()` だけで足ります。`CellSize` への書き込み後は `g.ScrollTo(g.ScrollOffset)`
   を呼び、続けて `g.MarkDirty()` を呼んでください。`ScrollTo` はアンカーを再同期
-  しますが、値が変わらないと何も報告しないため、`MarkDirty()` も必要です。これを
-  しないと、次のモデル変更でスクロール位置が飛ぶことがあります
+  しますが、値が変わらないと何も報告しないため、`MarkDirty()` も必要です。`ScrollTo`
+  の呼び出しがないと、次のモデル変更でスクロール位置が飛ぶことがあります
   ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
   で追跡)。
 - **公開フィールドへの書き込みは報告されません。** `Entry.Placeholder`、
