@@ -1,0 +1,151 @@
+---
+title: "Daño autodeclarado"
+linkTitle: "Daño autodeclarado"
+weight: 46
+description: "Un widget del toolkit le dice a la escena qué cambió con Damager.MarkDirty, y Scene.Render lo repinta sin Invalidate del llamador; SelfReportOracle lo prueba, y esta página lista qué widgets lo hacen y qué falta."
+tags: [rendering, toolkit, scene, testing]
+---
+
+Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
+llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
+v0.428.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+exactamente la región notificada, y varias notificaciones dentro de un mismo
+fotograma se fusionan.
+
+## Lo que debe hacer un widget {#what-a-widget-must-do}
+
+Incrustar `toolkit.Damager` una sola vez y llamar a `MarkDirty()` (todo el
+widget) o `MarkDirtyRect(r)`
+tras cada cambio de lo que dibuja. `r` está en las coordenadas LOCALES del
+widget: `(0, 0)` es la esquina superior izquierda de su `Bounds()`, no la de su
+padre. Un widget cuyo `Bounds()` es `{0, 54, 210, 256}` notifica su primera fila
+como `MarkDirtyRect(Rect{0, 0, 210, 20})`, nunca como `Rect{0, 54, 210, 20}`; la
+escena suma la posición del widget por su cuenta, y un rectángulo en
+coordenadas del padre deja una región obsoleta en pantalla.
+
+```go
+type Meter struct {
+	toolkit.Damager
+	// ... el estado propio del widget y los métodos de Widget: Bounds, Draw, HitTest, OnEvent, ...
+	value int
+}
+
+func (m *Meter) Set(v int) {
+	if v == m.value {
+		return
+	}
+	m.value = v
+	m.MarkDirty() // sin Scene.Invalidate en el llamador
+}
+```
+
+- La escena engancha su nodo como `DamageSink` del widget cuando este entra en
+  el árbol, y desengancha solo ese sumidero cuando sale, de modo que un widget
+  movido a otra escena conserva el sumidero de la nueva. Un anfitrión implementa
+  `toolkit.DamageSink`; un widget lo expone mediante `toolkit.DamageReporter`
+  (`SetDamageSink`, `DamageSink`).
+- Sin anfitrión, `MarkDirty` y `MarkDirtyRect` son una comprobación de nil y no
+  asignan memoria, así que un widget puede llamarlos sin reparo.
+- Cada llamada viene del hilo de la interfaz, el que dibuja.
+- Incruste UN solo `Damager` por widget, a la menor profundidad. Un envoltorio
+  de otro widget que notifica reenvía `SetDamageSink` y `DamageSink`.
+- Un compuesto que dibuja subwidgets que notifican por sí mismos y que no
+  expone mediante `Children()` debe dar a cada uno su propio sumidero (un widget
+  expuesto mediante `Children()` recibe en cambio el sumidero de la escena),
+  `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`. El sumidero
+  lleva la notificación a las coordenadas del compuesto y convierte el `Rect`
+  cero («todo el subwidget») en el rectángulo completo del subwidget. Dar el
+  sumidero de la escena a cada subwidget notificaría sus rectángulos en el
+  espacio de coordenadas equivocado.
+- `SetDamageSink` solo normaliza un puntero nil tipado, `(*T)(nil)` envuelto en
+  la interfaz, a «sin sumidero». Un map, slice, func o canal nil envuelto en un
+  tipo de sumidero no se detecta.
+
+`Scene.Invalidate(w)` sigue funcionando y sigue siendo la vía con la que una
+aplicación notifica un cambio que un widget no notifica por sí mismo. Marca
+sucio el nodo que refleja a `w` y registra un daño que cubre tanto donde `w` se
+dibujó por última vez como donde está ahora, de modo que un movimiento o un
+cambio de tamaño repinta también el área liberada. Invalidar un widget que no
+está en el árbol no hace nada.
+
+## Lo que la escena hace por usted {#what-the-scene-does-for-you}
+
+Sin ninguna notificación del widget, `Scene` repinta:
+
+- un widget añadido al árbol;
+- el rectángulo liberado por un widget retirado (su entrada de índice se
+  libera);
+- un widget movido por una pasada de disposición o entre contenedores, en su
+  lugar antiguo y en el nuevo;
+- un `ScrollView` desplazado.
+
+La notificación de un widget dentro de un `ScrollView` desplazado cae donde se
+pinta, y `Scene.Invalidate` para ese widget cubre también la posición pintada.
+Un cambio del orden en profundidad entre hermanos todavía no se notifica
+automáticamente.
+
+## Probarlo: el oráculo incremental contra completo {#testing-it-the-incremental-versus-full-oracle}
+
+`scenetest.SelfReportOracle`, en `github.com/go-widgets/toolkit/scene/scenetest`,
+reproduce un guion de cambios del modelo sin llamar nunca a `Invalidate`.
+Mantiene un búfer repintado de forma incremental a partir del daño que
+notifican los widgets, y tras el fotograma inicial y tras cada paso falla si ese
+búfer difiere de un `Draw` completo del mismo árbol en un búfer vaciado. El fallo
+nombra el paso, y el oráculo se detiene en el primer paso que falla.
+
+```go
+func TestMeterReportsItsOwnDamage(t *testing.T) {
+	m := NewMeter()
+	root := hostThatHolds(m) // cualquier contenedor con sitio para el widget
+	scenetest.SelfReportOracle(t, root, 210, 310, nil, []func(){
+		func() { m.Set(3) },
+		func() { m.Set(7) },
+		func() { m.Set(0) },
+	})
+}
+```
+
+La firma es `SelfReportOracle(t, root, w, h, th, script) (quiet int)`; `th`
+puede ser nil (el tema claro por defecto), y `root` se dispone para llenar
+`w` x `h`. Un árbol lo consume una llamada, así que construya uno nuevo por
+escenario. Devuelve el número de pasos que no produjeron ningún daño, para que
+quien llama compruebe que un cambio que debía verse no se perdió en silencio.
+Cubra todos los caminos que cambian la imagen, no solo el teclado: una
+inserción por método de entrada, un setter programático y un deshacer tienen
+cada uno su propio punto de entrada. Un paso que olvida su `MarkDirty` aparece
+como un número de píxeles distintos en ese paso.
+
+## Qué widgets notifican {#which-widgets-report}
+
+| Widget | Notifica |
+|---|---|
+| `Entry` | escritura, teclas de cursor, foco, `SetText`, un `Text()` enlazado, una preedición IME |
+| `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar |
+| `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`) |
+| `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor repinta toda la vista, porque la banda de la línea actual se mueve |
+| `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo |
+| `TerminalView` | una celda por escritura; cada glifo se recorta a su celda |
+
+## Límites conocidos {#known-limits}
+
+Todos se siguen en go-widgets/toolkit#672.
+
+- **Las superposiciones se recortan al widget.** El daño local de un widget se
+  recorta a `Bounds()`, así que la ventana de autocompletado de `CodeEditor` solo
+  se repinta mientras queda dentro del editor. Una ventana volteada sobre el
+  cursor, o más alta que el editor, no se notifica fuera de los límites.
+- **`VirtualGrid` no notifica ningún daño.** Siga llamando a `Scene.Invalidate`
+  para él.
+- **Las escrituras en campos públicos no se notifican.** Asignar un campo
+  directamente, como `Entry.Placeholder`, `ListBox.Items`,
+  `TextView.ShowLineNumbers`, `CodeEditor.Language` o `VirtualList.Model`, no
+  repinta nada; llame a `Scene.Invalidate` o use el setter cuando exista. La
+  lista de #672 nombra cada campo por widget.
+- **Las notificaciones de un mismo widget en un fotograma se unen en un único
+  rectángulo.** La escena guarda el daño de widgets distintos como rectángulos
+  separados y repinta cada uno por su cuenta, pero dos notificaciones lejanas
+  del mismo widget (dos celdas de `TerminalView`, dos líneas de `TextView`)
+  repintan todo lo que hay entre ellas.
+- **Un pintor que no sabe recortar** deja que un glifo se salga de su celda.
+- **Un `toolkit.OffsetSink{}` de valor cero entra en pánico**: `Parent` y
+  `Child` son ambos obligatorios.

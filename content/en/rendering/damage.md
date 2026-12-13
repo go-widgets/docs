@@ -1,0 +1,144 @@
+---
+title: "Self-reported damage"
+linkTitle: "Self-reported damage"
+weight: 46
+description: "A toolkit widget tells the scene what it changed with Damager.MarkDirty, so Scene.Render repaints it without a caller-side Invalidate; SelfReportOracle tests it, and this page lists which widgets report and what is still missing."
+tags: [rendering, toolkit, scene, testing]
+---
+
+A widget can tell the scene what it changed, instead of the application calling
+`Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
+v0.428.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+exactly the reported region, and several reports inside one frame coalesce.
+
+## What a widget must do
+
+Embed `toolkit.Damager` once, and call `MarkDirty()` (the whole widget) or
+`MarkDirtyRect(r)` after every change to what it draws. `r` is in the widget's
+LOCAL coordinates: `(0, 0)` is the top-left corner of its `Bounds()`, not of its
+parent. A widget whose `Bounds()` is `{0, 54, 210, 256}` reports its first row as
+`MarkDirtyRect(Rect{0, 0, 210, 20})`, never `Rect{0, 54, 210, 20}`; the scene
+adds the widget's position itself, and a parent-space rectangle leaves a stale
+region on screen.
+
+```go
+type Meter struct {
+	toolkit.Damager
+	// ... the widget's own state, and the Widget methods: Bounds, Draw, HitTest, OnEvent, ...
+	value int
+}
+
+func (m *Meter) Set(v int) {
+	if v == m.value {
+		return
+	}
+	m.value = v
+	m.MarkDirty() // no Scene.Invalidate in the caller
+}
+```
+
+- The scene attaches its node as the widget's `DamageSink` when the widget
+  enters the tree, and detaches only that sink when it leaves, so a widget moved
+  to another scene keeps the new scene's sink. A host implements
+  `toolkit.DamageSink`; a widget exposes it through `toolkit.DamageReporter`
+  (`SetDamageSink`, `DamageSink`).
+- Unhosted, `MarkDirty` and `MarkDirtyRect` are one nil check and allocate
+  nothing, so a widget can call them freely.
+- Every call comes from the UI thread, the one that renders.
+- Embed ONE `Damager` per widget, at the shallowest depth. A wrapper around
+  another reporting widget forwards `SetDamageSink` and `DamageSink`.
+- A composite that draws sub-widgets which report on their own, and does not
+  expose them through `Children()`, must give each one its own sink (a widget
+  exposed through `Children()` gets the scene's sink instead), `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`.
+  The sink moves the report into the composite's coordinates and turns the zero
+  `Rect` ("the whole sub-widget") into the sub-widget's full rectangle. Handing
+  the scene's sink to every sub-widget would report their rectangles in the wrong
+  coordinate space.
+- `SetDamageSink` normalises only a typed nil pointer, `(*T)(nil)` wrapped in the
+  interface, to "no sink". A nil map, slice, func or channel wrapped in a sink
+  type is not detected.
+
+`Scene.Invalidate(w)` still works and is still how an application reports a
+change a widget does not report itself. It marks the node mirroring `w` dirty and
+records damage over both where `w` was last drawn and where it is now, so a move
+or a resize repaints the vacated area as well. Invalidating a widget that is not
+in the tree is a no-op.
+
+## What the scene does for you
+
+Without any report from the widget, `Scene` repaints:
+
+- a widget added to the tree;
+- a removed widget's vacated rectangle (its index entry is freed);
+- a widget moved by a layout pass or between containers, at its old and new
+  place;
+- a scrolled `ScrollView`.
+
+A report from a widget inside a scrolled `ScrollView` lands where it is painted,
+and `Scene.Invalidate` for such a widget damages the painted position too. A
+change of z-order between siblings is not damaged automatically yet.
+
+## Testing it: the incremental-versus-full oracle
+
+`scenetest.SelfReportOracle` in `github.com/go-widgets/toolkit/scene/scenetest`
+replays a script of model changes without ever calling `Invalidate`. It keeps
+one framebuffer repainted incrementally from the damage the widgets report, and
+after the initial frame and after every step it fails if that framebuffer
+differs from a full `Draw` of the same tree into a cleared one. The failure names
+the step, and the oracle stops at the first failing step.
+
+```go
+func TestMeterReportsItsOwnDamage(t *testing.T) {
+	m := NewMeter()
+	root := hostThatHolds(m) // any container with room for the widget
+	scenetest.SelfReportOracle(t, root, 210, 310, nil, []func(){
+		func() { m.Set(3) },
+		func() { m.Set(7) },
+		func() { m.Set(0) },
+	})
+}
+```
+
+The signature is `SelfReportOracle(t, root, w, h, th, script) (quiet int)`;
+`th` may be nil (the default light theme), and `root` is laid out to fill
+`w` x `h`. A tree is consumed by one call, so build a fresh one per scenario. It
+returns the number of steps that produced no damage at all,
+so a caller can assert that a change which should be visible was not silently
+dropped. Cover every path that changes the picture, not only the keyboard one: an
+input-method insertion, a programmatic setter and an undo each have their own
+entry point. A step that forgets its `MarkDirty` shows up as a count of differing
+pixels at that step.
+
+## Which widgets report
+
+| Widget | Reports |
+|---|---|
+| `Entry` | typing, caret keys, focus, `SetText`, a bound `Text()`, an IME preedit |
+| `ListBox` | selection, scroll, focus, the drag-and-drop indicator |
+| `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
+| `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move repaints the whole view, since the current-line band moves |
+| `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model |
+| `TerminalView` | one cell per write; each glyph is clipped to its cell |
+
+## Known limits
+
+All of these are tracked in go-widgets/toolkit#672.
+
+- **Overlays are clipped to the widget.** Widget-local damage is clipped to
+  `Bounds()`, so the `CodeEditor` completion popup is repainted only while it
+  stays inside the editor. A popup flipped above the caret, or taller than the
+  editor, is not damaged outside the bounds.
+- **`VirtualGrid` does not report damage at all.** Keep calling
+  `Scene.Invalidate` for it.
+- **Writes to public fields are not reported.** Assigning a field directly, such
+  as `Entry.Placeholder`, `ListBox.Items`, `TextView.ShowLineNumbers`,
+  `CodeEditor.Language` or `VirtualList.Model`, repaints nothing; call
+  `Scene.Invalidate`, or use the setter where one exists. The list in #672 names
+  each field per widget.
+- **One widget's reports in a frame are unioned into a single rectangle.** The
+  scene keeps the damage of different widgets as separate rectangles and
+  repaints each on its own, but two distant reports from the same widget (two
+  `TerminalView` cells, two `TextView` lines) repaint everything between them.
+- **A painter that cannot clip** lets a glyph spill outside its cell.
+- **A zero-value `toolkit.OffsetSink{}` panics**: both `Parent` and `Child` are
+  required.

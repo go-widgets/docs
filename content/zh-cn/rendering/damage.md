@@ -1,0 +1,126 @@
+---
+title: "自报损坏区域"
+linkTitle: "自报损坏区域"
+weight: 46
+description: "工具包控件通过 Damager.MarkDirty 告诉场景哪里变了，Scene.Render 无需调用方 Invalidate 即可重绘；SelfReportOracle 用来测试它，本页列出哪些控件已支持以及还缺什么。"
+tags: [rendering, toolkit, scene, testing]
+---
+
+控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.428.0 发布（设计：
+go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
+的多次报告会被合并。
+
+## 控件必须做什么 {#what-a-widget-must-do}
+
+只嵌入一次 `toolkit.Damager`，并在所绘内容每次变化后调用 `MarkDirty()`（整个
+控件）或 `MarkDirtyRect(r)`。`r` 使用控件的本地坐标：`(0, 0)` 是该控件
+`Bounds()` 的左上角，而不是其父级的左上角。`Bounds()` 为 `{0, 54, 210, 256}`
+的控件应把第一行报告为 `MarkDirtyRect(Rect{0, 0, 210, 20})`，绝不能是
+`Rect{0, 54, 210, 20}`；场景会自行加上控件的位置，使用父级坐标的矩形会在屏幕上
+留下过期区域。
+
+```go
+type Meter struct {
+	toolkit.Damager
+	// ... 控件自己的状态和 Widget 的方法：Bounds、Draw、HitTest、OnEvent、...
+	value int
+}
+
+func (m *Meter) Set(v int) {
+	if v == m.value {
+		return
+	}
+	m.value = v
+	m.MarkDirty() // 调用方无需 Scene.Invalidate
+}
+```
+
+- 控件进入树时，场景把自己的节点挂接为该控件的 `DamageSink`；控件离开时只摘除
+  这一个接收器，因此被移到另一个场景的控件会保留新场景的接收器。宿主实现
+  `toolkit.DamageSink`；控件通过 `toolkit.DamageReporter`（`SetDamageSink`、
+  `DamageSink`）公开它。
+- 没有宿主时，`MarkDirty` 和 `MarkDirtyRect` 只是一次 nil 检查，不分配内存，
+  所以控件可以放心调用。
+- 每次调用都来自 UI 线程，也就是负责绘制的那个线程。
+- 每个控件只嵌入一个 `Damager`，并放在最浅的层级。包装另一个自报控件的包装器
+  要转发 `SetDamageSink` 和 `DamageSink`。
+- 绘制自报子控件、且未通过 `Children()` 暴露它们的复合控件，必须给每个子控件
+  各自的接收器（通过 `Children()` 暴露的控件会改用场景的接收器），
+  `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`。该接收器把
+  报告换算到复合控件的坐标，并把零值 `Rect`（“整个子控件”）变成子控件的完整
+  矩形。若把场景的接收器交给每个子控件，它们的矩形会在错误的坐标空间中被报告。
+- `SetDamageSink` 只会把接口中带类型的 nil 指针 `(*T)(nil)` 规范化为“没有接收器”。
+  接收器类型里的 nil map、slice、func 或 channel 不会被识别。
+
+`Scene.Invalidate(w)` 依然可用，仍是应用程序报告控件自己没有报告的变化的途径。
+它把映射 `w` 的节点标记为脏，并记录一个同时覆盖 `w` 上次绘制位置和当前位置的
+损坏区域，因此移动或改变大小时腾出的区域也会被重绘。对不在树中的控件调用
+Invalidate 不起作用。
+
+## 场景替你做的事 {#what-the-scene-does-for-you}
+
+即使控件完全不报告，`Scene` 也会重绘：
+
+- 加入树中的控件；
+- 被移除控件腾出的矩形（其索引项会被释放）；
+- 因布局过程或在容器之间移动而改变位置的控件，旧位置和新位置都会重绘；
+- 发生滚动的 `ScrollView`。
+
+滚动的 `ScrollView` 内的控件的报告会落在其绘制位置，对这样的控件调用
+`Scene.Invalidate` 同样覆盖绘制位置。兄弟之间 Z 顺序的变化目前还不会自动报告。
+
+## 测试：增量对完整的预言机 {#testing-it-the-incremental-versus-full-oracle}
+
+`github.com/go-widgets/toolkit/scene/scenetest` 中的 `scenetest.SelfReportOracle`
+在从不调用 `Invalidate` 的情况下回放一段模型变更脚本。它维护一个仅根据控件所报
+告的损坏区域增量重绘的帧缓冲，并在首帧之后及每一步之后检查：若该缓冲与同一棵
+树在已清空缓冲上的完整 `Draw` 不同，就判为失败。失败信息会指出是哪一步，预言机在第一个失败的步骤处停止。
+
+```go
+func TestMeterReportsItsOwnDamage(t *testing.T) {
+	m := NewMeter()
+	root := hostThatHolds(m) // 任何容得下该控件的容器
+	scenetest.SelfReportOracle(t, root, 210, 310, nil, []func(){
+		func() { m.Set(3) },
+		func() { m.Set(7) },
+		func() { m.Set(0) },
+	})
+}
+```
+
+签名为 `SelfReportOracle(t, root, w, h, th, script) (quiet int)`；`th` 可以为 nil
+（默认浅色主题），`root` 会被布局为填满 `w` x `h`。一棵树只供一次调用消耗，
+每个场景都要新建一棵。它返回完全没有产生损坏区域的步数，调用方可借此确认本应
+可见的变化没有被悄悄丢失。请覆盖所有会改变图像的路径，而不只是键盘：输入法
+插入、程序化的 setter 和撤销各有各的入口。忘记 `MarkDirty` 的那一步会表现为该
+步中不同像素的数量。
+
+## 哪些控件会报告 {#which-widgets-report}
+
+| 控件 | 报告的内容 |
+|---|---|
+| `Entry` | 输入、光标键、焦点、`SetText`、绑定的 `Text()`、输入法预编辑 |
+| `ListBox` | 选择、滚动、焦点、拖放指示 |
+| `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图） |
+| `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。光标移动会重绘整个视图，因为当前行色带会移动 |
+| `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化 |
+| `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
+
+## 已知限制 {#known-limits}
+
+全部在 go-widgets/toolkit#672 中跟踪。
+
+- **叠加层被裁剪到控件范围。** 控件的损坏区域被裁剪到 `Bounds()`，所以
+  `CodeEditor` 的补全弹窗只有在位于编辑器内时才会被重绘。翻转到光标上方的弹窗，
+  或比编辑器更高的弹窗，在边界之外不会被报告。
+- **`VirtualGrid` 完全不报告损坏区域。** 请继续对它调用 `Scene.Invalidate`。
+- **对公开字段的写入不会被报告。** 直接给字段赋值，例如 `Entry.Placeholder`、
+  `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language` 或
+  `VirtualList.Model`，不会重绘任何内容；请调用 `Scene.Invalidate`，或在有
+  setter 时使用它。#672 中的清单按控件列出了每个字段。
+- **同一控件在一帧内的多次报告会被合并为单个矩形。**场景把不同控件的损坏区域
+  保留为各自独立的矩形并分别重绘，但同一控件的两处相距很远的报告（`TerminalView`
+  的两个单元格、`TextView` 的两行）会重绘它们之间的所有内容。
+- **无法裁剪的绘制器**会让字形溢出其单元格。
+- **零值 `toolkit.OffsetSink{}` 会 panic**：`Parent` 和 `Child` 都是必需的。

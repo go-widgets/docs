@@ -1,0 +1,153 @@
+---
+title: "Dégâts auto-déclarés"
+linkTitle: "Dégâts auto-déclarés"
+weight: 46
+description: "Un widget du toolkit dit à la scène ce qu'il a changé avec Damager.MarkDirty, et Scene.Render le repeint sans Invalidate côté appelant ; SelfReportOracle le teste, et cette page liste les widgets qui le font et ce qui manque encore."
+tags: [rendering, toolkit, scene, testing]
+---
+
+Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
+appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
+toolkit v0.424.0 à v0.428.0 (conception : go-widgets/toolkit#662). Le prochain
+`Scene.Render` repeint exactement la région signalée, et plusieurs signalements
+dans une même image se fusionnent.
+
+## Ce que doit faire un widget {#what-a-widget-must-do}
+
+Embarquer `toolkit.Damager` une seule fois, et appeler `MarkDirty()` (tout le
+widget) ou `MarkDirtyRect(r)` après chaque changement de ce qu'il dessine. `r`
+est en coordonnées LOCALES au widget : `(0, 0)` est le coin supérieur gauche de
+son `Bounds()`, pas celui de son parent. Un widget dont `Bounds()` vaut
+`{0, 54, 210, 256}` signale sa première ligne par
+`MarkDirtyRect(Rect{0, 0, 210, 20})`, jamais par `Rect{0, 54, 210, 20}` : la
+scène ajoute elle-même la position du widget, et un rectangle en coordonnées du
+parent laisse une région périmée à l'écran.
+
+```go
+type Meter struct {
+	toolkit.Damager
+	// ... l'état propre du widget et les méthodes de Widget : Bounds, Draw, HitTest, OnEvent, ...
+	value int
+}
+
+func (m *Meter) Set(v int) {
+	if v == m.value {
+		return
+	}
+	m.value = v
+	m.MarkDirty() // pas de Scene.Invalidate chez l'appelant
+}
+```
+
+- La scène attache son nœud comme `DamageSink` du widget quand celui-ci entre
+  dans l'arbre, et ne détache que ce puits quand il en sort : un widget déplacé
+  dans une autre scène garde le puits de la nouvelle. Un hôte implémente
+  `toolkit.DamageSink` ; un widget l'expose par `toolkit.DamageReporter`
+  (`SetDamageSink`, `DamageSink`).
+- Hors d'une scène, `MarkDirty` et `MarkDirtyRect` coûtent un test de nil et
+  n'allouent rien : un widget peut les appeler sans crainte.
+- Chaque appel vient du fil de l'interface, celui qui dessine.
+- Embarquez UN seul `Damager` par widget, à la profondeur la plus faible. Un
+  enrobage d'un autre widget qui signale fait suivre `SetDamageSink` et
+  `DamageSink`.
+- Un composite qui dessine des sous-widgets qui signalent eux-mêmes, sans les
+  exposer par `Children()`, doit donner à chacun son propre puits (un widget
+  exposé par `Children()` reçoit à la place le puits de la scène),
+  `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`. Le puits
+  ramène le signalement dans les coordonnées du composite et transforme le
+  `Rect` nul (« tout le sous-widget ») en rectangle complet du sous-widget.
+  Donner le puits de la scène à chaque sous-widget signalerait leurs rectangles
+  dans le mauvais repère.
+- `SetDamageSink` ne normalise que le pointeur nil typé, `(*T)(nil)` enveloppé
+  dans l'interface, en « pas de puits ». Une map, un slice, une func ou un canal
+  nil enveloppé dans un type de puits n'est pas détecté.
+
+`Scene.Invalidate(w)` fonctionne toujours : c'est la façon dont une application
+signale un changement qu'un widget ne signale pas lui-même. Il marque sale le
+nœud qui reflète `w` et enregistre des dégâts couvrant à la fois l'endroit où
+`w` a été dessiné pour la dernière fois et l'endroit où il est maintenant, de
+sorte qu'un déplacement ou un redimensionnement repeint aussi la zone libérée.
+Invalider un widget absent de l'arbre ne fait rien.
+
+## Ce que la scène fait pour vous {#what-the-scene-does-for-you}
+
+Sans aucun signalement du widget, `Scene` repeint :
+
+- un widget ajouté à l'arbre ;
+- le rectangle libéré par un widget retiré (son entrée d'index est libérée) ;
+- un widget déplacé par une passe de mise en page ou entre conteneurs, à son
+  ancienne et à sa nouvelle place ;
+- un `ScrollView` défilé.
+
+Le signalement d'un widget dans un `ScrollView` défilé tombe là où il est
+peint, et `Scene.Invalidate` pour un tel widget couvre aussi la position
+peinte. Un changement d'ordre en profondeur entre frères n'est pas encore
+signalé automatiquement.
+
+## Le tester : l'oracle incrémental contre complet {#testing-it-the-incremental-versus-full-oracle}
+
+`scenetest.SelfReportOracle`, dans
+`github.com/go-widgets/toolkit/scene/scenetest`, rejoue un script de
+changements de modèle sans jamais appeler `Invalidate`. Il garde un tampon
+repeint de façon incrémentale à partir des dégâts que signalent les widgets, et
+après l'image initiale puis après chaque étape il échoue si ce tampon diffère
+d'un `Draw` complet du même arbre dans un tampon vidé. L'échec nomme l'étape, et l'oracle s'arrête à la première étape qui échoue.
+
+```go
+func TestMeterReportsItsOwnDamage(t *testing.T) {
+	m := NewMeter()
+	root := hostThatHolds(m) // tout conteneur qui a la place du widget
+	scenetest.SelfReportOracle(t, root, 210, 310, nil, []func(){
+		func() { m.Set(3) },
+		func() { m.Set(7) },
+		func() { m.Set(0) },
+	})
+}
+```
+
+La signature est `SelfReportOracle(t, root, w, h, th, script) (quiet int)` ;
+`th` peut être nil (thème clair par défaut), et `root` est mis en page pour
+remplir `w` x `h`. Un arbre n'est consommé que par un appel : construisez-en un
+neuf par scénario. La fonction rend le nombre d'étapes qui n'ont produit aucun
+dégât, pour qu'un appelant vérifie qu'un changement censé être visible n'a pas
+été perdu en silence. Couvrez tous les chemins qui changent l'image, pas
+seulement le clavier : une insertion par méthode de saisie, un setter
+programmatique et une annulation ont chacun leur point d'entrée. Une étape qui
+oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
+étape.
+
+## Quels widgets signalent {#which-widgets-report}
+
+| Widget | Signale |
+|---|---|
+| `Entry` | frappe, touches de curseur, focus, `SetText`, un `Text()` lié, une préédition IME |
+| `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer |
+| `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé) |
+| `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur repeint toute la vue, car la bande de la ligne courante bouge |
+| `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle |
+| `TerminalView` | une cellule par écriture ; chaque glyphe est rogné à sa cellule |
+
+## Limites connues {#known-limits}
+
+Toutes sont suivies dans go-widgets/toolkit#672.
+
+- **Les surcouches sont rognées au widget.** Les dégâts locaux d'un widget sont
+  rognés à `Bounds()` : la fenêtre de complétion de `CodeEditor` n'est donc
+  repeinte que tant qu'elle reste dans l'éditeur. Une fenêtre retournée
+  au-dessus du curseur, ou plus haute que l'éditeur, n'est pas signalée hors
+  des bornes.
+- **`VirtualGrid` ne signale aucun dégât.** Continuez d'appeler
+  `Scene.Invalidate` pour lui.
+- **Les écritures dans les champs publics ne sont pas signalées.** Affecter
+  directement un champ, comme `Entry.Placeholder`, `ListBox.Items`,
+  `TextView.ShowLineNumbers`, `CodeEditor.Language` ou `VirtualList.Model`, ne
+  repeint rien ; appelez `Scene.Invalidate`, ou utilisez le setter quand il
+  existe. La liste de #672 nomme chaque champ par widget.
+- **Les signalements d'un même widget dans une image sont réunis en un seul
+  rectangle.** La scène garde les dégâts de widgets différents en rectangles
+  séparés et repeint chacun à part, mais deux signalements éloignés du même
+  widget (deux cellules de `TerminalView`, deux lignes de `TextView`) repeignent
+  tout ce qui les sépare.
+- **Un peintre qui ne sait pas rogner** laisse un glyphe déborder de sa cellule.
+- **Un `toolkit.OffsetSink{}` à valeur zéro panique** : `Parent` et `Child` sont
+  tous deux requis.
