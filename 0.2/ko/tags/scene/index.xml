@@ -1,0 +1,151 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Scene</title><link>https://go-widgets.github.io/docs/0.2/ko/tags/scene/</link><description>Recent content in Scene on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>ko</language><atom:link href="https://go-widgets.github.io/docs/0.2/ko/tags/scene/index.xml" rel="self" type="application/rss+xml"/><item><title>자체 보고 손상</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</guid><description>
+&lt;p&gt;위젯은 변경할 때마다 애플리케이션이 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하는 대신, 무엇이
+바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
+v0.428.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
+병합됩니다.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
+&lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt;를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다&lt;code&gt;MarkDirty()&lt;/code&gt;(위젯 전체) 또는 &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;를 호출합니다. &lt;code&gt;r&lt;/code&gt;은 위젯의
+로컬 좌표입니다. &lt;code&gt;(0, 0)&lt;/code&gt;은 위젯 &lt;code&gt;Bounds()&lt;/code&gt;의 왼쪽 위 모서리이며 부모의
+모서리가 아닙니다. &lt;code&gt;Bounds()&lt;/code&gt;가 &lt;code&gt;{0, 54, 210, 256}&lt;/code&gt;인 위젯은 첫 행을&lt;code&gt;MarkDirtyRect(Rect{0, 0, 210, 20})&lt;/code&gt;로 보고하며, &lt;code&gt;Rect{0, 54, 210, 20}&lt;/code&gt;으로는
+절대 보고하지 않습니다. 위젯의 위치는 씬이 직접 더하므로, 부모 좌표의 사각형은
+화면에 낡은 영역을 남깁니다.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;type&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;Meter&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;struct&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Damager&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// ... 위젯 자신의 상태와 Widget 메서드: Bounds, Draw, HitTest, OnEvent, ...&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;Meter&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;if&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;==&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkDirty&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// 호출자의 Scene.Invalidate 불필요&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="코드 복사"
+aria-label="코드 복사"
+data-copied-label="복사됨!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ul&gt;
+&lt;li&gt;씬은 위젯이 트리에 들어올 때 자신의 노드를 그 위젯의 &lt;code&gt;DamageSink&lt;/code&gt;로 연결하고,트리를 떠날 때는 자신의 싱크만 분리합니다. 따라서 다른 씬으로 옮긴 위젯은
+새 씬의 싱크를 유지합니다. 호스트는 &lt;code&gt;toolkit.DamageSink&lt;/code&gt;를 구현하고, 위젯은&lt;code&gt;toolkit.DamageReporter&lt;/code&gt;(&lt;code&gt;SetDamageSink&lt;/code&gt;, &lt;code&gt;DamageSink&lt;/code&gt;)로 이를 노출합니다.&lt;/li&gt;
+&lt;li&gt;호스트가 없으면 &lt;code&gt;MarkDirty&lt;/code&gt;와 &lt;code&gt;MarkDirtyRect&lt;/code&gt;는 nil 검사 한 번일 뿐 메모리를
+할당하지 않으므로 부담 없이 호출할 수 있습니다.&lt;/li&gt;
+&lt;li&gt;모든 호출은 그리기를 수행하는 UI 스레드에서 이루어집니다.&lt;/li&gt;
+&lt;li&gt;위젯당 &lt;code&gt;Damager&lt;/code&gt;는 하나만, 가장 얕은 깊이에 임베드합니다. 스스로 보고하는
+다른 위젯을 감싸는 래퍼는 &lt;code&gt;SetDamageSink&lt;/code&gt;와 &lt;code&gt;DamageSink&lt;/code&gt;를 전달합니다.&lt;/li&gt;
+&lt;li&gt;스스로 보고하는 하위 위젯을 그리면서 &lt;code&gt;Children()&lt;/code&gt;으로 노출하지 않는 복합
+위젯은 각각에 자체 싱크를 주어야 합니다(&lt;code&gt;Children()&lt;/code&gt;으로 노출된 위젯은 대신
+씬의 싱크를 받습니다).&lt;code&gt;sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})&lt;/code&gt;를 사용합니다. 이 싱크는 보고를 복합 위젯의 좌표로 옮기고, 영(0) &lt;code&gt;Rect&lt;/code&gt;(&amp;ldquo;하위
+위젯 전체&amp;rdquo;)를 하위 위젯의 전체 사각형으로 바꿉니다. 각 하위 위젯에 씬의
+싱크를 주면 사각형이 잘못된 좌표 공간에서 보고됩니다.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;SetDamageSink&lt;/code&gt;가 &amp;ldquo;싱크 없음&amp;quot;으로 정규화하는 것은 인터페이스에 담긴 타입이
+있는 nil 포인터 &lt;code&gt;(*T)(nil)&lt;/code&gt;뿐입니다. 싱크 타입 안의 nil map, slice, func,channel은 감지되지 않습니다.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;code&gt;Scene.Invalidate(w)&lt;/code&gt;는 계속 동작하며, 위젯이 스스로 보고하지 않는 변경을
+애플리케이션이 알리는 방법으로 남아 있습니다. &lt;code&gt;w&lt;/code&gt;를 반영하는 노드를 더럽힘
+상태로 표시하고, &lt;code&gt;w&lt;/code&gt;가 마지막으로 그려진 곳과 지금 있는 곳을 모두 덮는 손상을
+기록하므로 이동이나 크기 조정 시 비워진 영역도 다시 그려집니다. 트리에 없는
+위젯을 무효화해도 아무 일도 일어나지 않습니다.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="what-the-scene-does-for-you"&gt;씬이 대신 해 주는 일&lt;span class="hx:absolute hx:-mt-20" id="what-the-scene-does-for-you"&gt;&lt;/span&gt;
+&lt;a href="#what-the-scene-does-for-you" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;위젯의 보고가 전혀 없어도 &lt;code&gt;Scene&lt;/code&gt;은 다음을 다시 그립니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;트리에 추가된 위젯.&lt;/li&gt;
+&lt;li&gt;제거된 위젯이 비운 사각형(그 인덱스 항목은 해제됩니다).&lt;/li&gt;
+&lt;li&gt;레이아웃 패스나 컨테이너 간 이동으로 옮겨진 위젯의 이전 위치와 새 위치.&lt;/li&gt;
+&lt;li&gt;스크롤된 &lt;code&gt;ScrollView&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;스크롤된 &lt;code&gt;ScrollView&lt;/code&gt; 안 위젯의 보고는 그려지는 위치에 반영되고, 해당 위젯에
+대한 &lt;code&gt;Scene.Invalidate&lt;/code&gt;도 그려진 위치를 덮습니다. 형제 사이의 Z 순서 변경은
+아직 자동으로 보고되지 않습니다.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="testing-it-the-incremental-versus-full-oracle"&gt;테스트: 증분 대 전체 오라클&lt;span class="hx:absolute hx:-mt-20" id="testing-it-the-incremental-versus-full-oracle"&gt;&lt;/span&gt;
+&lt;a href="#testing-it-the-incremental-versus-full-oracle" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;github.com/go-widgets/toolkit/scene/scenetest&lt;/code&gt;의 &lt;code&gt;scenetest.SelfReportOracle&lt;/code&gt;은&lt;code&gt;Invalidate&lt;/code&gt;를 한 번도 호출하지 않고 모델 변경 스크립트를 재생합니다.위젯이 보고한 손상으로 증분 방식으로 다시 그리는 프레임버퍼를 유지하며, 첫
+프레임 이후와 각 단계 이후에 그 버퍼가 같은 트리를 비워 둔 버퍼에 전체&lt;code&gt;Draw&lt;/code&gt;한 결과와 다르면 실패합니다. 실패 메시지에 단계가 표시되며, 오라클은 처음 실패한 단계에서 멈춥니다.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TestMeterReportsItsOwnDamage&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;testing&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;T&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;NewMeter&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;root&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;hostThatHolds&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// 위젯이 들어갈 수 있는 아무 컨테이너&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;scenetest&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SelfReportOracle&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;root&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;210&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;310&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kc"&gt;nil&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;[]&lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;(){&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;3&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;7&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;})&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="코드 복사"
+aria-label="코드 복사"
+data-copied-label="복사됨!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;시그니처는 &lt;code&gt;SelfReportOracle(t, root, w, h, th, script) (quiet int)&lt;/code&gt;입니다.&lt;code&gt;th&lt;/code&gt;는 nil일 수 있으며(기본 라이트 테마), &lt;code&gt;root&lt;/code&gt;는 &lt;code&gt;w&lt;/code&gt; x &lt;code&gt;h&lt;/code&gt;를 채우도록
+배치됩니다. 트리는 한 번의 호출로 소비되므로 시나리오마다 새로 만드세요.손상이 전혀 없던 단계의 수를 반환하므로, 보여야 할 변경이 조용히 사라지지
+않았는지 호출자가 확인할 수 있습니다. 키보드만이 아니라 화면을 바꾸는 모든
+경로를 다루세요. IME 삽입, 프로그램에서의 setter, 실행 취소는 각각 별도의
+진입점을 가집니다. &lt;code&gt;MarkDirty&lt;/code&gt;를 빠뜨린 단계는 그 단계에서 달라진 픽셀 수로
+나타납니다.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="which-widgets-report"&gt;보고하는 위젯&lt;span class="hx:absolute hx:-mt-20" id="which-widgets-report"&gt;&lt;/span&gt;
+&lt;a href="#which-widgets-report" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;위젯&lt;/th&gt;
+&lt;th&gt;보고하는 것&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Entry&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;입력, 커서 키, 포커스, &lt;code&gt;SetText&lt;/code&gt;, 바인딩된 &lt;code&gt;Text()&lt;/code&gt;, IME 조합 중 문자열&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;선택, 스크롤, 포커스, 드래그 앤 드롭 표시&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(&lt;code&gt;RowBackground&lt;/code&gt;가 설정되면 뷰 전체)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt; 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 현재 줄 띠가 움직이므로 커서 이동은 뷰 전체를 다시 그립니다&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 data-hextra-search-id="known-limits"&gt;알려진 한계&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
+&lt;a href="#known-limits" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;모두 go-widgets/toolkit#672에서 추적합니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;오버레이는 위젯 영역으로 잘립니다.&lt;/strong&gt; 위젯의 손상은 &lt;code&gt;Bounds()&lt;/code&gt;로
+클리핑되므로, &lt;code&gt;CodeEditor&lt;/code&gt;의 자동 완성 팝업은 에디터 안에 있는 동안만 다시
+그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
+보고되지 않습니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt;는 손상을 전혀 보고하지 않습니다.&lt;/strong&gt; 계속 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를
+호출하세요.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;공개 필드에 대한 쓰기는 보고되지 않습니다.&lt;/strong&gt; &lt;code&gt;Entry.Placeholder&lt;/code&gt;,&lt;code&gt;ListBox.Items&lt;/code&gt;, &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt;,&lt;code&gt;VirtualList.Model&lt;/code&gt; 같은 필드를 직접 대입해도 다시 그려지지 않습니다.&lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하거나 setter가 있으면 그것을 쓰세요. #672의
+목록에 위젯별 필드가 나와 있습니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;한 프레임 안의 한 위젯의 보고는 하나의 사각형으로 합쳐집니다.&lt;/strong&gt; 씬은
+서로 다른 위젯의 손상을 별개의 사각형으로 유지하며 각각 따로 다시 그리지만,같은 위젯의 멀리 떨어진 두 보고(&lt;code&gt;TerminalView&lt;/code&gt;의 두 셀, &lt;code&gt;TextView&lt;/code&gt;의 두 줄)는
+그 사이의 모든 것을 다시 그립니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;클리핑할 수 없는 페인터&lt;/strong&gt;에서는 글리프가 셀 밖으로 넘칩니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;영값 &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt;는 패닉합니다.&lt;/strong&gt; &lt;code&gt;Parent&lt;/code&gt;와 &lt;code&gt;Child&lt;/code&gt;가 모두
+필요합니다.&lt;/li&gt;
+&lt;/ul&gt;</description></item></channel></rss>

@@ -1,0 +1,164 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/de/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>de</language><atom:link href="https://go-widgets.github.io/docs/0.2/de/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>Selbstgemeldete Schäden</title><link>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</guid><description>
+&lt;p&gt;Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
+nach jeder Änderung &lt;code&gt;Scene.Invalidate&lt;/code&gt; aufruft. Die Funktion erschien in
+toolkit v0.424.0 bis v0.428.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
+innerhalb eines Frames werden zusammengefasst.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Was ein Widget tun muss&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
+&lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt; genau einmal einbetten und nach jeder Änderung an dem, was das
+Widget zeichnet, &lt;code&gt;MarkDirty()&lt;/code&gt; (das ganze Widget) oder &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt; aufrufen.&lt;code&gt;r&lt;/code&gt; steht in den LOKALEN Koordinaten des Widgets: &lt;code&gt;(0, 0)&lt;/code&gt; ist die obere linke
+Ecke seiner &lt;code&gt;Bounds()&lt;/code&gt;, nicht die seines Eltern-Widgets. Ein Widget mit&lt;code&gt;Bounds()&lt;/code&gt; gleich &lt;code&gt;{0, 54, 210, 256}&lt;/code&gt; meldet seine erste Zeile als&lt;code&gt;MarkDirtyRect(Rect{0, 0, 210, 20})&lt;/code&gt;, nie als &lt;code&gt;Rect{0, 54, 210, 20}&lt;/code&gt;; die Szene
+addiert die Position des Widgets selbst, und ein Rechteck in Eltern-Koordinaten
+hinterlässt einen veralteten Bereich auf dem Bildschirm.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;type&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;Meter&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;struct&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Damager&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// ... der eigene Zustand des Widgets und die Widget-Methoden: Bounds, Draw, HitTest, OnEvent, ...&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;Meter&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;if&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;==&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkDirty&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// kein Scene.Invalidate beim Aufrufer&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ul&gt;
+&lt;li&gt;Die Szene hängt ihren Knoten als &lt;code&gt;DamageSink&lt;/code&gt; des Widgets ein, wenn es in den
+Baum kommt, und löst nur diese Senke, wenn es ihn verlässt; ein Widget, das in
+eine andere Szene wandert, behält also deren Senke. Ein Host implementiert&lt;code&gt;toolkit.DamageSink&lt;/code&gt;; ein Widget stellt sie über &lt;code&gt;toolkit.DamageReporter&lt;/code&gt;
+bereit (&lt;code&gt;SetDamageSink&lt;/code&gt;, &lt;code&gt;DamageSink&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;Ohne Host sind &lt;code&gt;MarkDirty&lt;/code&gt; und &lt;code&gt;MarkDirtyRect&lt;/code&gt; eine einzige nil-Prüfung und
+allozieren nichts; ein Widget darf sie also ungeniert aufrufen.&lt;/li&gt;
+&lt;li&gt;Jeder Aufruf kommt vom UI-Thread, dem, der zeichnet.&lt;/li&gt;
+&lt;li&gt;Genau EIN &lt;code&gt;Damager&lt;/code&gt; pro Widget einbetten, in der geringsten Tiefe. Ein Wrapper
+um ein anderes meldendes Widget leitet &lt;code&gt;SetDamageSink&lt;/code&gt; und &lt;code&gt;DamageSink&lt;/code&gt; weiter.&lt;/li&gt;
+&lt;li&gt;Ein Verbund, der Unter-Widgets zeichnet, die selbst melden und nicht über&lt;code&gt;Children()&lt;/code&gt; sichtbar sind, muss jedem eine eigene Senke geben (ein über&lt;code&gt;Children()&lt;/code&gt; sichtbares Widget bekommt stattdessen die Senke der Szene), &lt;code&gt;sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})&lt;/code&gt;.Die Senke rechnet die Meldung in die Koordinaten des Verbunds um und macht aus
+dem Null-&lt;code&gt;Rect&lt;/code&gt; („das ganze Unter-Widget&amp;quot;) das volle Rechteck des
+Unter-Widgets. Würde man jedem Unter-Widget die Senke der Szene geben, kämen
+ihre Rechtecke im falschen Koordinatenraum an.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;SetDamageSink&lt;/code&gt; normalisiert nur einen getypten nil-Zeiger, &lt;code&gt;(*T)(nil)&lt;/code&gt; im
+Interface, zu „keine Senke&amp;quot;. Eine nil-Map, -Slice, -Func oder -Channel in einem
+Senkentyp wird nicht erkannt.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;code&gt;Scene.Invalidate(w)&lt;/code&gt; funktioniert weiterhin und bleibt der Weg, auf dem eine
+Anwendung eine Änderung meldet, die ein Widget nicht selbst meldet. Es markiert
+den Knoten, der &lt;code&gt;w&lt;/code&gt; spiegelt, als schmutzig und erfasst den Schaden sowohl dort,wo &lt;code&gt;w&lt;/code&gt; zuletzt gezeichnet wurde, als auch dort, wo es jetzt ist; eine
+Verschiebung oder Größenänderung zeichnet also auch die frei gewordene Fläche
+neu. Ein Widget zu invalidieren, das nicht im Baum ist, bewirkt nichts.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="what-the-scene-does-for-you"&gt;Was die Szene für Sie erledigt&lt;span class="hx:absolute hx:-mt-20" id="what-the-scene-does-for-you"&gt;&lt;/span&gt;
+&lt;a href="#what-the-scene-does-for-you" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Ohne jede Meldung des Widgets zeichnet &lt;code&gt;Scene&lt;/code&gt; neu:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;ein in den Baum eingefügtes Widget;&lt;/li&gt;
+&lt;li&gt;das frei gewordene Rechteck eines entfernten Widgets (sein Indexeintrag wird
+freigegeben);&lt;/li&gt;
+&lt;li&gt;ein Widget, das ein Layout-Durchlauf oder ein Wechsel zwischen Containern
+verschoben hat, an alter und neuer Stelle;&lt;/li&gt;
+&lt;li&gt;eine gescrollte &lt;code&gt;ScrollView&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Die Meldung eines Widgets in einer gescrollten &lt;code&gt;ScrollView&lt;/code&gt; landet dort, wo es
+gezeichnet wird, und &lt;code&gt;Scene.Invalidate&lt;/code&gt; für ein solches Widget erfasst auch die
+gezeichnete Position. Eine Änderung der Z-Reihenfolge unter Geschwistern wird
+noch nicht automatisch gemeldet.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="testing-it-the-incremental-versus-full-oracle"&gt;Testen: das Orakel inkrementell gegen vollständig&lt;span class="hx:absolute hx:-mt-20" id="testing-it-the-incremental-versus-full-oracle"&gt;&lt;/span&gt;
+&lt;a href="#testing-it-the-incremental-versus-full-oracle" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;scenetest.SelfReportOracle&lt;/code&gt; in &lt;code&gt;github.com/go-widgets/toolkit/scene/scenetest&lt;/code&gt;
+spielt ein Skript von Modelländerungen ab, ohne je &lt;code&gt;Invalidate&lt;/code&gt; aufzurufen. Es
+hält einen Framebuffer, der inkrementell aus den von den Widgets gemeldeten
+Schäden neu gezeichnet wird, und schlägt nach dem ersten Frame und nach jedem
+Schritt fehl, wenn dieser Framebuffer von einem vollständigen &lt;code&gt;Draw&lt;/code&gt; desselben
+Baums in einen geleerten Puffer abweicht. Der Fehler nennt den Schritt, und das Orakel hält beim ersten
+fehlschlagenden Schritt an.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TestMeterReportsItsOwnDamage&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;testing&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;T&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;NewMeter&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;root&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;hostThatHolds&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// ein beliebiger Container mit Platz für das Widget&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;scenetest&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SelfReportOracle&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;root&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;210&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;310&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kc"&gt;nil&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;[]&lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;(){&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;3&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;7&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;})&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Die Signatur ist &lt;code&gt;SelfReportOracle(t, root, w, h, th, script) (quiet int)&lt;/code&gt;;&lt;code&gt;th&lt;/code&gt; darf nil sein (das helle Standardthema), und &lt;code&gt;root&lt;/code&gt; wird so ausgelegt, dass
+es &lt;code&gt;w&lt;/code&gt; x &lt;code&gt;h&lt;/code&gt; füllt. Ein Baum wird von einem Aufruf verbraucht; für jedes
+Szenario einen frischen bauen. Die Funktion liefert die Zahl der Schritte ohne
+jeden Schaden zurück, damit ein Aufrufer prüfen kann, dass eine Änderung, die
+sichtbar sein sollte, nicht stillschweigend verloren ging. Decken Sie jeden Weg
+ab, der das Bild ändert, nicht nur die Tastatur: Eine Eingabemethoden-Einfügung,ein programmatischer Setter und ein Rückgängig haben je einen eigenen
+Einstiegspunkt. Ein Schritt, der sein &lt;code&gt;MarkDirty&lt;/code&gt; vergisst, zeigt sich als Zahl
+abweichender Pixel in diesem Schritt.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="which-widgets-report"&gt;Welche Widgets melden&lt;span class="hx:absolute hx:-mt-20" id="which-widgets-report"&gt;&lt;/span&gt;
+&lt;a href="#which-widgets-report" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Widget&lt;/th&gt;
+&lt;th&gt;Meldet&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Entry&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Tippen, Cursortasten, Fokus, &lt;code&gt;SetText&lt;/code&gt;, ein gebundenes &lt;code&gt;Text()&lt;/code&gt;, eine IME-Vorbearbeitung&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein &lt;code&gt;RowBackground&lt;/code&gt; gesetzt ist)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;die &lt;code&gt;TextView&lt;/code&gt;-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung zeichnet die ganze Ansicht neu, weil das Band der aktuellen Zeile wandert&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Scrollen per Rad und per Programm sowie jede Änderung ihres Modells&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 data-hextra-search-id="known-limits"&gt;Bekannte Grenzen&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
+&lt;a href="#known-limits" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Alle sind in go-widgets/toolkit#672 erfasst.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Überlagerungen werden auf das Widget beschnitten.&lt;/strong&gt; Der Schaden eines
+Widgets wird auf &lt;code&gt;Bounds()&lt;/code&gt; beschnitten; das Vervollständigungs-Popup des&lt;code&gt;CodeEditor&lt;/code&gt; wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
+Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
+außerhalb der Grenzen nicht gemeldet.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; meldet gar keinen Schaden.&lt;/strong&gt; Rufen Sie dafür weiter&lt;code&gt;Scene.Invalidate&lt;/code&gt; auf.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Schreibzugriffe auf öffentliche Felder werden nicht gemeldet.&lt;/strong&gt; Ein Feld
+direkt zuzuweisen, etwa &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;,&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt; oder &lt;code&gt;VirtualList.Model&lt;/code&gt;,zeichnet nichts neu; rufen Sie &lt;code&gt;Scene.Invalidate&lt;/code&gt; auf oder nutzen Sie den
+Setter, wo es einen gibt. Die Liste in #672 nennt jedes Feld je Widget.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Die Meldungen eines einzelnen Widgets in einem Frame werden zu einem
+einzigen Rechteck vereinigt.&lt;/strong&gt; Die Szene hält den Schaden verschiedener
+Widgets als getrennte Rechtecke und zeichnet jedes für sich neu, aber zwei weit
+auseinanderliegende Meldungen desselben Widgets (zwei &lt;code&gt;TerminalView&lt;/code&gt;-Zellen,zwei &lt;code&gt;TextView&lt;/code&gt;-Zeilen) zeichnen alles dazwischen neu.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ein Painter, der nicht beschneiden kann&lt;/strong&gt;, lässt ein Glyph über seine Zelle
+hinausragen.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ein &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt; mit Nullwert gerät in Panik&lt;/strong&gt;: &lt;code&gt;Parent&lt;/code&gt; und&lt;code&gt;Child&lt;/code&gt; sind beide erforderlich.&lt;/li&gt;
+&lt;/ul&gt;</description></item></channel></rss>

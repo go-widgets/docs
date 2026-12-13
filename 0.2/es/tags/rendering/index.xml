@@ -223,7 +223,174 @@ aristas, 32 puertos por lado, coordenadas dentro de ±1e6 (&lt;code&gt;NaN&lt;/c
 &lt;p&gt;Los gestos táctiles y la conexión por teclado no están implementados.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="accesibilidad"&gt;Accesibilidad&lt;span class="hx:absolute hx:-mt-20" id="accesibilidad"&gt;&lt;/span&gt;
 &lt;a href="#accesibilidad" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; es un grupo llamado «node graph editor» cuyo valor dice«N nodes, M edges». Sus hijos son un elemento de árbol por nodo visible y un
-elemento de lista por arista visible.&lt;/p&gt;</description></item><item><title>Cambios del toolkit: v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/toolkit-changes/</guid><description>
+elemento de lista por arista visible.&lt;/p&gt;</description></item><item><title>Daño autodeclarado</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</guid><description>
+&lt;p&gt;Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
+llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; tras cada cambio. Llegó en toolkit v0.424.0 a
+v0.428.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
+exactamente la región notificada, y varias notificaciones dentro de un mismo
+fotograma se fusionan.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
+&lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Incrustar &lt;code&gt;toolkit.Damager&lt;/code&gt; una sola vez y llamar a &lt;code&gt;MarkDirty()&lt;/code&gt; (todo el
+widget) o &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;
+tras cada cambio de lo que dibuja. &lt;code&gt;r&lt;/code&gt; está en las coordenadas LOCALES del
+widget: &lt;code&gt;(0, 0)&lt;/code&gt; es la esquina superior izquierda de su &lt;code&gt;Bounds()&lt;/code&gt;, no la de su
+padre. Un widget cuyo &lt;code&gt;Bounds()&lt;/code&gt; es &lt;code&gt;{0, 54, 210, 256}&lt;/code&gt; notifica su primera fila
+como &lt;code&gt;MarkDirtyRect(Rect{0, 0, 210, 20})&lt;/code&gt;, nunca como &lt;code&gt;Rect{0, 54, 210, 20}&lt;/code&gt;; la
+escena suma la posición del widget por su cuenta, y un rectángulo en
+coordenadas del padre deja una región obsoleta en pantalla.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;type&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;Meter&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;struct&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Damager&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// ... el estado propio del widget y los métodos de Widget: Bounds, Draw, HitTest, OnEvent, ...&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;Meter&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;if&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;==&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;value&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkDirty&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// sin Scene.Invalidate en el llamador&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ul&gt;
+&lt;li&gt;La escena engancha su nodo como &lt;code&gt;DamageSink&lt;/code&gt; del widget cuando este entra en
+el árbol, y desengancha solo ese sumidero cuando sale, de modo que un widget
+movido a otra escena conserva el sumidero de la nueva. Un anfitrión implementa&lt;code&gt;toolkit.DamageSink&lt;/code&gt;; un widget lo expone mediante &lt;code&gt;toolkit.DamageReporter&lt;/code&gt;
+(&lt;code&gt;SetDamageSink&lt;/code&gt;, &lt;code&gt;DamageSink&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;Sin anfitrión, &lt;code&gt;MarkDirty&lt;/code&gt; y &lt;code&gt;MarkDirtyRect&lt;/code&gt; son una comprobación de nil y no
+asignan memoria, así que un widget puede llamarlos sin reparo.&lt;/li&gt;
+&lt;li&gt;Cada llamada viene del hilo de la interfaz, el que dibuja.&lt;/li&gt;
+&lt;li&gt;Incruste UN solo &lt;code&gt;Damager&lt;/code&gt; por widget, a la menor profundidad. Un envoltorio
+de otro widget que notifica reenvía &lt;code&gt;SetDamageSink&lt;/code&gt; y &lt;code&gt;DamageSink&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Un compuesto que dibuja subwidgets que notifican por sí mismos y que no
+expone mediante &lt;code&gt;Children()&lt;/code&gt; debe dar a cada uno su propio sumidero (un widget
+expuesto mediante &lt;code&gt;Children()&lt;/code&gt; recibe en cambio el sumidero de la escena),&lt;code&gt;sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})&lt;/code&gt;. El sumidero
+lleva la notificación a las coordenadas del compuesto y convierte el &lt;code&gt;Rect&lt;/code&gt;
+cero («todo el subwidget») en el rectángulo completo del subwidget. Dar el
+sumidero de la escena a cada subwidget notificaría sus rectángulos en el
+espacio de coordenadas equivocado.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;SetDamageSink&lt;/code&gt; solo normaliza un puntero nil tipado, &lt;code&gt;(*T)(nil)&lt;/code&gt; envuelto en
+la interfaz, a «sin sumidero». Un map, slice, func o canal nil envuelto en un
+tipo de sumidero no se detecta.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;code&gt;Scene.Invalidate(w)&lt;/code&gt; sigue funcionando y sigue siendo la vía con la que una
+aplicación notifica un cambio que un widget no notifica por sí mismo. Marca
+sucio el nodo que refleja a &lt;code&gt;w&lt;/code&gt; y registra un daño que cubre tanto donde &lt;code&gt;w&lt;/code&gt; se
+dibujó por última vez como donde está ahora, de modo que un movimiento o un
+cambio de tamaño repinta también el área liberada. Invalidar un widget que no
+está en el árbol no hace nada.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="what-the-scene-does-for-you"&gt;Lo que la escena hace por usted&lt;span class="hx:absolute hx:-mt-20" id="what-the-scene-does-for-you"&gt;&lt;/span&gt;
+&lt;a href="#what-the-scene-does-for-you" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Sin ninguna notificación del widget, &lt;code&gt;Scene&lt;/code&gt; repinta:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;un widget añadido al árbol;&lt;/li&gt;
+&lt;li&gt;el rectángulo liberado por un widget retirado (su entrada de índice se
+libera);&lt;/li&gt;
+&lt;li&gt;un widget movido por una pasada de disposición o entre contenedores, en su
+lugar antiguo y en el nuevo;&lt;/li&gt;
+&lt;li&gt;un &lt;code&gt;ScrollView&lt;/code&gt; desplazado.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;La notificación de un widget dentro de un &lt;code&gt;ScrollView&lt;/code&gt; desplazado cae donde se
+pinta, y &lt;code&gt;Scene.Invalidate&lt;/code&gt; para ese widget cubre también la posición pintada.Un cambio del orden en profundidad entre hermanos todavía no se notifica
+automáticamente.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="testing-it-the-incremental-versus-full-oracle"&gt;Probarlo: el oráculo incremental contra completo&lt;span class="hx:absolute hx:-mt-20" id="testing-it-the-incremental-versus-full-oracle"&gt;&lt;/span&gt;
+&lt;a href="#testing-it-the-incremental-versus-full-oracle" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;scenetest.SelfReportOracle&lt;/code&gt;, en &lt;code&gt;github.com/go-widgets/toolkit/scene/scenetest&lt;/code&gt;,reproduce un guion de cambios del modelo sin llamar nunca a &lt;code&gt;Invalidate&lt;/code&gt;.Mantiene un búfer repintado de forma incremental a partir del daño que
+notifican los widgets, y tras el fotograma inicial y tras cada paso falla si ese
+búfer difiere de un &lt;code&gt;Draw&lt;/code&gt; completo del mismo árbol en un búfer vaciado. El fallo
+nombra el paso, y el oráculo se detiene en el primer paso que falla.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TestMeterReportsItsOwnDamage&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;testing&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;T&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;NewMeter&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;root&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;hostThatHolds&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// cualquier contenedor con sitio para el widget&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;scenetest&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SelfReportOracle&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;root&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;210&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;310&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kc"&gt;nil&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;[]&lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;(){&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;3&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;7&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;m&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;Set&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;},&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;})&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;La firma es &lt;code&gt;SelfReportOracle(t, root, w, h, th, script) (quiet int)&lt;/code&gt;; &lt;code&gt;th&lt;/code&gt;
+puede ser nil (el tema claro por defecto), y &lt;code&gt;root&lt;/code&gt; se dispone para llenar&lt;code&gt;w&lt;/code&gt; x &lt;code&gt;h&lt;/code&gt;. Un árbol lo consume una llamada, así que construya uno nuevo por
+escenario. Devuelve el número de pasos que no produjeron ningún daño, para que
+quien llama compruebe que un cambio que debía verse no se perdió en silencio.Cubra todos los caminos que cambian la imagen, no solo el teclado: una
+inserción por método de entrada, un setter programático y un deshacer tienen
+cada uno su propio punto de entrada. Un paso que olvida su &lt;code&gt;MarkDirty&lt;/code&gt; aparece
+como un número de píxeles distintos en ese paso.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="which-widgets-report"&gt;Qué widgets notifican&lt;span class="hx:absolute hx:-mt-20" id="which-widgets-report"&gt;&lt;/span&gt;
+&lt;a href="#which-widgets-report" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Widget&lt;/th&gt;
+&lt;th&gt;Notifica&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Entry&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;escritura, teclas de cursor, foco, &lt;code&gt;SetText&lt;/code&gt;, un &lt;code&gt;Text()&lt;/code&gt; enlazado, una preedición IME&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;selección, desplazamiento, foco, el indicador de arrastrar y soltar&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un &lt;code&gt;RowBackground&lt;/code&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;el conjunto de &lt;code&gt;TextView&lt;/code&gt;, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor repinta toda la vista, porque la banda de la línea actual se mueve&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;desplazamiento con rueda y por programa, y cada cambio de su modelo&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;una celda por escritura; cada glifo se recorta a su celda&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 data-hextra-search-id="known-limits"&gt;Límites conocidos&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
+&lt;a href="#known-limits" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Todos se siguen en go-widgets/toolkit#672.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Las superposiciones se recortan al widget.&lt;/strong&gt; El daño local de un widget se
+recorta a &lt;code&gt;Bounds()&lt;/code&gt;, así que la ventana de autocompletado de &lt;code&gt;CodeEditor&lt;/code&gt; solo
+se repinta mientras queda dentro del editor. Una ventana volteada sobre el
+cursor, o más alta que el editor, no se notifica fuera de los límites.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; no notifica ningún daño.&lt;/strong&gt; Siga llamando a &lt;code&gt;Scene.Invalidate&lt;/code&gt;
+para él.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Las escrituras en campos públicos no se notifican.&lt;/strong&gt; Asignar un campo
+directamente, como &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;,&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt; o &lt;code&gt;VirtualList.Model&lt;/code&gt;, no
+repinta nada; llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; o use el setter cuando exista. La
+lista de #672 nombra cada campo por widget.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Las notificaciones de un mismo widget en un fotograma se unen en un único
+rectángulo.&lt;/strong&gt; La escena guarda el daño de widgets distintos como rectángulos
+separados y repinta cada uno por su cuenta, pero dos notificaciones lejanas
+del mismo widget (dos celdas de &lt;code&gt;TerminalView&lt;/code&gt;, dos líneas de &lt;code&gt;TextView&lt;/code&gt;)repintan todo lo que hay entre ellas.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Un pintor que no sabe recortar&lt;/strong&gt; deja que un glifo se salga de su celda.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Un &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt; de valor cero entra en pánico&lt;/strong&gt;: &lt;code&gt;Parent&lt;/code&gt; y&lt;code&gt;Child&lt;/code&gt; son ambos obligatorios.&lt;/li&gt;
+&lt;/ul&gt;</description></item><item><title>Cambios del toolkit: v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/toolkit-changes/</guid><description>
 &lt;h2 data-hextra-search-id="los-hijos-descartados-no-se-dibujan"&gt;Los hijos descartados no se dibujan&lt;span class="hx:absolute hx:-mt-20" id="los-hijos-descartados-no-se-dibujan"&gt;&lt;/span&gt;
 &lt;a href="#los-hijos-descartados-no-se-dibujan" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt; y &lt;code&gt;VBox&lt;/code&gt; dan límites vacíos a un hijo para el que no tienen sitio (un
 hijo &lt;code&gt;AddOptional&lt;/code&gt; o un hijo fijo desplazado) y, desde la v0.418.0, ya no
