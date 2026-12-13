@@ -164,7 +164,9 @@ Spalten aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset. Ein Punkt mit
 trifft keine Zelle, ebenso ein Index ab der Modelllänge. Der exportierte
 `ScrollOffset` wird beim Ändern der Gittergröße nicht begrenzt, `Draw` nutzt
 aber den begrenzten Wert: eine daraus berechnete Zeile kann nach dem Vergrößern
-des Gitters falsch sein.
+des Gitters falsch sein. Rufen Sie nach einer Größenänderung (`SetBounds`) vor dem
+Hit-Test `g.ScrollTo(g.ScrollOffset)` auf: es begrenzt den Offset anhand der
+aktuellen Grenzen.
 
 Ein Gitter, das schmaler als eine Zelle ist, legt eine Spalte aus, und `Draw`
 beschneidet dann auf `Bounds()`, sofern der Painter Beschneiden unterstützt
@@ -187,7 +189,7 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   springen. Für `Model` oder `Render` genügt `MarkDirty()`. Nach einem Schreiben
   von `CellSize` rufen Sie `g.ScrollTo(g.ScrollOffset)` und dann `g.MarkDirty()`
   auf: `ScrollTo` synchronisiert den Anker, meldet bei unverändertem Wert aber
-  nichts, daher bleibt `MarkDirty()` nötig. Ohne das kann die Scrollposition bei
+  nichts, daher bleibt `MarkDirty()` nötig. Ohne den `ScrollTo`-Aufruf kann die Scrollposition bei
   der nächsten Modelländerung springen (erfasst in
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Schreibzugriffe auf öffentliche Felder werden nicht gemeldet.** Ein Feld

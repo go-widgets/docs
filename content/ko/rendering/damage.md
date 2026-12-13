@@ -149,7 +149,8 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 열 오른쪽에 남는 띠에 있으므로 어떤 셀에도 해당하지 않으며, 모델 길이 이상의
 인덱스도 마찬가지입니다. 공개된 `ScrollOffset`은 그리드 크기를 바꿀 때 제한되지
 않지만 `Draw`는 제한된 값을 쓰므로, 그 값으로 계산한 행은 그리드가 커진 뒤에
-틀릴 수 있습니다.
+틀릴 수 있습니다. 크기를 바꾼(`SetBounds`) 뒤 히트 테스트 전에
+`g.ScrollTo(g.ScrollOffset)`를 호출하세요. 현재 경계에 맞춰 오프셋이 제한됩니다.
 
 셀 하나보다 좁은 그리드는 한 열로 배치되며, 이때 `Draw`는 페인터가 클리핑을
 지원하면(`painter.Clipper`) `Bounds()`로 클리핑하므로 그리기와 `CellRect`가 같은
@@ -170,7 +171,7 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   뷰가 튈 수 있습니다. `Model`이나 `Render`를 쓸 때는 `MarkDirty()`만 있으면
   됩니다. `CellSize`를 쓴 뒤에는 `g.ScrollTo(g.ScrollOffset)`를 호출하고 이어서
   `g.MarkDirty()`를 호출하세요. `ScrollTo`는 앵커를 다시 동기화하지만 값이 같으면
-  아무것도 보고하지 않으므로 `MarkDirty()`도 필요합니다. 그렇지 않으면 다음 모델
+  아무것도 보고하지 않으므로 `MarkDirty()`도 필요합니다. `ScrollTo` 호출이 없으면 다음 모델
   변경 때 스크롤 위치가 튈 수 있습니다
   ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)에서
   추적).

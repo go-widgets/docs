@@ -164,7 +164,9 @@ la derecha de la última columna y no toca ninguna celda, igual que un índice
 mayor o igual que la longitud del modelo. El `ScrollOffset` exportado no se
 acota al redimensionar la cuadrícula, mientras que `Draw` usa el valor acotado:
 una fila calculada a partir de él puede ser incorrecta tras agrandar la
-cuadrícula.
+cuadrícula. Tras un redimensionamiento (`SetBounds`), llame a
+`g.ScrollTo(g.ScrollOffset)` antes de la detección de impactos: acota el
+desplazamiento según los límites actuales.
 
 Una cuadrícula más estrecha que una celda dispone una sola columna, y `Draw`
 recorta entonces a `Bounds()` cuando el pintor sabe recortar
@@ -187,7 +189,7 @@ Todos se siguen en go-widgets/toolkit#672.
   siguiente cambio del modelo. Para `Model` o `Render` basta `MarkDirty()`. Tras
   escribir `CellSize`, llame a `g.ScrollTo(g.ScrollOffset)` y luego a
   `g.MarkDirty()`: `ScrollTo` resincroniza el ancla pero no notifica nada si el
-  valor no cambia, así que `MarkDirty()` sigue siendo necesario. Sin ello, la
+  valor no cambia, así que `MarkDirty()` sigue siendo necesario. Sin la llamada a `ScrollTo`, la
   posición de desplazamiento puede saltar en el siguiente cambio del modelo
   (seguido en
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).

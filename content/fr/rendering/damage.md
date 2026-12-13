@@ -164,7 +164,9 @@ bande restante à droite de la dernière colonne et ne touche aucune cellule, to
 comme un indice supérieur ou égal à la taille du modèle. Le `ScrollOffset`
 exporté n'est pas borné quand la grille est redimensionnée, alors que `Draw`
 utilise la valeur bornée : une ligne calculée à partir de lui peut être fausse
-après un agrandissement de la grille.
+après un agrandissement de la grille. Après un redimensionnement (`SetBounds`),
+appelez `g.ScrollTo(g.ScrollOffset)` avant tout test de survol : il borne le
+décalage selon les bornes courantes.
 
 Une grille plus étroite qu'une cellule dispose une seule colonne, et `Draw` rogne
 alors à `Bounds()` lorsque le peintre sait rogner (`painter.Clipper`), si bien que
@@ -187,7 +189,7 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   n'exige que `MarkDirty()`. Après une écriture de `CellSize`, appelez
   `g.ScrollTo(g.ScrollOffset)` puis `g.MarkDirty()` : `ScrollTo` resynchronise
   l'ancre mais ne signale rien quand la valeur est inchangée, donc `MarkDirty()`
-  reste nécessaire. Sans cela, la position de défilement peut sauter au
+  reste nécessaire. Sans l'appel à `ScrollTo`, la position de défilement peut sauter au
   changement de modèle suivant (suivi dans
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Les écritures dans les champs publics ne sont pas signalées.** Affecter

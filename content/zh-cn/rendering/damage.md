@@ -136,7 +136,8 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 `cols = Bounds().W / CellSize.W` 列（至少 1 列），行则由滚动偏移得出。满足
 `x >= cols*CellSize.W` 的点位于最后一列右侧剩余的条带中，不命中任何单元格；索引
 大于等于模型长度时同样如此。导出的 `ScrollOffset` 在网格改变大小时不会被限制，
-而 `Draw` 使用的是限制后的值，因此由它算出的行在网格变大之后可能出错。
+而 `Draw` 使用的是限制后的值，因此由它算出的行在网格变大之后可能出错。调整大小（`SetBounds`）之后、命中测试之前，请调用
+`g.ScrollTo(g.ScrollOffset)`：它会按当前边界限制偏移。
 
 比一个单元格还窄的网格只排成一列，此时若绘制器支持裁剪（`painter.Clipper`），
 `Draw` 会裁剪到 `Bounds()`，因此绘制和 `CellRect` 覆盖相同的像素。
@@ -154,7 +155,7 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   下一次模型变化时视图可能跳动。写入 `Model` 或 `Render` 只需 `MarkDirty()`。
   写入 `CellSize` 后，请调用 `g.ScrollTo(g.ScrollOffset)`，再调用 `g.MarkDirty()`：
   `ScrollTo` 会重新同步锚点，但值不变时不报告任何内容，所以仍需 `MarkDirty()`。
-  否则下一次模型变化时滚动位置可能跳动（在
+  没有 `ScrollTo` 调用，下一次模型变化时滚动位置可能跳动（在
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
   中跟踪）。
 - **对公开字段的写入不会被报告。** 直接给字段赋值，例如 `Entry.Placeholder`、
