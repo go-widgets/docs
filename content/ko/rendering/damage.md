@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.428.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.429.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -114,7 +114,34 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체) |
 | `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 현재 줄 띠가 움직이므로 커서 이동은 뷰 전체를 다시 그립니다 |
 | `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경 |
+| `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows`와 휠에 의한 스크롤, 그리고 모델의 모든 변경. 항목 하나를 바꾸면 그 셀만 손상시키고, 삽입, 제거, 이동, 초기화는 그리드 전체를 다시 그립니다. `MarkCellDirty(i)`는 애플리케이션이 가진 상태(선택, 호버) 때문에 셀 하나를 보고합니다 |
 | `TerminalView` | 쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다 |
+
+## VirtualGrid의 선택과 호버 {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid`(toolkit v0.429.0)는 스크롤과 모델 변경을 스스로
+보고하지만, 선택이나 호버는 갖고 있지 않습니다. 그 상태는 애플리케이션과
+`Render` 콜백에 있습니다. 두 메서드로 보고합니다.
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)`는 셀 `i`의 사각형을 그리드의
+  로컬 좌표로 돌려줍니다. `(0, 0)`은 `Bounds()`의 왼쪽 위 모서리이며, 사각형은
+  뷰포트로 클리핑됩니다. 모델에 없거나 스크롤되어 보이지 않는 셀이면 `ok`가
+  false입니다.
+- `MarkCellDirty(i int)`는 그 셀의 사각형만 손상시키며, 뷰포트 밖의 셀에 대해서는
+  아무것도 보고하지 않습니다.
+
+선택이 움직이면 떠난 셀과 도달한 셀을 보고하세요.
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // 애플리케이션의 상태. Render 콜백이 읽음
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+셀 하나보다 좁은 그리드는 한 열로 배치되며, 이때 `Draw`는 `Bounds()`로
+클리핑하므로 그리기와 `CellRect`가 같은 픽셀을 덮습니다.
 
 ## 알려진 한계 {#known-limits}
 
@@ -124,8 +151,9 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
   클리핑되므로, `CodeEditor`의 자동 완성 팝업은 에디터 안에 있는 동안만 다시
   그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
   보고되지 않습니다.
-- **`VirtualGrid`는 손상을 전혀 보고하지 않습니다.** 계속 `Scene.Invalidate`를
-  호출하세요.
+- **`VirtualGrid`의 필드는 감시되지 않습니다.** `ScrollOffset`, `CellSize`,
+  `Model`, `Render`를 직접 쓰면 아무것도 보고되지 않습니다. 그 뒤에
+  `MarkDirty()`를 호출하거나 `ScrollTo`를 쓰세요.
 - **공개 필드에 대한 쓰기는 보고되지 않습니다.** `Entry.Placeholder`,
   `ListBox.Items`, `TextView.ShowLineNumbers`, `CodeEditor.Language`,
   `VirtualList.Model` 같은 필드를 직접 대입해도 다시 그려지지 않습니다.

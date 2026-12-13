@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.428.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.429.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -118,7 +118,34 @@ pixels at that step.
 | `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
 | `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move repaints the whole view, since the current-line band moves |
 | `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model |
+| `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` and the wheel, and every change to its model. Replacing one item damages only its cell; an insert, a removal, a move or a reset repaints the whole grid. `MarkCellDirty(i)` reports one cell for state the application keeps (selection, hover) |
 | `TerminalView` | one cell per write; each glyph is clipped to its cell |
+
+## Selection and hover in a VirtualGrid
+
+`virtual.VirtualGrid` (toolkit v0.429.0) reports scrolling and model changes
+itself, but it has no selection or hover of its own: that state lives in the
+application and in its `Render` callback. Two methods report it:
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` is the rectangle of cell `i` in the
+  grid's LOCAL coordinates, `(0, 0)` being the top-left corner of `Bounds()`,
+  clipped to the viewport. `ok` is false for a cell that is not in the model or is
+  scrolled out of view.
+- `MarkCellDirty(i int)` damages only that cell's rectangle, and reports nothing
+  for a cell outside the viewport.
+
+When the selection moves, report the cell it left and the cell it reached:
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // application state, read by the Render callback
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+A grid narrower than one cell lays out one column, and `Draw` clips to `Bounds()`
+in that case, so painting and `CellRect` cover the same pixels.
 
 ## Known limits
 
@@ -128,8 +155,9 @@ All of these are tracked in go-widgets/toolkit#672.
   `Bounds()`, so the `CodeEditor` completion popup is repainted only while it
   stays inside the editor. A popup flipped above the caret, or taller than the
   editor, is not damaged outside the bounds.
-- **`VirtualGrid` does not report damage at all.** Keep calling
-  `Scene.Invalidate` for it.
+- **`VirtualGrid` fields are not watched.** Writing `ScrollOffset`, `CellSize`,
+  `Model` or `Render` directly reports nothing: call `MarkDirty()` afterwards, or
+  use `ScrollTo`.
 - **Writes to public fields are not reported.** Assigning a field directly, such
   as `Entry.Placeholder`, `ListBox.Items`, `TextView.ShowLineNumbers`,
   `CodeEditor.Language` or `VirtualList.Model`, repaints nothing; call

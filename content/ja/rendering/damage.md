@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 ウィジェットは、変更のたびにアプリケーションが `Scene.Invalidate` を呼ぶ代わりに、
 自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0
-から v0.428.0 で提供されました(設計: go-widgets/toolkit#662)。次の
+から v0.429.0 で提供されました(設計: go-widgets/toolkit#662)。次の
 `Scene.Render` は報告された領域だけを再描画し、1 フレーム内の複数の報告は
 まとめられます。
 
@@ -118,7 +118,34 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `TextView` | 編集、選択、スクロール、フォーカス、IME プレビュー、注釈、ミニマップのマーク、フォント。カーソルの移動や点滅はカーソルの 2 セルだけ(`RowBackground` が設定されていればビュー全体)を損傷させます |
 | `CodeEditor` | `TextView` の項目に加え、一致のハイライト、現在の一致の帯、補完ポップアップ(開く、閉じる、選択、スクロール、更新)。カーソルの移動は現在行の帯が動くためビュー全体を再描画します |
 | `virtual.VirtualList` | ホイールとプログラムによるスクロール、およびモデルのあらゆる変更 |
+| `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` とホイールによるスクロール、およびモデルのあらゆる変更。項目を 1 つ置き換えるとそのセルだけを損傷させ、挿入、削除、移動、リセットはグリッド全体を再描画します。`MarkCellDirty(i)` は、アプリケーションが持つ状態(選択、ホバー)のために 1 つのセルを報告します |
 | `TerminalView` | 書き込みごとに 1 セル。各グリフはそのセルにクリップされます |
+
+## VirtualGrid の選択とホバー {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid`(toolkit v0.429.0)はスクロールとモデルの変更を自分で
+報告しますが、選択もホバーも持ちません。その状態はアプリケーションと
+`Render` コールバックの側にあります。次の 2 つのメソッドで報告します。
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` は、セル `i` の矩形をグリッドの
+  ローカル座標で返します。`(0, 0)` は `Bounds()` の左上隅で、矩形はビューポートに
+  クリップされます。モデルにないセルやスクロールで見えないセルでは `ok` が
+  false になります。
+- `MarkCellDirty(i int)` はそのセルの矩形だけを損傷させ、ビューポートの外の
+  セルについては何も報告しません。
+
+選択が移動したら、離れたセルと到達したセルを報告します。
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // アプリケーションの状態。Render コールバックが読む
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+1 セルより狭いグリッドは 1 列に並べられ、その場合 `Draw` は `Bounds()` に
+クリップするため、描画と `CellRect` は同じピクセルを覆います。
 
 ## 既知の制限 {#known-limits}
 
@@ -128,8 +155,9 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
   `Bounds()` にクリップされるため、`CodeEditor` の補完ポップアップはエディタ内に
   収まる間だけ再描画されます。カーソルの上に反転したポップアップや、エディタ
   より高いポップアップは、境界の外では報告されません。
-- **`VirtualGrid` はダメージを一切報告しません。** 引き続き `Scene.Invalidate`
-  を呼んでください。
+- **`VirtualGrid` のフィールドは監視されません。** `ScrollOffset`、`CellSize`、
+  `Model`、`Render` へ直接書き込んでも何も報告されません。その後で
+  `MarkDirty()` を呼ぶか、`ScrollTo` を使ってください。
 - **公開フィールドへの書き込みは報告されません。** `Entry.Placeholder`、
   `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language`、
   `VirtualList.Model` などのフィールドへ直接代入しても再描画されません。

@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.428.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.429.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -124,7 +124,35 @@ como un número de píxeles distintos en ese paso.
 | `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`) |
 | `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor repinta toda la vista, porque la banda de la línea actual se mueve |
 | `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo |
+| `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` y la rueda, y cada cambio de su modelo. Reemplazar un elemento daña solo su celda; una inserción, una eliminación, un movimiento o un reinicio repinta toda la cuadrícula. `MarkCellDirty(i)` notifica una celda por estado que guarda la aplicación (selección, hover) |
 | `TerminalView` | una celda por escritura; cada glifo se recorta a su celda |
+
+## Selección y hover en una VirtualGrid {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid` (toolkit v0.429.0) notifica por sí misma el desplazamiento
+y los cambios de modelo, pero no tiene selección ni hover propios: ese estado
+vive en la aplicación y en su callback `Render`. Dos métodos lo notifican:
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` es el rectángulo de la celda `i` en
+  las coordenadas LOCALES de la cuadrícula, siendo `(0, 0)` la esquina superior
+  izquierda de `Bounds()`, recortado a la zona visible. `ok` es falso para una
+  celda que no está en el modelo o que se ha desplazado fuera de la vista.
+- `MarkCellDirty(i int)` daña solo el rectángulo de esa celda, y no notifica nada
+  para una celda fuera de la zona visible.
+
+Cuando la selección se mueve, notifique la celda que dejó y la que alcanzó:
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // estado de la aplicación, leído por el callback Render
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+Una cuadrícula más estrecha que una celda dispone una sola columna, y `Draw`
+recorta entonces a `Bounds()`, de modo que el dibujo y `CellRect` cubren los
+mismos píxeles.
 
 ## Límites conocidos {#known-limits}
 
@@ -134,8 +162,9 @@ Todos se siguen en go-widgets/toolkit#672.
   recorta a `Bounds()`, así que la ventana de autocompletado de `CodeEditor` solo
   se repinta mientras queda dentro del editor. Una ventana volteada sobre el
   cursor, o más alta que el editor, no se notifica fuera de los límites.
-- **`VirtualGrid` no notifica ningún daño.** Siga llamando a `Scene.Invalidate`
-  para él.
+- **Los campos de `VirtualGrid` no se vigilan.** Escribir directamente
+  `ScrollOffset`, `CellSize`, `Model` o `Render` no notifica nada: llame después a
+  `MarkDirty()` o use `ScrollTo`.
 - **Las escrituras en campos públicos no se notifican.** Asignar un campo
   directamente, como `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` o `VirtualList.Model`, no
