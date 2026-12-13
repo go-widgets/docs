@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/fr/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>fr</language><atom:link href="https://go-widgets.github.io/docs/0.2/fr/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>Dégâts auto-déclarés</title><link>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</guid><description>
 &lt;p&gt;Un widget peut dire à la scène ce qu&amp;rsquo;il a changé, au lieu que l&amp;rsquo;application
 appelle &lt;code&gt;Scene.Invalidate&lt;/code&gt; après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.428.0 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
+toolkit v0.424.0 à v0.429.0 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Ce que doit faire un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Embarquer &lt;code&gt;toolkit.Damager&lt;/code&gt; une seule fois, et appeler &lt;code&gt;MarkDirty()&lt;/code&gt; (tout le
@@ -137,11 +137,59 @@ oublie son &lt;code&gt;MarkDirty&lt;/code&gt; apparaît comme un nombre de pixel
 &lt;td&gt;défilement à la molette et par programme, et chaque changement de son modèle&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;ScrollTo&lt;/code&gt;, &lt;code&gt;ScrollBy&lt;/code&gt;, &lt;code&gt;ScrollByRows&lt;/code&gt; et la molette, et chaque changement de son modèle. Remplacer un élément n&amp;rsquo;endommage que sa cellule ; une insertion, un retrait, un déplacement ou une réinitialisation repeint toute la grille. &lt;code&gt;MarkCellDirty(i)&lt;/code&gt; signale une cellule pour un état que garde l&amp;rsquo;application (sélection, survol)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;une cellule par écriture ; chaque glyphe est rogné à sa cellule&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Sélection et survol dans une VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
+&lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) signale elle-même le défilement et les
+changements de modèle, mais n&amp;rsquo;a ni sélection ni survol : cet état vit dans
+l&amp;rsquo;application et dans son rappel &lt;code&gt;Render&lt;/code&gt;. Deux méthodes le signalent :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;CellRect(i int) (r toolkit.Rect, ok bool)&lt;/code&gt; est le rectangle de la cellule &lt;code&gt;i&lt;/code&gt;
+dans les coordonnées LOCALES de la grille, &lt;code&gt;(0, 0)&lt;/code&gt; étant le coin supérieur
+gauche de &lt;code&gt;Bounds()&lt;/code&gt;, rogné à la zone visible. &lt;code&gt;ok&lt;/code&gt; est faux pour une cellule
+absente du modèle, défilée hors de la vue, ou quand la grille n&amp;rsquo;a pas encore de
+taille utilisable (largeur ou hauteur nulle, ou taille de cellule nulle ou négative).&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;MarkCellDirty(i int)&lt;/code&gt; n&amp;rsquo;endommage que le rectangle de cette cellule, et ne
+signale rien pour une cellule hors de la zone visible.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Quand la sélection bouge, signalez la cellule quittée et la cellule atteinte :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;selectCell&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;virtual&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;VirtualGrid&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="nx"&gt;Photo&lt;/span&gt;&lt;span class="p"&gt;],&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;selected&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// état de l&amp;#39;application, lu par le rappel Render&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;Render&lt;/code&gt; ne doit peindre qu&amp;rsquo;à l&amp;rsquo;intérieur du rectangle &lt;code&gt;r&lt;/code&gt; qu&amp;rsquo;on lui donne : seule
+la cellule endommagée est repeinte, donc un anneau de sélection tracé hors de &lt;code&gt;r&lt;/code&gt;
+laisse des pixels périmés quand la sélection bouge.&lt;/p&gt;
+&lt;p&gt;La grille n&amp;rsquo;offre pas de correspondance point-vers-cellule : pour le survol,l&amp;rsquo;application calcule elle-même l&amp;rsquo;indice. La grille dispose&lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt; colonnes (au moins 1), et la ligne se déduit du
+décalage de défilement. Un point tel que &lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; tombe dans la
+bande restante à droite de la dernière colonne et ne touche aucune cellule, tout
+comme un indice supérieur ou égal à la taille du modèle. Le &lt;code&gt;ScrollOffset&lt;/code&gt;
+exporté n&amp;rsquo;est pas borné quand la grille est redimensionnée, alors que &lt;code&gt;Draw&lt;/code&gt;
+utilise la valeur bornée : une ligne calculée à partir de lui peut être fausse
+après un agrandissement de la grille.&lt;/p&gt;
+&lt;p&gt;Une grille plus étroite qu&amp;rsquo;une cellule dispose une seule colonne, et &lt;code&gt;Draw&lt;/code&gt; rogne
+alors à &lt;code&gt;Bounds()&lt;/code&gt; lorsque le peintre sait rogner (&lt;code&gt;painter.Clipper&lt;/code&gt;), si bien que
+le dessin et &lt;code&gt;CellRect&lt;/code&gt; couvrent les mêmes pixels.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="known-limits"&gt;Limites connues&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Toutes sont suivies dans go-widgets/toolkit#672.&lt;/p&gt;
 &lt;ul&gt;
@@ -150,7 +198,13 @@ rognés à &lt;code&gt;Bounds()&lt;/code&gt; : la fenêtre de complétion de &lt
 repeinte que tant qu&amp;rsquo;elle reste dans l&amp;rsquo;éditeur. Une fenêtre retournée
 au-dessus du curseur, ou plus haute que l&amp;rsquo;éditeur, n&amp;rsquo;est pas signalée hors
 des bornes.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; ne signale aucun dégât.&lt;/strong&gt; Continuez d&amp;rsquo;appeler&lt;code&gt;Scene.Invalidate&lt;/code&gt; pour lui.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Les champs de &lt;code&gt;VirtualGrid&lt;/code&gt; ne sont pas surveillés.&lt;/strong&gt; Écrire directement&lt;code&gt;ScrollOffset&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;, &lt;code&gt;Model&lt;/code&gt; ou &lt;code&gt;Render&lt;/code&gt; ne signale rien. Pour défiler,appelez &lt;code&gt;ScrollTo&lt;/code&gt; au lieu d&amp;rsquo;écrire &lt;code&gt;ScrollOffset&lt;/code&gt; : &lt;code&gt;MarkDirty()&lt;/code&gt; repeint
+correctement mais laisse périmée l&amp;rsquo;ancre de défilement privée de la grille, et
+la vue peut sauter au changement de modèle suivant. Écrire &lt;code&gt;Model&lt;/code&gt; ou &lt;code&gt;Render&lt;/code&gt;
+n&amp;rsquo;exige que &lt;code&gt;MarkDirty()&lt;/code&gt;. Après une écriture de &lt;code&gt;CellSize&lt;/code&gt;, appelez&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; puis &lt;code&gt;g.MarkDirty()&lt;/code&gt; : &lt;code&gt;ScrollTo&lt;/code&gt; resynchronise
+l&amp;rsquo;ancre mais ne signale rien quand la valeur est inchangée, donc &lt;code&gt;MarkDirty()&lt;/code&gt;
+reste nécessaire. Sans cela, la position de défilement peut sauter au
+changement de modèle suivant (suivi dans&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les écritures dans les champs publics ne sont pas signalées.&lt;/strong&gt; Affecter
 directement un champ, comme &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;,&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt; ou &lt;code&gt;VirtualList.Model&lt;/code&gt;, ne
 repeint rien ; appelez &lt;code&gt;Scene.Invalidate&lt;/code&gt;, ou utilisez le setter quand il

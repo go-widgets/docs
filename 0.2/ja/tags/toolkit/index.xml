@@ -506,7 +506,7 @@ data-copied-label="コピーしました！"
 &lt;p&gt;タッチ操作とキーボードによる接続は実装されていません。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="アクセシビリティ"&gt;アクセシビリティ&lt;span class="hx:absolute hx:-mt-20" id="アクセシビリティ"&gt;&lt;/span&gt;
 &lt;a href="#%e3%82%a2%e3%82%af%e3%82%bb%e3%82%b7%e3%83%93%e3%83%aa%e3%83%86%e3%82%a3" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; は「node graph editor」という名前のグループで、値は「N nodes, M edges」です。子は、表示中のノードごとのツリー項目と、表示中のエッジごとのリスト項目です。&lt;/p&gt;</description></item><item><title>自己申告ダメージ</title><link>https://go-widgets.github.io/docs/0.2/ja/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ja/rendering/damage/</guid><description>
-&lt;p&gt;ウィジェットは、変更のたびにアプリケーションが &lt;code&gt;Scene.Invalidate&lt;/code&gt; を呼ぶ代わりに、自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0から v0.428.0 で提供されました(設計: go-widgets/toolkit#662)。次の&lt;code&gt;Scene.Render&lt;/code&gt; は報告された領域だけを再描画し、1 フレーム内の複数の報告はまとめられます。&lt;/p&gt;
+&lt;p&gt;ウィジェットは、変更のたびにアプリケーションが &lt;code&gt;Scene.Invalidate&lt;/code&gt; を呼ぶ代わりに、自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0から v0.429.0 で提供されました(設計: go-widgets/toolkit#662)。次の&lt;code&gt;Scene.Render&lt;/code&gt; は報告された領域だけを再描画し、1 フレーム内の複数の報告はまとめられます。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;ウィジェットがすべきこと&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt; を 1 回だけ埋め込み、描画内容が変わるたびに &lt;code&gt;MarkDirty()&lt;/code&gt;
 (ウィジェット全体)または &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt; を呼びます。&lt;code&gt;r&lt;/code&gt; はウィジェットのローカル座標です。&lt;code&gt;(0, 0)&lt;/code&gt; はウィジェットの &lt;code&gt;Bounds()&lt;/code&gt; の左上であり、親の左上ではありません。&lt;code&gt;Bounds()&lt;/code&gt; が &lt;code&gt;{0, 54, 210, 256}&lt;/code&gt; のウィジェットは、最初の行を&lt;code&gt;MarkDirtyRect(Rect{0, 0, 210, 20})&lt;/code&gt; と報告し、&lt;code&gt;Rect{0, 54, 210, 20}&lt;/code&gt; とは決して報告しません。位置はシーンが自分で加えるため、親の座標の矩形は画面に古い領域を残します。&lt;/p&gt;
@@ -609,17 +609,50 @@ data-copied-label="コピーしました！"
 &lt;td&gt;ホイールとプログラムによるスクロール、およびモデルのあらゆる変更&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;ScrollTo&lt;/code&gt;、&lt;code&gt;ScrollBy&lt;/code&gt;、&lt;code&gt;ScrollByRows&lt;/code&gt; とホイールによるスクロール、およびモデルのあらゆる変更。項目を 1 つ置き換えるとそのセルだけを損傷させ、挿入、削除、移動、リセットはグリッド全体を再描画します。&lt;code&gt;MarkCellDirty(i)&lt;/code&gt; は、アプリケーションが持つ状態(選択、ホバー)のために 1 つのセルを報告します&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;書き込みごとに 1 セル。各グリフはそのセルにクリップされます&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;VirtualGrid の選択とホバー&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
+&lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;(toolkit v0.429.0)はスクロールとモデルの変更を自分で報告しますが、選択もホバーも持ちません。その状態はアプリケーションと&lt;code&gt;Render&lt;/code&gt; コールバックの側にあります。次の 2 つのメソッドで報告します。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;CellRect(i int) (r toolkit.Rect, ok bool)&lt;/code&gt; は、セル &lt;code&gt;i&lt;/code&gt; の矩形をグリッドのローカル座標で返します。&lt;code&gt;(0, 0)&lt;/code&gt; は &lt;code&gt;Bounds()&lt;/code&gt; の左上隅で、矩形はビューポートにクリップされます。モデルにないセル、スクロールで見えないセル、またはグリッドにまだ使えるサイズがない場合(幅または高さが 0、またはセルサイズが 0 以下)は &lt;code&gt;ok&lt;/code&gt; がfalse になります。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;MarkCellDirty(i int)&lt;/code&gt; はそのセルの矩形だけを損傷させ、ビューポートの外のセルについては何も報告しません。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;選択が移動したら、離れたセルと到達したセルを報告します。&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;selectCell&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;virtual&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;VirtualGrid&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="nx"&gt;Photo&lt;/span&gt;&lt;span class="p"&gt;],&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;selected&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// アプリケーションの状態。Render コールバックが読む&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="コードをコピー"
+aria-label="コードをコピー"
+data-copied-label="コピーしました！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;Render&lt;/code&gt; は、渡された矩形 &lt;code&gt;r&lt;/code&gt; の内側にだけ描画しなければなりません。再描画されるのは損傷したセルだけなので、&lt;code&gt;r&lt;/code&gt; の外に描いた選択リングは、選択が移動したときに古いピクセルを残します。&lt;/p&gt;
+&lt;p&gt;グリッドにはポイントからセルへの対応付けがないため、ホバーではアプリケーション自身がインデックスを計算します。グリッドは &lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt; 列(最低 1)に並べ、行はスクロールオフセットから求まります。&lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt;
+の点は最後の列の右に余った帯にあり、どのセルにも当たりません。モデルの長さ以上のインデックスも同様です。公開されている &lt;code&gt;ScrollOffset&lt;/code&gt; はグリッドのリサイズ時に制限されませんが、&lt;code&gt;Draw&lt;/code&gt; は制限後の値を使うため、そこから求めた行はグリッドが大きくなった後に誤ることがあります。&lt;/p&gt;
+&lt;p&gt;1 セルより狭いグリッドは 1 列に並べられ、その場合 &lt;code&gt;Draw&lt;/code&gt; はペインタがクリップに対応していれば(&lt;code&gt;painter.Clipper&lt;/code&gt;)&lt;code&gt;Bounds()&lt;/code&gt; にクリップするため、描画と&lt;code&gt;CellRect&lt;/code&gt; は同じピクセルを覆います。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="known-limits"&gt;既知の制限&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;すべて go-widgets/toolkit#672 で追跡されています。&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;オーバーレイはウィジェットにクリップされます。&lt;/strong&gt; ウィジェットのダメージは&lt;code&gt;Bounds()&lt;/code&gt; にクリップされるため、&lt;code&gt;CodeEditor&lt;/code&gt; の補完ポップアップはエディタ内に収まる間だけ再描画されます。カーソルの上に反転したポップアップや、エディタより高いポップアップは、境界の外では報告されません。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; はダメージを一切報告しません。&lt;/strong&gt; 引き続き &lt;code&gt;Scene.Invalidate&lt;/code&gt;
-を呼んでください。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; のフィールドは監視されません。&lt;/strong&gt; &lt;code&gt;ScrollOffset&lt;/code&gt;、&lt;code&gt;CellSize&lt;/code&gt;、&lt;code&gt;Model&lt;/code&gt;、&lt;code&gt;Render&lt;/code&gt; へ直接書き込んでも何も報告されません。スクロールするには、&lt;code&gt;ScrollOffset&lt;/code&gt; に書き込む代わりに &lt;code&gt;ScrollTo&lt;/code&gt; を呼んでください。&lt;code&gt;MarkDirty()&lt;/code&gt; は正しく再描画しますが、グリッドの非公開のスクロールアンカーが古いままになり、次のモデル変更でビューが飛ぶことがあります。&lt;code&gt;Model&lt;/code&gt; や &lt;code&gt;Render&lt;/code&gt; への書き込みは&lt;code&gt;MarkDirty()&lt;/code&gt; だけで足ります。&lt;code&gt;CellSize&lt;/code&gt; への書き込み後は &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt;
+を呼び、続けて &lt;code&gt;g.MarkDirty()&lt;/code&gt; を呼んでください。&lt;code&gt;ScrollTo&lt;/code&gt; はアンカーを再同期しますが、値が変わらないと何も報告しないため、&lt;code&gt;MarkDirty()&lt;/code&gt; も必要です。これをしないと、次のモデル変更でスクロール位置が飛ぶことがあります(&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;
+で追跡)。&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;公開フィールドへの書き込みは報告されません。&lt;/strong&gt; &lt;code&gt;Entry.Placeholder&lt;/code&gt;、&lt;code&gt;ListBox.Items&lt;/code&gt;、&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;、&lt;code&gt;CodeEditor.Language&lt;/code&gt;、&lt;code&gt;VirtualList.Model&lt;/code&gt; などのフィールドへ直接代入しても再描画されません。&lt;code&gt;Scene.Invalidate&lt;/code&gt; を呼ぶか、セッターがあればそれを使ってください。#672 の一覧にウィジェットごとのフィールドが挙がっています。&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;1 つのウィジェットの 1 フレーム内の報告は 1 つの矩形に統合されます。&lt;/strong&gt;
 シーンは異なるウィジェットのダメージを別々の矩形として保持し、それぞれを個別に再描画しますが、同じウィジェットの離れた 2 つの報告(&lt;code&gt;TerminalView&lt;/code&gt; の2 つのセル、&lt;code&gt;TextView&lt;/code&gt; の 2 行)は、その間のすべてを再描画します。&lt;/li&gt;

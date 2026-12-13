@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/de/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>de</language><atom:link href="https://go-widgets.github.io/docs/0.2/de/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>Selbstgemeldete Schäden</title><link>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</guid><description>
 &lt;p&gt;Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung &lt;code&gt;Scene.Invalidate&lt;/code&gt; aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.428.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
+toolkit v0.424.0 bis v0.429.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Was ein Widget tun muss&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt; genau einmal einbetten und nach jeder Änderung an dem, was das
@@ -138,11 +138,57 @@ abweichender Pixel in diesem Schritt.&lt;/p&gt;
 &lt;td&gt;Scrollen per Rad und per Programm sowie jede Änderung ihres Modells&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;ScrollTo&lt;/code&gt;, &lt;code&gt;ScrollBy&lt;/code&gt;, &lt;code&gt;ScrollByRows&lt;/code&gt; und das Rad sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags beschädigt nur dessen Zelle; Einfügen, Entfernen, Verschieben oder Zurücksetzen zeichnet das ganze Gitter neu. &lt;code&gt;MarkCellDirty(i)&lt;/code&gt; meldet eine einzelne Zelle für Zustand, den die Anwendung hält (Auswahl, Hover)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Auswahl und Hover in einem VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
+&lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) meldet Scrollen und Modelländerungen
+selbst, hat aber weder Auswahl noch Hover: dieser Zustand liegt in der Anwendung
+und in ihrem &lt;code&gt;Render&lt;/code&gt;-Callback. Zwei Methoden melden ihn:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;CellRect(i int) (r toolkit.Rect, ok bool)&lt;/code&gt; ist das Rechteck der Zelle &lt;code&gt;i&lt;/code&gt; in
+den LOKALEN Koordinaten des Gitters, &lt;code&gt;(0, 0)&lt;/code&gt; ist die obere linke Ecke von&lt;code&gt;Bounds()&lt;/code&gt;, auf den sichtbaren Bereich beschnitten. &lt;code&gt;ok&lt;/code&gt; ist false für eine
+Zelle, die nicht im Modell liegt, aus dem Sichtbereich gescrollt ist oder wenn
+das Gitter noch keine nutzbare Größe hat (Breite oder Höhe null, oder Zellgröße null
+oder negativ).&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;MarkCellDirty(i int)&lt;/code&gt; beschädigt nur das Rechteck dieser Zelle und meldet
+nichts für eine Zelle außerhalb des Sichtbereichs.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Wandert die Auswahl, melden Sie die verlassene und die erreichte Zelle:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;selectCell&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;virtual&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;VirtualGrid&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="nx"&gt;Photo&lt;/span&gt;&lt;span class="p"&gt;],&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;selected&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// Zustand der Anwendung, vom Render-Callback gelesen&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;Render&lt;/code&gt; darf nur innerhalb des Rechtecks &lt;code&gt;r&lt;/code&gt; zeichnen, das es erhält: nur die
+beschädigte Zelle wird neu gezeichnet, ein außerhalb von &lt;code&gt;r&lt;/code&gt; gezeichneter
+Auswahlrahmen hinterlässt also veraltete Pixel, wenn die Auswahl wandert.&lt;/p&gt;
+&lt;p&gt;Das Gitter bietet keine Zuordnung Punkt zu Zelle: für Hover berechnet die
+Anwendung den Index selbst. Das Gitter legt &lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt;
+Spalten aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset. Ein Punkt mit&lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; liegt im Reststreifen rechts der letzten Spalte und
+trifft keine Zelle, ebenso ein Index ab der Modelllänge. Der exportierte&lt;code&gt;ScrollOffset&lt;/code&gt; wird beim Ändern der Gittergröße nicht begrenzt, &lt;code&gt;Draw&lt;/code&gt; nutzt
+aber den begrenzten Wert: eine daraus berechnete Zeile kann nach dem Vergrößern
+des Gitters falsch sein.&lt;/p&gt;
+&lt;p&gt;Ein Gitter, das schmaler als eine Zelle ist, legt eine Spalte aus, und &lt;code&gt;Draw&lt;/code&gt;
+beschneidet dann auf &lt;code&gt;Bounds()&lt;/code&gt;, sofern der Painter Beschneiden unterstützt(&lt;code&gt;painter.Clipper&lt;/code&gt;), sodass Zeichnen und &lt;code&gt;CellRect&lt;/code&gt; dieselben Pixel abdecken.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="known-limits"&gt;Bekannte Grenzen&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Alle sind in go-widgets/toolkit#672 erfasst.&lt;/p&gt;
 &lt;ul&gt;
@@ -150,7 +196,15 @@ abweichender Pixel in diesem Schritt.&lt;/p&gt;
 Widgets wird auf &lt;code&gt;Bounds()&lt;/code&gt; beschnitten; das Vervollständigungs-Popup des&lt;code&gt;CodeEditor&lt;/code&gt; wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
 Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
 außerhalb der Grenzen nicht gemeldet.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; meldet gar keinen Schaden.&lt;/strong&gt; Rufen Sie dafür weiter&lt;code&gt;Scene.Invalidate&lt;/code&gt; auf.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Felder von &lt;code&gt;VirtualGrid&lt;/code&gt; werden nicht beobachtet.&lt;/strong&gt; Ein direktes Schreiben
+von &lt;code&gt;ScrollOffset&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;, &lt;code&gt;Model&lt;/code&gt; oder &lt;code&gt;Render&lt;/code&gt; meldet nichts. Zum
+Scrollen rufen Sie &lt;code&gt;ScrollTo&lt;/code&gt; auf, statt &lt;code&gt;ScrollOffset&lt;/code&gt; zu schreiben:&lt;code&gt;MarkDirty()&lt;/code&gt; zeichnet korrekt neu, lässt aber den privaten Scroll-Anker des
+Gitters veraltet, und die Ansicht kann bei der nächsten Modelländerung
+springen. Für &lt;code&gt;Model&lt;/code&gt; oder &lt;code&gt;Render&lt;/code&gt; genügt &lt;code&gt;MarkDirty()&lt;/code&gt;. Nach einem Schreiben
+von &lt;code&gt;CellSize&lt;/code&gt; rufen Sie &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; und dann &lt;code&gt;g.MarkDirty()&lt;/code&gt;
+auf: &lt;code&gt;ScrollTo&lt;/code&gt; synchronisiert den Anker, meldet bei unverändertem Wert aber
+nichts, daher bleibt &lt;code&gt;MarkDirty()&lt;/code&gt; nötig. Ohne das kann die Scrollposition bei
+der nächsten Modelländerung springen (erfasst in&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Schreibzugriffe auf öffentliche Felder werden nicht gemeldet.&lt;/strong&gt; Ein Feld
 direkt zuzuweisen, etwa &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;,&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt; oder &lt;code&gt;VirtualList.Model&lt;/code&gt;,zeichnet nichts neu; rufen Sie &lt;code&gt;Scene.Invalidate&lt;/code&gt; auf oder nutzen Sie den
 Setter, wo es einen gibt. Die Liste in #672 nennt jedes Feld je Widget.&lt;/li&gt;

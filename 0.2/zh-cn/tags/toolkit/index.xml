@@ -513,7 +513,7 @@ data-copied-label="已复制！"
 &lt;p&gt;触摸手势和键盘连接尚未实现。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="无障碍"&gt;无障碍&lt;span class="hx:absolute hx:-mt-20" id="无障碍"&gt;&lt;/span&gt;
 &lt;a href="#%e6%97%a0%e9%9a%9c%e7%a2%8d" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; 是一个名为“node graph editor”的分组，其值形如“N nodes, M edges”。它的子项是每个可见节点一个树项目，每条可见边一个列表项目。&lt;/p&gt;</description></item><item><title>自报损坏区域</title><link>https://go-widgets.github.io/docs/0.2/zh-cn/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/zh-cn/rendering/damage/</guid><description>
-&lt;p&gt;控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用&lt;code&gt;Scene.Invalidate&lt;/code&gt;。该功能随 toolkit v0.424.0 至 v0.428.0 发布（设计：go-widgets/toolkit#662）。下一次 &lt;code&gt;Scene.Render&lt;/code&gt; 只重绘被报告的区域，同一帧内的多次报告会被合并。&lt;/p&gt;
+&lt;p&gt;控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用&lt;code&gt;Scene.Invalidate&lt;/code&gt;。该功能随 toolkit v0.424.0 至 v0.429.0 发布（设计：go-widgets/toolkit#662）。下一次 &lt;code&gt;Scene.Render&lt;/code&gt; 只重绘被报告的区域，同一帧内的多次报告会被合并。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;控件必须做什么&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;只嵌入一次 &lt;code&gt;toolkit.Damager&lt;/code&gt;，并在所绘内容每次变化后调用 &lt;code&gt;MarkDirty()&lt;/code&gt;（整个控件）或 &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;。&lt;code&gt;r&lt;/code&gt; 使用控件的本地坐标：&lt;code&gt;(0, 0)&lt;/code&gt; 是该控件&lt;code&gt;Bounds()&lt;/code&gt; 的左上角，而不是其父级的左上角。&lt;code&gt;Bounds()&lt;/code&gt; 为 &lt;code&gt;{0, 54, 210, 256}&lt;/code&gt;
 的控件应把第一行报告为 &lt;code&gt;MarkDirtyRect(Rect{0, 0, 210, 20})&lt;/code&gt;，绝不能是&lt;code&gt;Rect{0, 54, 210, 20}&lt;/code&gt;；场景会自行加上控件的位置，使用父级坐标的矩形会在屏幕上留下过期区域。&lt;/p&gt;
@@ -615,16 +615,48 @@ data-copied-label="已复制！"
 &lt;td&gt;滚轮和程序化滚动，以及其模型的每一次变化&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;ScrollTo&lt;/code&gt;、&lt;code&gt;ScrollBy&lt;/code&gt;、&lt;code&gt;ScrollByRows&lt;/code&gt; 和滚轮滚动，以及其模型的每一次变化。替换一个条目只损坏它自己的单元格；插入、删除、移动或重置会重绘整个网格。&lt;code&gt;MarkCellDirty(i)&lt;/code&gt; 为应用程序自己保存的状态（选择、悬停）报告一个单元格&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;每次写入一个单元格；每个字形都被裁剪到其单元格&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;VirtualGrid 中的选择与悬停&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
+&lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;（toolkit v0.429.0）自己报告滚动和模型变化，但它没有自带的选择或悬停：这类状态保存在应用程序和它的 &lt;code&gt;Render&lt;/code&gt; 回调里。用两个方法来报告：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;CellRect(i int) (r toolkit.Rect, ok bool)&lt;/code&gt; 返回单元格 &lt;code&gt;i&lt;/code&gt; 在网格 LOCAL 坐标中的矩形，&lt;code&gt;(0, 0)&lt;/code&gt; 是 &lt;code&gt;Bounds()&lt;/code&gt; 的左上角，并被裁剪到视口。对于不在模型中、已滚出视野的单元格，或网格尚无可用尺寸时（宽度或高度为 0，或单元格尺寸为 0 或负数），&lt;code&gt;ok&lt;/code&gt; 为 false。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;MarkCellDirty(i int)&lt;/code&gt; 只损坏该单元格的矩形；对视口之外的单元格不报告任何内容。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;选择移动时，报告离开的单元格和到达的单元格：&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;selectCell&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;virtual&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;VirtualGrid&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="nx"&gt;Photo&lt;/span&gt;&lt;span class="p"&gt;],&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;selected&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// 应用程序的状态，由 Render 回调读取&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;old&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;g&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;MarkCellDirty&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;i&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="复制代码"
+aria-label="复制代码"
+data-copied-label="已复制！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;Render&lt;/code&gt; 只能在传给它的矩形 &lt;code&gt;r&lt;/code&gt; 之内绘制：只有被损坏的单元格会被重绘，所以画在&lt;code&gt;r&lt;/code&gt; 之外的选择环会在选择移动时留下过期的像素。&lt;/p&gt;
+&lt;p&gt;网格不提供从点到单元格的映射：悬停时由应用程序自己计算索引。网格排成&lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt; 列（至少 1 列），行则由滚动偏移得出。满足&lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; 的点位于最后一列右侧剩余的条带中，不命中任何单元格；索引大于等于模型长度时同样如此。导出的 &lt;code&gt;ScrollOffset&lt;/code&gt; 在网格改变大小时不会被限制，而 &lt;code&gt;Draw&lt;/code&gt; 使用的是限制后的值，因此由它算出的行在网格变大之后可能出错。&lt;/p&gt;
+&lt;p&gt;比一个单元格还窄的网格只排成一列，此时若绘制器支持裁剪（&lt;code&gt;painter.Clipper&lt;/code&gt;），&lt;code&gt;Draw&lt;/code&gt; 会裁剪到 &lt;code&gt;Bounds()&lt;/code&gt;，因此绘制和 &lt;code&gt;CellRect&lt;/code&gt; 覆盖相同的像素。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="known-limits"&gt;已知限制&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;全部在 go-widgets/toolkit#672 中跟踪。&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;叠加层被裁剪到控件范围。&lt;/strong&gt; 控件的损坏区域被裁剪到 &lt;code&gt;Bounds()&lt;/code&gt;，所以&lt;code&gt;CodeEditor&lt;/code&gt; 的补全弹窗只有在位于编辑器内时才会被重绘。翻转到光标上方的弹窗，或比编辑器更高的弹窗，在边界之外不会被报告。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; 完全不报告损坏区域。&lt;/strong&gt; 请继续对它调用 &lt;code&gt;Scene.Invalidate&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; 的字段不被监视。&lt;/strong&gt; 直接写入 &lt;code&gt;ScrollOffset&lt;/code&gt;、&lt;code&gt;CellSize&lt;/code&gt;、&lt;code&gt;Model&lt;/code&gt; 或 &lt;code&gt;Render&lt;/code&gt; 不会报告任何内容。要滚动，请调用 &lt;code&gt;ScrollTo&lt;/code&gt;，而不是写入&lt;code&gt;ScrollOffset&lt;/code&gt;：&lt;code&gt;MarkDirty()&lt;/code&gt; 能正确重绘，但会让网格私有的滚动锚点保持过期，下一次模型变化时视图可能跳动。写入 &lt;code&gt;Model&lt;/code&gt; 或 &lt;code&gt;Render&lt;/code&gt; 只需 &lt;code&gt;MarkDirty()&lt;/code&gt;。写入 &lt;code&gt;CellSize&lt;/code&gt; 后，请调用 &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt;，再调用 &lt;code&gt;g.MarkDirty()&lt;/code&gt;：&lt;code&gt;ScrollTo&lt;/code&gt; 会重新同步锚点，但值不变时不报告任何内容，所以仍需 &lt;code&gt;MarkDirty()&lt;/code&gt;。否则下一次模型变化时滚动位置可能跳动（在&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;
+中跟踪）。&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;对公开字段的写入不会被报告。&lt;/strong&gt; 直接给字段赋值，例如 &lt;code&gt;Entry.Placeholder&lt;/code&gt;、&lt;code&gt;ListBox.Items&lt;/code&gt;、&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;、&lt;code&gt;CodeEditor.Language&lt;/code&gt; 或&lt;code&gt;VirtualList.Model&lt;/code&gt;，不会重绘任何内容；请调用 &lt;code&gt;Scene.Invalidate&lt;/code&gt;，或在有setter 时使用它。#672 中的清单按控件列出了每个字段。&lt;/li&gt;
 &lt;li&gt;**同一控件在一帧内的多次报告会被合并为单个矩形。**场景把不同控件的损坏区域保留为各自独立的矩形并分别重绘，但同一控件的两处相距很远的报告（&lt;code&gt;TerminalView&lt;/code&gt;
 的两个单元格、&lt;code&gt;TextView&lt;/code&gt; 的两行）会重绘它们之间的所有内容。&lt;/li&gt;
