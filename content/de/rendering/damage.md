@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.428.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.429.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -125,7 +125,50 @@ abweichender Pixel in diesem Schritt.
 | `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist) |
 | `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung zeichnet die ganze Ansicht neu, weil das Band der aktuellen Zeile wandert |
 | `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells |
+| `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` und das Rad sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags beschädigt nur dessen Zelle; Einfügen, Entfernen, Verschieben oder Zurücksetzen zeichnet das ganze Gitter neu. `MarkCellDirty(i)` meldet eine einzelne Zelle für Zustand, den die Anwendung hält (Auswahl, Hover) |
 | `TerminalView` | eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten |
+
+## Auswahl und Hover in einem VirtualGrid {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid` (toolkit v0.429.0) meldet Scrollen und Modelländerungen
+selbst, hat aber weder Auswahl noch Hover: dieser Zustand liegt in der Anwendung
+und in ihrem `Render`-Callback. Zwei Methoden melden ihn:
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` ist das Rechteck der Zelle `i` in
+  den LOKALEN Koordinaten des Gitters, `(0, 0)` ist die obere linke Ecke von
+  `Bounds()`, auf den sichtbaren Bereich beschnitten. `ok` ist false für eine
+  Zelle, die nicht im Modell liegt, aus dem Sichtbereich gescrollt ist oder wenn
+  das Gitter noch keine nutzbare Größe hat (Breite oder Höhe null, oder Zellgröße null
+  oder negativ).
+- `MarkCellDirty(i int)` beschädigt nur das Rechteck dieser Zelle und meldet
+  nichts für eine Zelle außerhalb des Sichtbereichs.
+
+Wandert die Auswahl, melden Sie die verlassene und die erreichte Zelle:
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // Zustand der Anwendung, vom Render-Callback gelesen
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+`Render` darf nur innerhalb des Rechtecks `r` zeichnen, das es erhält: nur die
+beschädigte Zelle wird neu gezeichnet, ein außerhalb von `r` gezeichneter
+Auswahlrahmen hinterlässt also veraltete Pixel, wenn die Auswahl wandert.
+
+Das Gitter bietet keine Zuordnung Punkt zu Zelle: für Hover berechnet die
+Anwendung den Index selbst. Das Gitter legt `cols = Bounds().W / CellSize.W`
+Spalten aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset. Ein Punkt mit
+`x >= cols*CellSize.W` liegt im Reststreifen rechts der letzten Spalte und
+trifft keine Zelle, ebenso ein Index ab der Modelllänge. Der exportierte
+`ScrollOffset` wird beim Ändern der Gittergröße nicht begrenzt, `Draw` nutzt
+aber den begrenzten Wert: eine daraus berechnete Zeile kann nach dem Vergrößern
+des Gitters falsch sein.
+
+Ein Gitter, das schmaler als eine Zelle ist, legt eine Spalte aus, und `Draw`
+beschneidet dann auf `Bounds()`, sofern der Painter Beschneiden unterstützt
+(`painter.Clipper`), sodass Zeichnen und `CellRect` dieselben Pixel abdecken.
 
 ## Bekannte Grenzen {#known-limits}
 
@@ -136,8 +179,17 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   `CodeEditor` wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
   Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
   außerhalb der Grenzen nicht gemeldet.
-- **`VirtualGrid` meldet gar keinen Schaden.** Rufen Sie dafür weiter
-  `Scene.Invalidate` auf.
+- **Felder von `VirtualGrid` werden nicht beobachtet.** Ein direktes Schreiben
+  von `ScrollOffset`, `CellSize`, `Model` oder `Render` meldet nichts. Zum
+  Scrollen rufen Sie `ScrollTo` auf, statt `ScrollOffset` zu schreiben:
+  `MarkDirty()` zeichnet korrekt neu, lässt aber den privaten Scroll-Anker des
+  Gitters veraltet, und die Ansicht kann bei der nächsten Modelländerung
+  springen. Für `Model` oder `Render` genügt `MarkDirty()`. Nach einem Schreiben
+  von `CellSize` rufen Sie `g.ScrollTo(g.ScrollOffset)` und dann `g.MarkDirty()`
+  auf: `ScrollTo` synchronisiert den Anker, meldet bei unverändertem Wert aber
+  nichts, daher bleibt `MarkDirty()` nötig. Ohne das kann die Scrollposition bei
+  der nächsten Modelländerung springen (erfasst in
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Schreibzugriffe auf öffentliche Felder werden nicht gemeldet.** Ein Feld
   direkt zuzuweisen, etwa `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` oder `VirtualList.Model`,

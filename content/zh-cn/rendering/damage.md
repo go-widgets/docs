@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.428.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.429.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -105,7 +105,41 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图） |
 | `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。光标移动会重绘整个视图，因为当前行色带会移动 |
 | `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化 |
+| `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` 和滚轮滚动，以及其模型的每一次变化。替换一个条目只损坏它自己的单元格；插入、删除、移动或重置会重绘整个网格。`MarkCellDirty(i)` 为应用程序自己保存的状态（选择、悬停）报告一个单元格 |
 | `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
+
+## VirtualGrid 中的选择与悬停 {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid`（toolkit v0.429.0）自己报告滚动和模型变化，但它没有自带的
+选择或悬停：这类状态保存在应用程序和它的 `Render` 回调里。用两个方法来报告：
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` 返回单元格 `i` 在网格 LOCAL 坐标中的
+  矩形，`(0, 0)` 是 `Bounds()` 的左上角，并被裁剪到视口。对于不在模型中、已滚出
+  视野的单元格，或网格尚无可用尺寸时（宽度或高度为 0，或单元格尺寸为 0 或负数），
+  `ok` 为 false。
+- `MarkCellDirty(i int)` 只损坏该单元格的矩形；对视口之外的单元格不报告任何内容。
+
+选择移动时，报告离开的单元格和到达的单元格：
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // 应用程序的状态，由 Render 回调读取
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+`Render` 只能在传给它的矩形 `r` 之内绘制：只有被损坏的单元格会被重绘，所以画在
+`r` 之外的选择环会在选择移动时留下过期的像素。
+
+网格不提供从点到单元格的映射：悬停时由应用程序自己计算索引。网格排成
+`cols = Bounds().W / CellSize.W` 列（至少 1 列），行则由滚动偏移得出。满足
+`x >= cols*CellSize.W` 的点位于最后一列右侧剩余的条带中，不命中任何单元格；索引
+大于等于模型长度时同样如此。导出的 `ScrollOffset` 在网格改变大小时不会被限制，
+而 `Draw` 使用的是限制后的值，因此由它算出的行在网格变大之后可能出错。
+
+比一个单元格还窄的网格只排成一列，此时若绘制器支持裁剪（`painter.Clipper`），
+`Draw` 会裁剪到 `Bounds()`，因此绘制和 `CellRect` 覆盖相同的像素。
 
 ## 已知限制 {#known-limits}
 
@@ -114,7 +148,15 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 - **叠加层被裁剪到控件范围。** 控件的损坏区域被裁剪到 `Bounds()`，所以
   `CodeEditor` 的补全弹窗只有在位于编辑器内时才会被重绘。翻转到光标上方的弹窗，
   或比编辑器更高的弹窗，在边界之外不会被报告。
-- **`VirtualGrid` 完全不报告损坏区域。** 请继续对它调用 `Scene.Invalidate`。
+- **`VirtualGrid` 的字段不被监视。** 直接写入 `ScrollOffset`、`CellSize`、
+  `Model` 或 `Render` 不会报告任何内容。要滚动，请调用 `ScrollTo`，而不是写入
+  `ScrollOffset`：`MarkDirty()` 能正确重绘，但会让网格私有的滚动锚点保持过期，
+  下一次模型变化时视图可能跳动。写入 `Model` 或 `Render` 只需 `MarkDirty()`。
+  写入 `CellSize` 后，请调用 `g.ScrollTo(g.ScrollOffset)`，再调用 `g.MarkDirty()`：
+  `ScrollTo` 会重新同步锚点，但值不变时不报告任何内容，所以仍需 `MarkDirty()`。
+  否则下一次模型变化时滚动位置可能跳动（在
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
+  中跟踪）。
 - **对公开字段的写入不会被报告。** 直接给字段赋值，例如 `Entry.Placeholder`、
   `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language` 或
   `VirtualList.Model`，不会重绘任何内容；请调用 `Scene.Invalidate`，或在有

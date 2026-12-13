@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.428.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.429.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -118,7 +118,49 @@ pixels at that step.
 | `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
 | `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move repaints the whole view, since the current-line band moves |
 | `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model |
+| `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` and the wheel, and every change to its model. Replacing one item damages only its cell; an insert, a removal, a move or a reset repaints the whole grid. `MarkCellDirty(i)` reports one cell for state the application keeps (selection, hover) |
 | `TerminalView` | one cell per write; each glyph is clipped to its cell |
+
+## Selection and hover in a VirtualGrid
+
+`virtual.VirtualGrid` (toolkit v0.429.0) reports scrolling and model changes
+itself, but it has no selection or hover of its own: that state lives in the
+application and in its `Render` callback. Two methods report it:
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` is the rectangle of cell `i` in the
+  grid's LOCAL coordinates, `(0, 0)` being the top-left corner of `Bounds()`,
+  clipped to the viewport. `ok` is false for a cell that is not in the model, is
+  scrolled out of view, or when the grid has no usable size yet (zero width or
+  height, or a zero or negative cell size).
+- `MarkCellDirty(i int)` damages only that cell's rectangle, and reports nothing
+  for a cell outside the viewport.
+
+When the selection moves, report the cell it left and the cell it reached:
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // application state, read by the Render callback
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+`Render` must paint only inside the rectangle `r` it is given: only the damaged
+cell is repainted, so a selection ring drawn outside `r` leaves stale pixels
+behind when the selection moves.
+
+The grid has no point-to-cell mapping, so for hover the application computes the
+index itself: the grid lays out `cols = Bounds().W / CellSize.W` columns (at
+least 1), and the row follows from the scroll offset. A point with
+`x >= cols*CellSize.W` lies in the leftover strip right of the last column and
+hits no cell, and neither does an index at or beyond the model length. The
+exported `ScrollOffset` is not clamped when the grid is resized, while `Draw`
+uses the clamped value, so a row computed from it can be wrong after the grid
+grows.
+
+A grid narrower than one cell lays out one column, and `Draw` clips to `Bounds()`
+in that case when the painter supports clipping (`painter.Clipper`), so painting
+and `CellRect` cover the same pixels.
 
 ## Known limits
 
@@ -128,8 +170,16 @@ All of these are tracked in go-widgets/toolkit#672.
   `Bounds()`, so the `CodeEditor` completion popup is repainted only while it
   stays inside the editor. A popup flipped above the caret, or taller than the
   editor, is not damaged outside the bounds.
-- **`VirtualGrid` does not report damage at all.** Keep calling
-  `Scene.Invalidate` for it.
+- **`VirtualGrid` fields are not watched.** Writing `ScrollOffset`, `CellSize`,
+  `Model` or `Render` directly reports nothing. To scroll, call `ScrollTo`
+  instead of writing `ScrollOffset`: `MarkDirty()` repaints correctly but leaves
+  the grid's private scroll anchor stale, so the next model change can make the
+  view jump. Writing `Model` or `Render` needs only `MarkDirty()`. After a
+  `CellSize` write, call `g.ScrollTo(g.ScrollOffset)` and then `g.MarkDirty()`:
+  `ScrollTo` resynchronises the anchor but reports nothing when the value is
+  unchanged, so `MarkDirty()` is still needed. Without it the scroll position
+  can jump on the next model change (tracked in
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Writes to public fields are not reported.** Assigning a field directly, such
   as `Entry.Placeholder`, `ListBox.Items`, `TextView.ShowLineNumbers`,
   `CodeEditor.Language` or `VirtualList.Model`, repaints nothing; call

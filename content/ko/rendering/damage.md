@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.428.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.429.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -114,7 +114,46 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체) |
 | `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 현재 줄 띠가 움직이므로 커서 이동은 뷰 전체를 다시 그립니다 |
 | `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경 |
+| `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows`와 휠에 의한 스크롤, 그리고 모델의 모든 변경. 항목 하나를 바꾸면 그 셀만 손상시키고, 삽입, 제거, 이동, 초기화는 그리드 전체를 다시 그립니다. `MarkCellDirty(i)`는 애플리케이션이 가진 상태(선택, 호버) 때문에 셀 하나를 보고합니다 |
 | `TerminalView` | 쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다 |
+
+## VirtualGrid의 선택과 호버 {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid`(toolkit v0.429.0)는 스크롤과 모델 변경을 스스로
+보고하지만, 선택이나 호버는 갖고 있지 않습니다. 그 상태는 애플리케이션과
+`Render` 콜백에 있습니다. 두 메서드로 보고합니다.
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)`는 셀 `i`의 사각형을 그리드의
+  로컬 좌표로 돌려줍니다. `(0, 0)`은 `Bounds()`의 왼쪽 위 모서리이며, 사각형은
+  뷰포트로 클리핑됩니다. 모델에 없거나, 스크롤되어 보이지 않거나, 그리드에 아직
+  쓸 수 있는 크기가 없으면(너비 또는 높이 0, 또는 셀 크기 0 이하) `ok`가 false입니다.
+- `MarkCellDirty(i int)`는 그 셀의 사각형만 손상시키며, 뷰포트 밖의 셀에 대해서는
+  아무것도 보고하지 않습니다.
+
+선택이 움직이면 떠난 셀과 도달한 셀을 보고하세요.
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // 애플리케이션의 상태. Render 콜백이 읽음
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+`Render`는 전달받은 사각형 `r` 안에만 그려야 합니다. 손상된 셀만 다시 그려지므로,
+`r` 밖에 그린 선택 링은 선택이 움직일 때 오래된 픽셀을 남깁니다.
+
+그리드에는 포인트에서 셀로의 매핑이 없으므로, 호버는 애플리케이션이 인덱스를
+직접 계산합니다. 그리드는 `cols = Bounds().W / CellSize.W`개의 열(최소 1)로
+배치하고, 행은 스크롤 오프셋에서 구합니다. `x >= cols*CellSize.W`인 점은 마지막
+열 오른쪽에 남는 띠에 있으므로 어떤 셀에도 해당하지 않으며, 모델 길이 이상의
+인덱스도 마찬가지입니다. 공개된 `ScrollOffset`은 그리드 크기를 바꿀 때 제한되지
+않지만 `Draw`는 제한된 값을 쓰므로, 그 값으로 계산한 행은 그리드가 커진 뒤에
+틀릴 수 있습니다.
+
+셀 하나보다 좁은 그리드는 한 열로 배치되며, 이때 `Draw`는 페인터가 클리핑을
+지원하면(`painter.Clipper`) `Bounds()`로 클리핑하므로 그리기와 `CellRect`가 같은
+픽셀을 덮습니다.
 
 ## 알려진 한계 {#known-limits}
 
@@ -124,8 +163,17 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
   클리핑되므로, `CodeEditor`의 자동 완성 팝업은 에디터 안에 있는 동안만 다시
   그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
   보고되지 않습니다.
-- **`VirtualGrid`는 손상을 전혀 보고하지 않습니다.** 계속 `Scene.Invalidate`를
-  호출하세요.
+- **`VirtualGrid`의 필드는 감시되지 않습니다.** `ScrollOffset`, `CellSize`,
+  `Model`, `Render`를 직접 쓰면 아무것도 보고되지 않습니다. 스크롤하려면
+  `ScrollOffset`에 쓰는 대신 `ScrollTo`를 호출하세요. `MarkDirty()`는 올바르게 다시
+  그리지만 그리드의 비공개 스크롤 앵커를 오래된 채로 두므로, 다음 모델 변경 때
+  뷰가 튈 수 있습니다. `Model`이나 `Render`를 쓸 때는 `MarkDirty()`만 있으면
+  됩니다. `CellSize`를 쓴 뒤에는 `g.ScrollTo(g.ScrollOffset)`를 호출하고 이어서
+  `g.MarkDirty()`를 호출하세요. `ScrollTo`는 앵커를 다시 동기화하지만 값이 같으면
+  아무것도 보고하지 않으므로 `MarkDirty()`도 필요합니다. 그렇지 않으면 다음 모델
+  변경 때 스크롤 위치가 튈 수 있습니다
+  ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)에서
+  추적).
 - **공개 필드에 대한 쓰기는 보고되지 않습니다.** `Entry.Placeholder`,
   `ListBox.Items`, `TextView.ShowLineNumbers`, `CodeEditor.Language`,
   `VirtualList.Model` 같은 필드를 직접 대입해도 다시 그려지지 않습니다.

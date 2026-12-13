@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 ウィジェットは、変更のたびにアプリケーションが `Scene.Invalidate` を呼ぶ代わりに、
 自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0
-から v0.428.0 で提供されました(設計: go-widgets/toolkit#662)。次の
+から v0.429.0 で提供されました(設計: go-widgets/toolkit#662)。次の
 `Scene.Render` は報告された領域だけを再描画し、1 フレーム内の複数の報告は
 まとめられます。
 
@@ -118,7 +118,48 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `TextView` | 編集、選択、スクロール、フォーカス、IME プレビュー、注釈、ミニマップのマーク、フォント。カーソルの移動や点滅はカーソルの 2 セルだけ(`RowBackground` が設定されていればビュー全体)を損傷させます |
 | `CodeEditor` | `TextView` の項目に加え、一致のハイライト、現在の一致の帯、補完ポップアップ(開く、閉じる、選択、スクロール、更新)。カーソルの移動は現在行の帯が動くためビュー全体を再描画します |
 | `virtual.VirtualList` | ホイールとプログラムによるスクロール、およびモデルのあらゆる変更 |
+| `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` とホイールによるスクロール、およびモデルのあらゆる変更。項目を 1 つ置き換えるとそのセルだけを損傷させ、挿入、削除、移動、リセットはグリッド全体を再描画します。`MarkCellDirty(i)` は、アプリケーションが持つ状態(選択、ホバー)のために 1 つのセルを報告します |
 | `TerminalView` | 書き込みごとに 1 セル。各グリフはそのセルにクリップされます |
+
+## VirtualGrid の選択とホバー {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid`(toolkit v0.429.0)はスクロールとモデルの変更を自分で
+報告しますが、選択もホバーも持ちません。その状態はアプリケーションと
+`Render` コールバックの側にあります。次の 2 つのメソッドで報告します。
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` は、セル `i` の矩形をグリッドの
+  ローカル座標で返します。`(0, 0)` は `Bounds()` の左上隅で、矩形はビューポートに
+  クリップされます。モデルにないセル、スクロールで見えないセル、またはグリッドに
+  まだ使えるサイズがない場合(幅または高さが 0、またはセルサイズが 0 以下)は `ok` が
+  false になります。
+- `MarkCellDirty(i int)` はそのセルの矩形だけを損傷させ、ビューポートの外の
+  セルについては何も報告しません。
+
+選択が移動したら、離れたセルと到達したセルを報告します。
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // アプリケーションの状態。Render コールバックが読む
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+`Render` は、渡された矩形 `r` の内側にだけ描画しなければなりません。再描画される
+のは損傷したセルだけなので、`r` の外に描いた選択リングは、選択が移動したときに
+古いピクセルを残します。
+
+グリッドにはポイントからセルへの対応付けがないため、ホバーではアプリケーション
+自身がインデックスを計算します。グリッドは `cols = Bounds().W / CellSize.W` 列
+(最低 1)に並べ、行はスクロールオフセットから求まります。`x >= cols*CellSize.W`
+の点は最後の列の右に余った帯にあり、どのセルにも当たりません。モデルの長さ以上の
+インデックスも同様です。公開されている `ScrollOffset` はグリッドのリサイズ時に
+制限されませんが、`Draw` は制限後の値を使うため、そこから求めた行はグリッドが
+大きくなった後に誤ることがあります。
+
+1 セルより狭いグリッドは 1 列に並べられ、その場合 `Draw` はペインタがクリップに
+対応していれば(`painter.Clipper`)`Bounds()` にクリップするため、描画と
+`CellRect` は同じピクセルを覆います。
 
 ## 既知の制限 {#known-limits}
 
@@ -128,8 +169,17 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
   `Bounds()` にクリップされるため、`CodeEditor` の補完ポップアップはエディタ内に
   収まる間だけ再描画されます。カーソルの上に反転したポップアップや、エディタ
   より高いポップアップは、境界の外では報告されません。
-- **`VirtualGrid` はダメージを一切報告しません。** 引き続き `Scene.Invalidate`
-  を呼んでください。
+- **`VirtualGrid` のフィールドは監視されません。** `ScrollOffset`、`CellSize`、
+  `Model`、`Render` へ直接書き込んでも何も報告されません。スクロールするには、
+  `ScrollOffset` に書き込む代わりに `ScrollTo` を呼んでください。`MarkDirty()` は
+  正しく再描画しますが、グリッドの非公開のスクロールアンカーが古いままになり、
+  次のモデル変更でビューが飛ぶことがあります。`Model` や `Render` への書き込みは
+  `MarkDirty()` だけで足ります。`CellSize` への書き込み後は `g.ScrollTo(g.ScrollOffset)`
+  を呼び、続けて `g.MarkDirty()` を呼んでください。`ScrollTo` はアンカーを再同期
+  しますが、値が変わらないと何も報告しないため、`MarkDirty()` も必要です。これを
+  しないと、次のモデル変更でスクロール位置が飛ぶことがあります
+  ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
+  で追跡)。
 - **公開フィールドへの書き込みは報告されません。** `Entry.Placeholder`、
   `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language`、
   `VirtualList.Model` などのフィールドへ直接代入しても再描画されません。

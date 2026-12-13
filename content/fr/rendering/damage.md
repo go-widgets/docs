@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.428.0 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.429.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -125,7 +125,50 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 | `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé) |
 | `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur repeint toute la vue, car la bande de la ligne courante bouge |
 | `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle |
+| `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` et la molette, et chaque changement de son modèle. Remplacer un élément n'endommage que sa cellule ; une insertion, un retrait, un déplacement ou une réinitialisation repeint toute la grille. `MarkCellDirty(i)` signale une cellule pour un état que garde l'application (sélection, survol) |
 | `TerminalView` | une cellule par écriture ; chaque glyphe est rogné à sa cellule |
+
+## Sélection et survol dans une VirtualGrid {#selection-and-hover-in-a-virtualgrid}
+
+`virtual.VirtualGrid` (toolkit v0.429.0) signale elle-même le défilement et les
+changements de modèle, mais n'a ni sélection ni survol : cet état vit dans
+l'application et dans son rappel `Render`. Deux méthodes le signalent :
+
+- `CellRect(i int) (r toolkit.Rect, ok bool)` est le rectangle de la cellule `i`
+  dans les coordonnées LOCALES de la grille, `(0, 0)` étant le coin supérieur
+  gauche de `Bounds()`, rogné à la zone visible. `ok` est faux pour une cellule
+  absente du modèle, défilée hors de la vue, ou quand la grille n'a pas encore de
+  taille utilisable (largeur ou hauteur nulle, ou taille de cellule nulle ou négative).
+- `MarkCellDirty(i int)` n'endommage que le rectangle de cette cellule, et ne
+  signale rien pour une cellule hors de la zone visible.
+
+Quand la sélection bouge, signalez la cellule quittée et la cellule atteinte :
+
+```go
+func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
+	selected = i // état de l'application, lu par le rappel Render
+	g.MarkCellDirty(old)
+	g.MarkCellDirty(i)
+}
+```
+
+`Render` ne doit peindre qu'à l'intérieur du rectangle `r` qu'on lui donne : seule
+la cellule endommagée est repeinte, donc un anneau de sélection tracé hors de `r`
+laisse des pixels périmés quand la sélection bouge.
+
+La grille n'offre pas de correspondance point-vers-cellule : pour le survol,
+l'application calcule elle-même l'indice. La grille dispose
+`cols = Bounds().W / CellSize.W` colonnes (au moins 1), et la ligne se déduit du
+décalage de défilement. Un point tel que `x >= cols*CellSize.W` tombe dans la
+bande restante à droite de la dernière colonne et ne touche aucune cellule, tout
+comme un indice supérieur ou égal à la taille du modèle. Le `ScrollOffset`
+exporté n'est pas borné quand la grille est redimensionnée, alors que `Draw`
+utilise la valeur bornée : une ligne calculée à partir de lui peut être fausse
+après un agrandissement de la grille.
+
+Une grille plus étroite qu'une cellule dispose une seule colonne, et `Draw` rogne
+alors à `Bounds()` lorsque le peintre sait rogner (`painter.Clipper`), si bien que
+le dessin et `CellRect` couvrent les mêmes pixels.
 
 ## Limites connues {#known-limits}
 
@@ -136,8 +179,17 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   repeinte que tant qu'elle reste dans l'éditeur. Une fenêtre retournée
   au-dessus du curseur, ou plus haute que l'éditeur, n'est pas signalée hors
   des bornes.
-- **`VirtualGrid` ne signale aucun dégât.** Continuez d'appeler
-  `Scene.Invalidate` pour lui.
+- **Les champs de `VirtualGrid` ne sont pas surveillés.** Écrire directement
+  `ScrollOffset`, `CellSize`, `Model` ou `Render` ne signale rien. Pour défiler,
+  appelez `ScrollTo` au lieu d'écrire `ScrollOffset` : `MarkDirty()` repeint
+  correctement mais laisse périmée l'ancre de défilement privée de la grille, et
+  la vue peut sauter au changement de modèle suivant. Écrire `Model` ou `Render`
+  n'exige que `MarkDirty()`. Après une écriture de `CellSize`, appelez
+  `g.ScrollTo(g.ScrollOffset)` puis `g.MarkDirty()` : `ScrollTo` resynchronise
+  l'ancre mais ne signale rien quand la valeur est inchangée, donc `MarkDirty()`
+  reste nécessaire. Sans cela, la position de défilement peut sauter au
+  changement de modèle suivant (suivi dans
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Les écritures dans les champs publics ne sont pas signalées.** Affecter
   directement un champ, comme `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` ou `VirtualList.Model`, ne
