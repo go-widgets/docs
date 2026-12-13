@@ -1,0 +1,133 @@
+---
+title: "자체 보고 손상"
+linkTitle: "자체 보고 손상"
+weight: 46
+description: "툴킷 위젯은 Damager.MarkDirty로 무엇이 바뀌었는지 씬에 알리고, Scene.Render는 호출자의 Invalidate 없이 다시 그립니다. SelfReportOracle로 테스트하며, 이 페이지는 어떤 위젯이 지원하고 무엇이 남았는지 정리합니다."
+tags: [rendering, toolkit, scene, testing]
+---
+
+위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
+바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.422.0부터
+v0.428.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+`Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
+병합됩니다.
+
+## 위젯이 해야 할 일
+
+`toolkit.Damager`를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다
+`MarkDirty()`(위젯 전체) 또는 `MarkDirtyRect(r)`(`r`은 위젯의 `Bounds()`
+좌표)를 호출합니다.
+
+```go
+type Meter struct {
+	toolkit.Damager
+	// ... 위젯 자신의 상태, Bounds와 Draw
+	value int
+}
+
+func (m *Meter) Set(v int) {
+	if v == m.value {
+		return
+	}
+	m.value = v
+	m.MarkDirty() // 호출자의 Scene.Invalidate 불필요
+}
+```
+
+- 씬은 위젯이 트리에 들어올 때 자신의 노드를 그 위젯의 `DamageSink`로 연결하고,
+  트리를 떠날 때는 자신의 싱크만 분리합니다. 따라서 다른 씬으로 옮긴 위젯은
+  새 씬의 싱크를 유지합니다. 호스트는 `toolkit.DamageSink`를 구현하고, 위젯은
+  `toolkit.DamageReporter`(`SetDamageSink`, `DamageSink`)로 이를 노출합니다.
+- 호스트가 없으면 `MarkDirty`와 `MarkDirtyRect`는 nil 검사 한 번일 뿐 메모리를
+  할당하지 않으므로 부담 없이 호출할 수 있습니다.
+- 모든 호출은 그리기를 수행하는 UI 스레드에서 이루어집니다.
+- 위젯당 `Damager`는 하나만, 가장 얕은 깊이에 임베드합니다. 스스로 보고하는
+  다른 위젯을 감싸는 래퍼는 `SetDamageSink`와 `DamageSink`를 전달합니다.
+- 스스로 보고하는 하위 위젯 여럿을 담는 복합 위젯은 각각에 자체 싱크
+  `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`를 주어야
+  합니다. 이 싱크는 보고를 복합 위젯의 좌표로 옮기고, 영(0) `Rect`("하위
+  위젯 전체")를 하위 위젯의 전체 사각형으로 바꿉니다. 각 하위 위젯에 씬의
+  싱크를 주면 사각형이 잘못된 좌표 공간에서 보고됩니다.
+- `SetDamageSink`가 "싱크 없음"으로 정규화하는 것은 인터페이스에 담긴 타입이
+  있는 nil 포인터 `(*T)(nil)`뿐입니다. 싱크 타입 안의 nil map, slice, func,
+  channel은 감지되지 않습니다.
+
+`Scene.Invalidate(w)`는 계속 동작하며, 위젯이 스스로 보고하지 않는 변경을
+애플리케이션이 알리는 방법으로 남아 있습니다. `w`를 반영하는 노드를 더럽힘
+상태로 표시하고, `w`가 마지막으로 그려진 곳과 지금 있는 곳을 모두 덮는 손상을
+기록하므로 이동이나 크기 조정 시 비워진 영역도 다시 그려집니다. 트리에 없는
+위젯을 무효화해도 아무 일도 일어나지 않습니다.
+
+## 씬이 대신 해 주는 일
+
+위젯의 보고가 전혀 없어도 `Scene`은 다음을 다시 그립니다.
+
+- 트리에 추가된 위젯.
+- 제거된 위젯이 비운 사각형(그 인덱스 항목은 해제됩니다).
+- 레이아웃 패스나 컨테이너 간 이동으로 옮겨진 위젯의 이전 위치와 새 위치.
+- 스크롤된 `ScrollView`.
+
+스크롤된 `ScrollView` 안 위젯의 보고는 그려지는 위치에 반영되고, 해당 위젯에
+대한 `Scene.Invalidate`도 그려진 위치를 덮습니다. 형제 사이의 Z 순서 변경은
+아직 자동으로 보고되지 않습니다.
+
+## 테스트: 증분 대 전체 오라클
+
+`github.com/go-widgets/toolkit/scene/scenetest`의 `scenetest.SelfReportOracle`은
+`Invalidate`를 한 번도 호출하지 않고 모델 변경 스크립트를 재생합니다.
+위젯이 보고한 손상으로 증분 방식으로 다시 그리는 프레임버퍼를 유지하며, 첫
+프레임 이후와 각 단계 이후에 그 버퍼가 같은 트리를 비워 둔 버퍼에 전체
+`Draw`한 결과와 다르면 실패합니다. 실패 메시지에 단계가 표시됩니다.
+
+```go
+func TestMeterReportsItsOwnDamage(t *testing.T) {
+	m := NewMeter()
+	root := hostThatHolds(m) // 위젯이 들어갈 수 있는 아무 컨테이너
+	scenetest.SelfReportOracle(t, root, 210, 310, nil, []func(){
+		func() { m.Set(3) },
+		func() { m.Set(7) },
+		func() { m.Set(0) },
+	})
+}
+```
+
+시그니처는 `SelfReportOracle(t, root, w, h, th, script) (quiet int)`입니다.
+`th`는 nil일 수 있으며(기본 라이트 테마), `root`는 `w` x `h`를 채우도록
+배치됩니다. 트리는 한 번의 호출로 소비되므로 시나리오마다 새로 만드세요.
+손상이 전혀 없던 단계의 수를 반환하므로, 보여야 할 변경이 조용히 사라지지
+않았는지 호출자가 확인할 수 있습니다. 키보드만이 아니라 화면을 바꾸는 모든
+경로를 다루세요. IME 삽입, 프로그램에서의 setter, 실행 취소는 각각 별도의
+진입점을 가집니다. `MarkDirty`를 빠뜨린 단계는 그 단계에서 달라진 픽셀 수로
+나타납니다.
+
+## 보고하는 위젯
+
+| 위젯 | 보고하는 것 |
+|---|---|
+| `Entry` | 입력, 커서 키, 포커스, `SetText`, 바인딩된 `Text()`, IME 조합 중 문자열 |
+| `ListBox` | 선택, 스크롤, 포커스, 드래그 앤 드롭 표시 |
+| `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체) |
+| `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 현재 줄 띠가 움직이므로 커서 이동은 뷰 전체를 다시 그립니다 |
+| `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경 |
+| `TerminalView` | 쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다 |
+
+## 알려진 한계
+
+모두 go-widgets/toolkit#672에서 추적합니다.
+
+- **오버레이는 위젯 영역으로 잘립니다.** 위젯의 손상은 `Bounds()`로
+  클리핑되므로, `CodeEditor`의 자동 완성 팝업은 에디터 안에 있는 동안만 다시
+  그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
+  보고되지 않습니다.
+- **`VirtualGrid`는 손상을 전혀 보고하지 않습니다.** 계속 `Scene.Invalidate`를
+  호출하세요.
+- **공개 필드에 대한 쓰기는 보고되지 않습니다.** `Entry.Placeholder`,
+  `ListBox.Items`, `TextView.ShowLineNumbers`, `CodeEditor.Language`,
+  `VirtualList.Model` 같은 필드를 직접 대입해도 다시 그려지지 않습니다.
+  `Scene.Invalidate`를 호출하거나 setter가 있으면 그것을 쓰세요. #672의
+  목록에 위젯별 필드가 나와 있습니다.
+- **씬은 손상을 하나의 사각형으로 합칩니다.** 한 프레임 안의 멀리 떨어진 두
+  변경은 그 사이의 모든 것을 다시 그립니다.
+- **클리핑할 수 없는 페인터**에서는 글리프가 셀 밖으로 넘칩니다.
+- **영값 `toolkit.OffsetSink{}`는 패닉합니다.** `Parent`와 `Child`가 모두
+  필요합니다.
