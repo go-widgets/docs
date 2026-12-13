@@ -1212,7 +1212,8 @@ least 1), and the row follows from the scroll offset. A point with&lt;code&gt;x 
 hits no cell, and neither does an index at or beyond the model length. The
 exported &lt;code&gt;ScrollOffset&lt;/code&gt; is not clamped when the grid is resized, while &lt;code&gt;Draw&lt;/code&gt;
 uses the clamped value, so a row computed from it can be wrong after the grid
-grows.&lt;/p&gt;
+grows. After a resize (&lt;code&gt;SetBounds&lt;/code&gt;), call &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; before
+hit-testing: it clamps the offset against the current bounds.&lt;/p&gt;
 &lt;p&gt;A grid narrower than one cell lays out one column, and &lt;code&gt;Draw&lt;/code&gt; clips to &lt;code&gt;Bounds()&lt;/code&gt;
 in that case when the painter supports clipping (&lt;code&gt;painter.Clipper&lt;/code&gt;), so painting
 and &lt;code&gt;CellRect&lt;/code&gt; cover the same pixels.&lt;/p&gt;
@@ -1226,7 +1227,7 @@ editor, is not damaged outside the bounds.&lt;/li&gt;
 instead of writing &lt;code&gt;ScrollOffset&lt;/code&gt;: &lt;code&gt;MarkDirty()&lt;/code&gt; repaints correctly but leaves
 the grid&amp;rsquo;s private scroll anchor stale, so the next model change can make the
 view jump. Writing &lt;code&gt;Model&lt;/code&gt; or &lt;code&gt;Render&lt;/code&gt; needs only &lt;code&gt;MarkDirty()&lt;/code&gt;. After a&lt;code&gt;CellSize&lt;/code&gt; write, call &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; and then &lt;code&gt;g.MarkDirty()&lt;/code&gt;:&lt;code&gt;ScrollTo&lt;/code&gt; resynchronises the anchor but reports nothing when the value is
-unchanged, so &lt;code&gt;MarkDirty()&lt;/code&gt; is still needed. Without it the scroll position
+unchanged, so &lt;code&gt;MarkDirty()&lt;/code&gt; is still needed. Without the &lt;code&gt;ScrollTo&lt;/code&gt; call the scroll position
 can jump on the next model change (tracked in&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Writes to public fields are not reported.&lt;/strong&gt; Assigning a field directly, such
 as &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;, &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;,&lt;code&gt;CodeEditor.Language&lt;/code&gt; or &lt;code&gt;VirtualList.Model&lt;/code&gt;, repaints nothing; call&lt;code&gt;Scene.Invalidate&lt;/code&gt;, or use the setter where one exists. The list in #672 names

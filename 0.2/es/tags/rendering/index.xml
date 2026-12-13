@@ -416,7 +416,8 @@ desplazamiento. Un punto con &lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt
 la derecha de la última columna y no toca ninguna celda, igual que un índice
 mayor o igual que la longitud del modelo. El &lt;code&gt;ScrollOffset&lt;/code&gt; exportado no se
 acota al redimensionar la cuadrícula, mientras que &lt;code&gt;Draw&lt;/code&gt; usa el valor acotado:una fila calculada a partir de él puede ser incorrecta tras agrandar la
-cuadrícula.&lt;/p&gt;
+cuadrícula. Tras un redimensionamiento (&lt;code&gt;SetBounds&lt;/code&gt;), llame a&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; antes de la detección de impactos: acota el
+desplazamiento según los límites actuales.&lt;/p&gt;
 &lt;p&gt;Una cuadrícula más estrecha que una celda dispone una sola columna, y &lt;code&gt;Draw&lt;/code&gt;
 recorta entonces a &lt;code&gt;Bounds()&lt;/code&gt; cuando el pintor sabe recortar(&lt;code&gt;painter.Clipper&lt;/code&gt;), de modo que el dibujo y &lt;code&gt;CellRect&lt;/code&gt; cubren los mismos
 píxeles.&lt;/p&gt;
@@ -432,7 +433,7 @@ desplazar, llame a &lt;code&gt;ScrollTo&lt;/code&gt; en lugar de escribir &lt;co
 desplazamiento privada de la cuadrícula, y la vista puede saltar en el
 siguiente cambio del modelo. Para &lt;code&gt;Model&lt;/code&gt; o &lt;code&gt;Render&lt;/code&gt; basta &lt;code&gt;MarkDirty()&lt;/code&gt;. Tras
 escribir &lt;code&gt;CellSize&lt;/code&gt;, llame a &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; y luego a&lt;code&gt;g.MarkDirty()&lt;/code&gt;: &lt;code&gt;ScrollTo&lt;/code&gt; resincroniza el ancla pero no notifica nada si el
-valor no cambia, así que &lt;code&gt;MarkDirty()&lt;/code&gt; sigue siendo necesario. Sin ello, la
+valor no cambia, así que &lt;code&gt;MarkDirty()&lt;/code&gt; sigue siendo necesario. Sin la llamada a &lt;code&gt;ScrollTo&lt;/code&gt;, la
 posición de desplazamiento puede saltar en el siguiente cambio del modelo(seguido en&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Las escrituras en campos públicos no se notifican.&lt;/strong&gt; Asignar un campo
 directamente, como &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;,&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt; o &lt;code&gt;VirtualList.Model&lt;/code&gt;, no

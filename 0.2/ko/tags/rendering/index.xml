@@ -1065,7 +1065,7 @@ data-copied-label="복사됨!"
 열 오른쪽에 남는 띠에 있으므로 어떤 셀에도 해당하지 않으며, 모델 길이 이상의
 인덱스도 마찬가지입니다. 공개된 &lt;code&gt;ScrollOffset&lt;/code&gt;은 그리드 크기를 바꿀 때 제한되지
 않지만 &lt;code&gt;Draw&lt;/code&gt;는 제한된 값을 쓰므로, 그 값으로 계산한 행은 그리드가 커진 뒤에
-틀릴 수 있습니다.&lt;/p&gt;
+틀릴 수 있습니다. 크기를 바꾼(&lt;code&gt;SetBounds&lt;/code&gt;) 뒤 히트 테스트 전에&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt;를 호출하세요. 현재 경계에 맞춰 오프셋이 제한됩니다.&lt;/p&gt;
 &lt;p&gt;셀 하나보다 좁은 그리드는 한 열로 배치되며, 이때 &lt;code&gt;Draw&lt;/code&gt;는 페인터가 클리핑을
 지원하면(&lt;code&gt;painter.Clipper&lt;/code&gt;) &lt;code&gt;Bounds()&lt;/code&gt;로 클리핑하므로 그리기와 &lt;code&gt;CellRect&lt;/code&gt;가 같은
 픽셀을 덮습니다.&lt;/p&gt;
@@ -1080,7 +1080,7 @@ data-copied-label="복사됨!"
 그리지만 그리드의 비공개 스크롤 앵커를 오래된 채로 두므로, 다음 모델 변경 때
 뷰가 튈 수 있습니다. &lt;code&gt;Model&lt;/code&gt;이나 &lt;code&gt;Render&lt;/code&gt;를 쓸 때는 &lt;code&gt;MarkDirty()&lt;/code&gt;만 있으면
 됩니다. &lt;code&gt;CellSize&lt;/code&gt;를 쓴 뒤에는 &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt;를 호출하고 이어서&lt;code&gt;g.MarkDirty()&lt;/code&gt;를 호출하세요. &lt;code&gt;ScrollTo&lt;/code&gt;는 앵커를 다시 동기화하지만 값이 같으면
-아무것도 보고하지 않으므로 &lt;code&gt;MarkDirty()&lt;/code&gt;도 필요합니다. 그렇지 않으면 다음 모델
+아무것도 보고하지 않으므로 &lt;code&gt;MarkDirty()&lt;/code&gt;도 필요합니다. &lt;code&gt;ScrollTo&lt;/code&gt; 호출이 없으면 다음 모델
 변경 때 스크롤 위치가 튈 수 있습니다(&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;에서
 추적).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;공개 필드에 대한 쓰기는 보고되지 않습니다.&lt;/strong&gt; &lt;code&gt;Entry.Placeholder&lt;/code&gt;,&lt;code&gt;ListBox.Items&lt;/code&gt;, &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt;,&lt;code&gt;VirtualList.Model&lt;/code&gt; 같은 필드를 직접 대입해도 다시 그려지지 않습니다.&lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하거나 setter가 있으면 그것을 쓰세요. #672의

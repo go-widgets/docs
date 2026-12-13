@@ -186,7 +186,8 @@ bande restante à droite de la dernière colonne et ne touche aucune cellule, to
 comme un indice supérieur ou égal à la taille du modèle. Le &lt;code&gt;ScrollOffset&lt;/code&gt;
 exporté n&amp;rsquo;est pas borné quand la grille est redimensionnée, alors que &lt;code&gt;Draw&lt;/code&gt;
 utilise la valeur bornée : une ligne calculée à partir de lui peut être fausse
-après un agrandissement de la grille.&lt;/p&gt;
+après un agrandissement de la grille. Après un redimensionnement (&lt;code&gt;SetBounds&lt;/code&gt;),appelez &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; avant tout test de survol : il borne le
+décalage selon les bornes courantes.&lt;/p&gt;
 &lt;p&gt;Une grille plus étroite qu&amp;rsquo;une cellule dispose une seule colonne, et &lt;code&gt;Draw&lt;/code&gt; rogne
 alors à &lt;code&gt;Bounds()&lt;/code&gt; lorsque le peintre sait rogner (&lt;code&gt;painter.Clipper&lt;/code&gt;), si bien que
 le dessin et &lt;code&gt;CellRect&lt;/code&gt; couvrent les mêmes pixels.&lt;/p&gt;
@@ -203,7 +204,7 @@ correctement mais laisse périmée l&amp;rsquo;ancre de défilement privée de l
 la vue peut sauter au changement de modèle suivant. Écrire &lt;code&gt;Model&lt;/code&gt; ou &lt;code&gt;Render&lt;/code&gt;
 n&amp;rsquo;exige que &lt;code&gt;MarkDirty()&lt;/code&gt;. Après une écriture de &lt;code&gt;CellSize&lt;/code&gt;, appelez&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; puis &lt;code&gt;g.MarkDirty()&lt;/code&gt; : &lt;code&gt;ScrollTo&lt;/code&gt; resynchronise
 l&amp;rsquo;ancre mais ne signale rien quand la valeur est inchangée, donc &lt;code&gt;MarkDirty()&lt;/code&gt;
-reste nécessaire. Sans cela, la position de défilement peut sauter au
+reste nécessaire. Sans l&amp;rsquo;appel à &lt;code&gt;ScrollTo&lt;/code&gt;, la position de défilement peut sauter au
 changement de modèle suivant (suivi dans&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les écritures dans les champs publics ne sont pas signalées.&lt;/strong&gt; Affecter
 directement un champ, comme &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;,&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt; ou &lt;code&gt;VirtualList.Model&lt;/code&gt;, ne
