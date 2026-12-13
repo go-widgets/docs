@@ -137,7 +137,8 @@ l'application et dans son rappel `Render`. Deux méthodes le signalent :
 - `CellRect(i int) (r toolkit.Rect, ok bool)` est le rectangle de la cellule `i`
   dans les coordonnées LOCALES de la grille, `(0, 0)` étant le coin supérieur
   gauche de `Bounds()`, rogné à la zone visible. `ok` est faux pour une cellule
-  absente du modèle ou défilée hors de la vue.
+  absente du modèle, défilée hors de la vue, ou quand la grille n'a pas encore de
+  taille utilisable (largeur nulle, ou taille de cellule nulle ou négative).
 - `MarkCellDirty(i int)` n'endommage que le rectangle de cette cellule, et ne
   signale rien pour une cellule hors de la zone visible.
 
@@ -151,8 +152,18 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
+`Render` ne doit peindre qu'à l'intérieur du rectangle `r` qu'on lui donne : seule
+la cellule endommagée est repeinte, donc un anneau de sélection tracé hors de `r`
+laisse des pixels périmés quand la sélection bouge.
+
+La grille n'offre pas de correspondance point-vers-cellule : pour le survol,
+l'application calcule elle-même l'indice. La grille dispose
+`Bounds().W / CellSize.W` colonnes (au moins 1), et la ligne se déduit du
+décalage de défilement.
+
 Une grille plus étroite qu'une cellule dispose une seule colonne, et `Draw` rogne
-alors à `Bounds()`, si bien que le dessin et `CellRect` couvrent les mêmes pixels.
+alors à `Bounds()` lorsque le peintre sait rogner (`painter.Clipper`), si bien que
+le dessin et `CellRect` couvrent les mêmes pixels.
 
 ## Limites connues {#known-limits}
 
@@ -164,8 +175,14 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   au-dessus du curseur, ou plus haute que l'éditeur, n'est pas signalée hors
   des bornes.
 - **Les champs de `VirtualGrid` ne sont pas surveillés.** Écrire directement
-  `ScrollOffset`, `CellSize`, `Model` ou `Render` ne signale rien : appelez
-  ensuite `MarkDirty()`, ou utilisez `ScrollTo`.
+  `ScrollOffset`, `CellSize`, `Model` ou `Render` ne signale rien. Pour défiler,
+  appelez `ScrollTo` au lieu d'écrire `ScrollOffset` : `MarkDirty()` repeint
+  correctement mais laisse périmée l'ancre de défilement privée de la grille, et
+  la vue peut sauter au changement de modèle suivant. Écrire `Model` ou `Render`
+  n'exige que `MarkDirty()`. Après une écriture de `CellSize`, `MarkDirty()`
+  repeint correctement mais la position de défilement peut encore sauter au
+  changement de modèle suivant : limite connue, suivie dans
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
 - **Les écritures dans les champs publics ne sont pas signalées.** Affecter
   directement un champ, comme `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` ou `VirtualList.Model`, ne

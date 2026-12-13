@@ -129,8 +129,9 @@ application and in its `Render` callback. Two methods report it:
 
 - `CellRect(i int) (r toolkit.Rect, ok bool)` is the rectangle of cell `i` in the
   grid's LOCAL coordinates, `(0, 0)` being the top-left corner of `Bounds()`,
-  clipped to the viewport. `ok` is false for a cell that is not in the model or is
-  scrolled out of view.
+  clipped to the viewport. `ok` is false for a cell that is not in the model, is
+  scrolled out of view, or when the grid has no usable size yet (zero width, or a
+  zero or negative cell size).
 - `MarkCellDirty(i int)` damages only that cell's rectangle, and reports nothing
   for a cell outside the viewport.
 
@@ -144,8 +145,17 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
+`Render` must paint only inside the rectangle `r` it is given: only the damaged
+cell is repainted, so a selection ring drawn outside `r` leaves stale pixels
+behind when the selection moves.
+
+The grid has no point-to-cell mapping, so for hover the application computes the
+index itself: the grid lays out `Bounds().W / CellSize.W` columns (at least 1),
+and the row follows from the scroll offset.
+
 A grid narrower than one cell lays out one column, and `Draw` clips to `Bounds()`
-in that case, so painting and `CellRect` cover the same pixels.
+in that case when the painter supports clipping (`painter.Clipper`), so painting
+and `CellRect` cover the same pixels.
 
 ## Known limits
 
@@ -156,8 +166,13 @@ All of these are tracked in go-widgets/toolkit#672.
   stays inside the editor. A popup flipped above the caret, or taller than the
   editor, is not damaged outside the bounds.
 - **`VirtualGrid` fields are not watched.** Writing `ScrollOffset`, `CellSize`,
-  `Model` or `Render` directly reports nothing: call `MarkDirty()` afterwards, or
-  use `ScrollTo`.
+  `Model` or `Render` directly reports nothing. To scroll, call `ScrollTo`
+  instead of writing `ScrollOffset`: `MarkDirty()` repaints correctly but leaves
+  the grid's private scroll anchor stale, so the next model change can make the
+  view jump. Writing `Model` or `Render` needs only `MarkDirty()`. After a
+  `CellSize` write, `MarkDirty()` repaints correctly but the scroll position may
+  still jump on the next model change: a known limitation tracked in
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
 - **Writes to public fields are not reported.** Assigning a field directly, such
   as `Entry.Placeholder`, `ListBox.Items`, `TextView.ShowLineNumbers`,
   `CodeEditor.Language` or `VirtualList.Model`, repaints nothing; call

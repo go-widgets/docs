@@ -137,7 +137,9 @@ und in ihrem `Render`-Callback. Zwei Methoden melden ihn:
 - `CellRect(i int) (r toolkit.Rect, ok bool)` ist das Rechteck der Zelle `i` in
   den LOKALEN Koordinaten des Gitters, `(0, 0)` ist die obere linke Ecke von
   `Bounds()`, auf den sichtbaren Bereich beschnitten. `ok` ist false für eine
-  Zelle, die nicht im Modell liegt oder aus dem Sichtbereich gescrollt ist.
+  Zelle, die nicht im Modell liegt, aus dem Sichtbereich gescrollt ist oder wenn
+  das Gitter noch keine nutzbare Größe hat (Breite null, oder Zellgröße null
+  oder negativ).
 - `MarkCellDirty(i int)` beschädigt nur das Rechteck dieser Zelle und meldet
   nichts für eine Zelle außerhalb des Sichtbereichs.
 
@@ -151,9 +153,17 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
+`Render` darf nur innerhalb des Rechtecks `r` zeichnen, das es erhält: nur die
+beschädigte Zelle wird neu gezeichnet, ein außerhalb von `r` gezeichneter
+Auswahlrahmen hinterlässt also veraltete Pixel, wenn die Auswahl wandert.
+
+Das Gitter bietet keine Zuordnung Punkt zu Zelle: für Hover berechnet die
+Anwendung den Index selbst. Das Gitter legt `Bounds().W / CellSize.W` Spalten
+aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset.
+
 Ein Gitter, das schmaler als eine Zelle ist, legt eine Spalte aus, und `Draw`
-beschneidet dann auf `Bounds()`, sodass Zeichnen und `CellRect` dieselben Pixel
-abdecken.
+beschneidet dann auf `Bounds()`, sofern der Painter Beschneiden unterstützt
+(`painter.Clipper`), sodass Zeichnen und `CellRect` dieselben Pixel abdecken.
 
 ## Bekannte Grenzen {#known-limits}
 
@@ -165,8 +175,14 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
   außerhalb der Grenzen nicht gemeldet.
 - **Felder von `VirtualGrid` werden nicht beobachtet.** Ein direktes Schreiben
-  von `ScrollOffset`, `CellSize`, `Model` oder `Render` meldet nichts: rufen Sie
-  danach `MarkDirty()` auf oder nutzen Sie `ScrollTo`.
+  von `ScrollOffset`, `CellSize`, `Model` oder `Render` meldet nichts. Zum
+  Scrollen rufen Sie `ScrollTo` auf, statt `ScrollOffset` zu schreiben:
+  `MarkDirty()` zeichnet korrekt neu, lässt aber den privaten Scroll-Anker des
+  Gitters veraltet, und die Ansicht kann bei der nächsten Modelländerung
+  springen. Für `Model` oder `Render` genügt `MarkDirty()`. Nach einem Schreiben
+  von `CellSize` zeichnet `MarkDirty()` korrekt neu, die Scrollposition kann bei
+  der nächsten Modelländerung aber noch springen: eine bekannte Grenze, erfasst
+  in [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
 - **Schreibzugriffe auf öffentliche Felder werden nicht gemeldet.** Ein Feld
   direkt zuzuweisen, etwa `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` oder `VirtualList.Model`,

@@ -125,8 +125,8 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 
 - `CellRect(i int) (r toolkit.Rect, ok bool)`는 셀 `i`의 사각형을 그리드의
   로컬 좌표로 돌려줍니다. `(0, 0)`은 `Bounds()`의 왼쪽 위 모서리이며, 사각형은
-  뷰포트로 클리핑됩니다. 모델에 없거나 스크롤되어 보이지 않는 셀이면 `ok`가
-  false입니다.
+  뷰포트로 클리핑됩니다. 모델에 없거나, 스크롤되어 보이지 않거나, 그리드에 아직
+  쓸 수 있는 크기가 없으면(너비 0, 또는 셀 크기 0 이하) `ok`가 false입니다.
 - `MarkCellDirty(i int)`는 그 셀의 사각형만 손상시키며, 뷰포트 밖의 셀에 대해서는
   아무것도 보고하지 않습니다.
 
@@ -140,8 +140,16 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
-셀 하나보다 좁은 그리드는 한 열로 배치되며, 이때 `Draw`는 `Bounds()`로
-클리핑하므로 그리기와 `CellRect`가 같은 픽셀을 덮습니다.
+`Render`는 전달받은 사각형 `r` 안에만 그려야 합니다. 손상된 셀만 다시 그려지므로,
+`r` 밖에 그린 선택 링은 선택이 움직일 때 오래된 픽셀을 남깁니다.
+
+그리드에는 포인트에서 셀로의 매핑이 없으므로, 호버는 애플리케이션이 인덱스를
+직접 계산합니다. 그리드는 `Bounds().W / CellSize.W`개의 열(최소 1)로 배치하고,
+행은 스크롤 오프셋에서 구합니다.
+
+셀 하나보다 좁은 그리드는 한 열로 배치되며, 이때 `Draw`는 페인터가 클리핑을
+지원하면(`painter.Clipper`) `Bounds()`로 클리핑하므로 그리기와 `CellRect`가 같은
+픽셀을 덮습니다.
 
 ## 알려진 한계 {#known-limits}
 
@@ -152,8 +160,13 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
   보고되지 않습니다.
 - **`VirtualGrid`의 필드는 감시되지 않습니다.** `ScrollOffset`, `CellSize`,
-  `Model`, `Render`를 직접 쓰면 아무것도 보고되지 않습니다. 그 뒤에
-  `MarkDirty()`를 호출하거나 `ScrollTo`를 쓰세요.
+  `Model`, `Render`를 직접 쓰면 아무것도 보고되지 않습니다. 스크롤하려면
+  `ScrollOffset`에 쓰는 대신 `ScrollTo`를 호출하세요. `MarkDirty()`는 올바르게 다시
+  그리지만 그리드의 비공개 스크롤 앵커를 오래된 채로 두므로, 다음 모델 변경 때
+  뷰가 튈 수 있습니다. `Model`이나 `Render`를 쓸 때는 `MarkDirty()`만 있으면
+  됩니다. `CellSize`를 쓴 뒤에는 `MarkDirty()`가 올바르게 다시 그리지만, 다음 모델
+  변경 때 스크롤 위치가 여전히 튈 수 있습니다. 알려진 한계이며
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672)에서 추적합니다.
 - **공개 필드에 대한 쓰기는 보고되지 않습니다.** `Entry.Placeholder`,
   `ListBox.Items`, `TextView.ShowLineNumbers`, `CodeEditor.Language`,
   `VirtualList.Model` 같은 필드를 직접 대입해도 다시 그려지지 않습니다.

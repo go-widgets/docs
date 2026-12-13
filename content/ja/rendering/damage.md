@@ -129,7 +129,8 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 
 - `CellRect(i int) (r toolkit.Rect, ok bool)` は、セル `i` の矩形をグリッドの
   ローカル座標で返します。`(0, 0)` は `Bounds()` の左上隅で、矩形はビューポートに
-  クリップされます。モデルにないセルやスクロールで見えないセルでは `ok` が
+  クリップされます。モデルにないセル、スクロールで見えないセル、またはグリッドに
+  まだ使えるサイズがない場合(幅が 0、またはセルサイズが 0 以下)は `ok` が
   false になります。
 - `MarkCellDirty(i int)` はそのセルの矩形だけを損傷させ、ビューポートの外の
   セルについては何も報告しません。
@@ -144,8 +145,17 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
-1 セルより狭いグリッドは 1 列に並べられ、その場合 `Draw` は `Bounds()` に
-クリップするため、描画と `CellRect` は同じピクセルを覆います。
+`Render` は、渡された矩形 `r` の内側にだけ描画しなければなりません。再描画される
+のは損傷したセルだけなので、`r` の外に描いた選択リングは、選択が移動したときに
+古いピクセルを残します。
+
+グリッドにはポイントからセルへの対応付けがないため、ホバーではアプリケーション
+自身がインデックスを計算します。グリッドは `Bounds().W / CellSize.W` 列(最低 1)
+に並べ、行はスクロールオフセットから求まります。
+
+1 セルより狭いグリッドは 1 列に並べられ、その場合 `Draw` はペインタがクリップに
+対応していれば(`painter.Clipper`)`Bounds()` にクリップするため、描画と
+`CellRect` は同じピクセルを覆います。
 
 ## 既知の制限 {#known-limits}
 
@@ -156,8 +166,14 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   収まる間だけ再描画されます。カーソルの上に反転したポップアップや、エディタ
   より高いポップアップは、境界の外では報告されません。
 - **`VirtualGrid` のフィールドは監視されません。** `ScrollOffset`、`CellSize`、
-  `Model`、`Render` へ直接書き込んでも何も報告されません。その後で
-  `MarkDirty()` を呼ぶか、`ScrollTo` を使ってください。
+  `Model`、`Render` へ直接書き込んでも何も報告されません。スクロールするには、
+  `ScrollOffset` に書き込む代わりに `ScrollTo` を呼んでください。`MarkDirty()` は
+  正しく再描画しますが、グリッドの非公開のスクロールアンカーが古いままになり、
+  次のモデル変更でビューが飛ぶことがあります。`Model` や `Render` への書き込みは
+  `MarkDirty()` だけで足ります。`CellSize` への書き込み後は `MarkDirty()` で正しく
+  再描画されますが、次のモデル変更でスクロール位置が飛ぶことがあります。既知の
+  制限で、[toolkit#672](https://github.com/go-widgets/toolkit/issues/672) で追跡
+  しています。
 - **公開フィールドへの書き込みは報告されません。** `Entry.Placeholder`、
   `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language`、
   `VirtualList.Model` などのフィールドへ直接代入しても再描画されません。

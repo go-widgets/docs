@@ -136,7 +136,9 @@ vive en la aplicación y en su callback `Render`. Dos métodos lo notifican:
 - `CellRect(i int) (r toolkit.Rect, ok bool)` es el rectángulo de la celda `i` en
   las coordenadas LOCALES de la cuadrícula, siendo `(0, 0)` la esquina superior
   izquierda de `Bounds()`, recortado a la zona visible. `ok` es falso para una
-  celda que no está en el modelo o que se ha desplazado fuera de la vista.
+  celda que no está en el modelo, que se ha desplazado fuera de la vista, o
+  cuando la cuadrícula aún no tiene un tamaño utilizable (ancho cero, o tamaño de
+  celda cero o negativo).
 - `MarkCellDirty(i int)` daña solo el rectángulo de esa celda, y no notifica nada
   para una celda fuera de la zona visible.
 
@@ -150,9 +152,19 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
+`Render` debe pintar solo dentro del rectángulo `r` que recibe: únicamente se
+repinta la celda dañada, así que un anillo de selección dibujado fuera de `r`
+deja píxeles obsoletos cuando la selección se mueve.
+
+La cuadrícula no ofrece una correspondencia punto a celda: para el hover, la
+aplicación calcula el índice por sí misma. La cuadrícula dispone
+`Bounds().W / CellSize.W` columnas (al menos 1), y la fila se deduce del
+desplazamiento.
+
 Una cuadrícula más estrecha que una celda dispone una sola columna, y `Draw`
-recorta entonces a `Bounds()`, de modo que el dibujo y `CellRect` cubren los
-mismos píxeles.
+recorta entonces a `Bounds()` cuando el pintor sabe recortar
+(`painter.Clipper`), de modo que el dibujo y `CellRect` cubren los mismos
+píxeles.
 
 ## Límites conocidos {#known-limits}
 
@@ -163,8 +175,15 @@ Todos se siguen en go-widgets/toolkit#672.
   se repinta mientras queda dentro del editor. Una ventana volteada sobre el
   cursor, o más alta que el editor, no se notifica fuera de los límites.
 - **Los campos de `VirtualGrid` no se vigilan.** Escribir directamente
-  `ScrollOffset`, `CellSize`, `Model` o `Render` no notifica nada: llame después a
-  `MarkDirty()` o use `ScrollTo`.
+  `ScrollOffset`, `CellSize`, `Model` o `Render` no notifica nada. Para
+  desplazar, llame a `ScrollTo` en lugar de escribir `ScrollOffset`:
+  `MarkDirty()` repinta correctamente pero deja obsoleta el ancla de
+  desplazamiento privada de la cuadrícula, y la vista puede saltar en el
+  siguiente cambio del modelo. Para `Model` o `Render` basta `MarkDirty()`. Tras
+  escribir `CellSize`, `MarkDirty()` repinta correctamente, pero la posición de
+  desplazamiento aún puede saltar en el siguiente cambio del modelo: límite
+  conocido, seguido en
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
 - **Las escrituras en campos públicos no se notifican.** Asignar un campo
   directamente, como `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` o `VirtualList.Model`, no
