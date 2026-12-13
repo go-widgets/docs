@@ -138,7 +138,7 @@ l'application et dans son rappel `Render`. Deux méthodes le signalent :
   dans les coordonnées LOCALES de la grille, `(0, 0)` étant le coin supérieur
   gauche de `Bounds()`, rogné à la zone visible. `ok` est faux pour une cellule
   absente du modèle, défilée hors de la vue, ou quand la grille n'a pas encore de
-  taille utilisable (largeur nulle, ou taille de cellule nulle ou négative).
+  taille utilisable (largeur ou hauteur nulle, ou taille de cellule nulle ou négative).
 - `MarkCellDirty(i int)` n'endommage que le rectangle de cette cellule, et ne
   signale rien pour une cellule hors de la zone visible.
 
@@ -158,8 +158,13 @@ laisse des pixels périmés quand la sélection bouge.
 
 La grille n'offre pas de correspondance point-vers-cellule : pour le survol,
 l'application calcule elle-même l'indice. La grille dispose
-`Bounds().W / CellSize.W` colonnes (au moins 1), et la ligne se déduit du
-décalage de défilement.
+`cols = Bounds().W / CellSize.W` colonnes (au moins 1), et la ligne se déduit du
+décalage de défilement. Un point tel que `x >= cols*CellSize.W` tombe dans la
+bande restante à droite de la dernière colonne et ne touche aucune cellule, tout
+comme un indice supérieur ou égal à la taille du modèle. Le `ScrollOffset`
+exporté n'est pas borné quand la grille est redimensionnée, alors que `Draw`
+utilise la valeur bornée : une ligne calculée à partir de lui peut être fausse
+après un agrandissement de la grille.
 
 Une grille plus étroite qu'une cellule dispose une seule colonne, et `Draw` rogne
 alors à `Bounds()` lorsque le peintre sait rogner (`painter.Clipper`), si bien que
@@ -179,10 +184,12 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   appelez `ScrollTo` au lieu d'écrire `ScrollOffset` : `MarkDirty()` repeint
   correctement mais laisse périmée l'ancre de défilement privée de la grille, et
   la vue peut sauter au changement de modèle suivant. Écrire `Model` ou `Render`
-  n'exige que `MarkDirty()`. Après une écriture de `CellSize`, `MarkDirty()`
-  repeint correctement mais la position de défilement peut encore sauter au
-  changement de modèle suivant : limite connue, suivie dans
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
+  n'exige que `MarkDirty()`. Après une écriture de `CellSize`, appelez
+  `g.ScrollTo(g.ScrollOffset)` puis `g.MarkDirty()` : `ScrollTo` resynchronise
+  l'ancre mais ne signale rien quand la valeur est inchangée, donc `MarkDirty()`
+  reste nécessaire. Sans cela, la position de défilement peut sauter au
+  changement de modèle suivant (suivi dans
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Les écritures dans les champs publics ne sont pas signalées.** Affecter
   directement un champ, comme `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` ou `VirtualList.Model`, ne

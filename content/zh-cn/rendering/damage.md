@@ -115,7 +115,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 
 - `CellRect(i int) (r toolkit.Rect, ok bool)` 返回单元格 `i` 在网格 LOCAL 坐标中的
   矩形，`(0, 0)` 是 `Bounds()` 的左上角，并被裁剪到视口。对于不在模型中、已滚出
-  视野的单元格，或网格尚无可用尺寸时（宽度为 0，或单元格尺寸为 0 或负数），
+  视野的单元格，或网格尚无可用尺寸时（宽度或高度为 0，或单元格尺寸为 0 或负数），
   `ok` 为 false。
 - `MarkCellDirty(i int)` 只损坏该单元格的矩形；对视口之外的单元格不报告任何内容。
 
@@ -133,7 +133,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 `r` 之外的选择环会在选择移动时留下过期的像素。
 
 网格不提供从点到单元格的映射：悬停时由应用程序自己计算索引。网格排成
-`Bounds().W / CellSize.W` 列（至少 1 列），行则由滚动偏移得出。
+`cols = Bounds().W / CellSize.W` 列（至少 1 列），行则由滚动偏移得出。满足
+`x >= cols*CellSize.W` 的点位于最后一列右侧剩余的条带中，不命中任何单元格；索引
+大于等于模型长度时同样如此。导出的 `ScrollOffset` 在网格改变大小时不会被限制，
+而 `Draw` 使用的是限制后的值，因此由它算出的行在网格变大之后可能出错。
 
 比一个单元格还窄的网格只排成一列，此时若绘制器支持裁剪（`painter.Clipper`），
 `Draw` 会裁剪到 `Bounds()`，因此绘制和 `CellRect` 覆盖相同的像素。
@@ -149,9 +152,11 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   `Model` 或 `Render` 不会报告任何内容。要滚动，请调用 `ScrollTo`，而不是写入
   `ScrollOffset`：`MarkDirty()` 能正确重绘，但会让网格私有的滚动锚点保持过期，
   下一次模型变化时视图可能跳动。写入 `Model` 或 `Render` 只需 `MarkDirty()`。
-  写入 `CellSize` 后，`MarkDirty()` 能正确重绘，但下一次模型变化时滚动位置仍可能
-  跳动：这是已知限制，在 [toolkit#672](https://github.com/go-widgets/toolkit/issues/672)
-  中跟踪。
+  写入 `CellSize` 后，请调用 `g.ScrollTo(g.ScrollOffset)`，再调用 `g.MarkDirty()`：
+  `ScrollTo` 会重新同步锚点，但值不变时不报告任何内容，所以仍需 `MarkDirty()`。
+  否则下一次模型变化时滚动位置可能跳动（在
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
+  中跟踪）。
 - **对公开字段的写入不会被报告。** 直接给字段赋值，例如 `Entry.Placeholder`、
   `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language` 或
   `VirtualList.Model`，不会重绘任何内容；请调用 `Scene.Invalidate`，或在有

@@ -138,7 +138,7 @@ und in ihrem `Render`-Callback. Zwei Methoden melden ihn:
   den LOKALEN Koordinaten des Gitters, `(0, 0)` ist die obere linke Ecke von
   `Bounds()`, auf den sichtbaren Bereich beschnitten. `ok` ist false für eine
   Zelle, die nicht im Modell liegt, aus dem Sichtbereich gescrollt ist oder wenn
-  das Gitter noch keine nutzbare Größe hat (Breite null, oder Zellgröße null
+  das Gitter noch keine nutzbare Größe hat (Breite oder Höhe null, oder Zellgröße null
   oder negativ).
 - `MarkCellDirty(i int)` beschädigt nur das Rechteck dieser Zelle und meldet
   nichts für eine Zelle außerhalb des Sichtbereichs.
@@ -158,8 +158,13 @@ beschädigte Zelle wird neu gezeichnet, ein außerhalb von `r` gezeichneter
 Auswahlrahmen hinterlässt also veraltete Pixel, wenn die Auswahl wandert.
 
 Das Gitter bietet keine Zuordnung Punkt zu Zelle: für Hover berechnet die
-Anwendung den Index selbst. Das Gitter legt `Bounds().W / CellSize.W` Spalten
-aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset.
+Anwendung den Index selbst. Das Gitter legt `cols = Bounds().W / CellSize.W`
+Spalten aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset. Ein Punkt mit
+`x >= cols*CellSize.W` liegt im Reststreifen rechts der letzten Spalte und
+trifft keine Zelle, ebenso ein Index ab der Modelllänge. Der exportierte
+`ScrollOffset` wird beim Ändern der Gittergröße nicht begrenzt, `Draw` nutzt
+aber den begrenzten Wert: eine daraus berechnete Zeile kann nach dem Vergrößern
+des Gitters falsch sein.
 
 Ein Gitter, das schmaler als eine Zelle ist, legt eine Spalte aus, und `Draw`
 beschneidet dann auf `Bounds()`, sofern der Painter Beschneiden unterstützt
@@ -180,9 +185,11 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   `MarkDirty()` zeichnet korrekt neu, lässt aber den privaten Scroll-Anker des
   Gitters veraltet, und die Ansicht kann bei der nächsten Modelländerung
   springen. Für `Model` oder `Render` genügt `MarkDirty()`. Nach einem Schreiben
-  von `CellSize` zeichnet `MarkDirty()` korrekt neu, die Scrollposition kann bei
-  der nächsten Modelländerung aber noch springen: eine bekannte Grenze, erfasst
-  in [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
+  von `CellSize` rufen Sie `g.ScrollTo(g.ScrollOffset)` und dann `g.MarkDirty()`
+  auf: `ScrollTo` synchronisiert den Anker, meldet bei unverändertem Wert aber
+  nichts, daher bleibt `MarkDirty()` nötig. Ohne das kann die Scrollposition bei
+  der nächsten Modelländerung springen (erfasst in
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Schreibzugriffe auf öffentliche Felder werden nicht gemeldet.** Ein Feld
   direkt zuzuweisen, etwa `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` oder `VirtualList.Model`,

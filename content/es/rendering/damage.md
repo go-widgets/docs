@@ -137,7 +137,7 @@ vive en la aplicación y en su callback `Render`. Dos métodos lo notifican:
   las coordenadas LOCALES de la cuadrícula, siendo `(0, 0)` la esquina superior
   izquierda de `Bounds()`, recortado a la zona visible. `ok` es falso para una
   celda que no está en el modelo, que se ha desplazado fuera de la vista, o
-  cuando la cuadrícula aún no tiene un tamaño utilizable (ancho cero, o tamaño de
+  cuando la cuadrícula aún no tiene un tamaño utilizable (ancho o alto cero, o tamaño de
   celda cero o negativo).
 - `MarkCellDirty(i int)` daña solo el rectángulo de esa celda, y no notifica nada
   para una celda fuera de la zona visible.
@@ -158,8 +158,13 @@ deja píxeles obsoletos cuando la selección se mueve.
 
 La cuadrícula no ofrece una correspondencia punto a celda: para el hover, la
 aplicación calcula el índice por sí misma. La cuadrícula dispone
-`Bounds().W / CellSize.W` columnas (al menos 1), y la fila se deduce del
-desplazamiento.
+`cols = Bounds().W / CellSize.W` columnas (al menos 1), y la fila se deduce del
+desplazamiento. Un punto con `x >= cols*CellSize.W` cae en la franja sobrante a
+la derecha de la última columna y no toca ninguna celda, igual que un índice
+mayor o igual que la longitud del modelo. El `ScrollOffset` exportado no se
+acota al redimensionar la cuadrícula, mientras que `Draw` usa el valor acotado:
+una fila calculada a partir de él puede ser incorrecta tras agrandar la
+cuadrícula.
 
 Una cuadrícula más estrecha que una celda dispone una sola columna, y `Draw`
 recorta entonces a `Bounds()` cuando el pintor sabe recortar
@@ -180,10 +185,12 @@ Todos se siguen en go-widgets/toolkit#672.
   `MarkDirty()` repinta correctamente pero deja obsoleta el ancla de
   desplazamiento privada de la cuadrícula, y la vista puede saltar en el
   siguiente cambio del modelo. Para `Model` o `Render` basta `MarkDirty()`. Tras
-  escribir `CellSize`, `MarkDirty()` repinta correctamente, pero la posición de
-  desplazamiento aún puede saltar en el siguiente cambio del modelo: límite
-  conocido, seguido en
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
+  escribir `CellSize`, llame a `g.ScrollTo(g.ScrollOffset)` y luego a
+  `g.MarkDirty()`: `ScrollTo` resincroniza el ancla pero no notifica nada si el
+  valor no cambia, así que `MarkDirty()` sigue siendo necesario. Sin ello, la
+  posición de desplazamiento puede saltar en el siguiente cambio del modelo
+  (seguido en
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Las escrituras en campos públicos no se notifican.** Asignar un campo
   directamente, como `Entry.Placeholder`, `ListBox.Items`,
   `TextView.ShowLineNumbers`, `CodeEditor.Language` o `VirtualList.Model`, no

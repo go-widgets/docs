@@ -130,8 +130,8 @@ application and in its `Render` callback. Two methods report it:
 - `CellRect(i int) (r toolkit.Rect, ok bool)` is the rectangle of cell `i` in the
   grid's LOCAL coordinates, `(0, 0)` being the top-left corner of `Bounds()`,
   clipped to the viewport. `ok` is false for a cell that is not in the model, is
-  scrolled out of view, or when the grid has no usable size yet (zero width, or a
-  zero or negative cell size).
+  scrolled out of view, or when the grid has no usable size yet (zero width or
+  height, or a zero or negative cell size).
 - `MarkCellDirty(i int)` damages only that cell's rectangle, and reports nothing
   for a cell outside the viewport.
 
@@ -150,8 +150,13 @@ cell is repainted, so a selection ring drawn outside `r` leaves stale pixels
 behind when the selection moves.
 
 The grid has no point-to-cell mapping, so for hover the application computes the
-index itself: the grid lays out `Bounds().W / CellSize.W` columns (at least 1),
-and the row follows from the scroll offset.
+index itself: the grid lays out `cols = Bounds().W / CellSize.W` columns (at
+least 1), and the row follows from the scroll offset. A point with
+`x >= cols*CellSize.W` lies in the leftover strip right of the last column and
+hits no cell, and neither does an index at or beyond the model length. The
+exported `ScrollOffset` is not clamped when the grid is resized, while `Draw`
+uses the clamped value, so a row computed from it can be wrong after the grid
+grows.
 
 A grid narrower than one cell lays out one column, and `Draw` clips to `Bounds()`
 in that case when the painter supports clipping (`painter.Clipper`), so painting
@@ -170,9 +175,11 @@ All of these are tracked in go-widgets/toolkit#672.
   instead of writing `ScrollOffset`: `MarkDirty()` repaints correctly but leaves
   the grid's private scroll anchor stale, so the next model change can make the
   view jump. Writing `Model` or `Render` needs only `MarkDirty()`. After a
-  `CellSize` write, `MarkDirty()` repaints correctly but the scroll position may
-  still jump on the next model change: a known limitation tracked in
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672).
+  `CellSize` write, call `g.ScrollTo(g.ScrollOffset)` and then `g.MarkDirty()`:
+  `ScrollTo` resynchronises the anchor but reports nothing when the value is
+  unchanged, so `MarkDirty()` is still needed. Without it the scroll position
+  can jump on the next model change (tracked in
+  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
 - **Writes to public fields are not reported.** Assigning a field directly, such
   as `Entry.Placeholder`, `ListBox.Items`, `TextView.ShowLineNumbers`,
   `CodeEditor.Language` or `VirtualList.Model`, repaints nothing; call

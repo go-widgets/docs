@@ -130,7 +130,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 - `CellRect(i int) (r toolkit.Rect, ok bool)` は、セル `i` の矩形をグリッドの
   ローカル座標で返します。`(0, 0)` は `Bounds()` の左上隅で、矩形はビューポートに
   クリップされます。モデルにないセル、スクロールで見えないセル、またはグリッドに
-  まだ使えるサイズがない場合(幅が 0、またはセルサイズが 0 以下)は `ok` が
+  まだ使えるサイズがない場合(幅または高さが 0、またはセルサイズが 0 以下)は `ok` が
   false になります。
 - `MarkCellDirty(i int)` はそのセルの矩形だけを損傷させ、ビューポートの外の
   セルについては何も報告しません。
@@ -150,8 +150,12 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 古いピクセルを残します。
 
 グリッドにはポイントからセルへの対応付けがないため、ホバーではアプリケーション
-自身がインデックスを計算します。グリッドは `Bounds().W / CellSize.W` 列(最低 1)
-に並べ、行はスクロールオフセットから求まります。
+自身がインデックスを計算します。グリッドは `cols = Bounds().W / CellSize.W` 列
+(最低 1)に並べ、行はスクロールオフセットから求まります。`x >= cols*CellSize.W`
+の点は最後の列の右に余った帯にあり、どのセルにも当たりません。モデルの長さ以上の
+インデックスも同様です。公開されている `ScrollOffset` はグリッドのリサイズ時に
+制限されませんが、`Draw` は制限後の値を使うため、そこから求めた行はグリッドが
+大きくなった後に誤ることがあります。
 
 1 セルより狭いグリッドは 1 列に並べられ、その場合 `Draw` はペインタがクリップに
 対応していれば(`painter.Clipper`)`Bounds()` にクリップするため、描画と
@@ -170,10 +174,12 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   `ScrollOffset` に書き込む代わりに `ScrollTo` を呼んでください。`MarkDirty()` は
   正しく再描画しますが、グリッドの非公開のスクロールアンカーが古いままになり、
   次のモデル変更でビューが飛ぶことがあります。`Model` や `Render` への書き込みは
-  `MarkDirty()` だけで足ります。`CellSize` への書き込み後は `MarkDirty()` で正しく
-  再描画されますが、次のモデル変更でスクロール位置が飛ぶことがあります。既知の
-  制限で、[toolkit#672](https://github.com/go-widgets/toolkit/issues/672) で追跡
-  しています。
+  `MarkDirty()` だけで足ります。`CellSize` への書き込み後は `g.ScrollTo(g.ScrollOffset)`
+  を呼び、続けて `g.MarkDirty()` を呼んでください。`ScrollTo` はアンカーを再同期
+  しますが、値が変わらないと何も報告しないため、`MarkDirty()` も必要です。これを
+  しないと、次のモデル変更でスクロール位置が飛ぶことがあります
+  ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
+  で追跡)。
 - **公開フィールドへの書き込みは報告されません。** `Entry.Placeholder`、
   `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language`、
   `VirtualList.Model` などのフィールドへ直接代入しても再描画されません。
