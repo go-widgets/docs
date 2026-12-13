@@ -7,21 +7,25 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
-바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.422.0부터
+바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
 v0.428.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
-## 위젯이 해야 할 일
+## 위젯이 해야 할 일 {#what-a-widget-must-do}
 
 `toolkit.Damager`를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다
-`MarkDirty()`(위젯 전체) 또는 `MarkDirtyRect(r)`(`r`은 위젯의 `Bounds()`
-좌표)를 호출합니다.
+`MarkDirty()`(위젯 전체) 또는 `MarkDirtyRect(r)`를 호출합니다. `r`은 위젯의
+로컬 좌표입니다. `(0, 0)`은 위젯 `Bounds()`의 왼쪽 위 모서리이며 부모의
+모서리가 아닙니다. `Bounds()`가 `{0, 54, 210, 256}`인 위젯은 첫 행을
+`MarkDirtyRect(Rect{0, 0, 210, 20})`로 보고하며, `Rect{0, 54, 210, 20}`으로는
+절대 보고하지 않습니다. 위젯의 위치는 씬이 직접 더하므로, 부모 좌표의 사각형은
+화면에 낡은 영역을 남깁니다.
 
 ```go
 type Meter struct {
 	toolkit.Damager
-	// ... 위젯 자신의 상태, Bounds와 Draw
+	// ... 위젯 자신의 상태와 Widget 메서드: Bounds, Draw, HitTest, OnEvent, ...
 	value int
 }
 
@@ -43,9 +47,10 @@ func (m *Meter) Set(v int) {
 - 모든 호출은 그리기를 수행하는 UI 스레드에서 이루어집니다.
 - 위젯당 `Damager`는 하나만, 가장 얕은 깊이에 임베드합니다. 스스로 보고하는
   다른 위젯을 감싸는 래퍼는 `SetDamageSink`와 `DamageSink`를 전달합니다.
-- 스스로 보고하는 하위 위젯 여럿을 담는 복합 위젯은 각각에 자체 싱크
-  `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`를 주어야
-  합니다. 이 싱크는 보고를 복합 위젯의 좌표로 옮기고, 영(0) `Rect`("하위
+- 스스로 보고하는 하위 위젯을 그리면서 `Children()`으로 노출하지 않는 복합
+  위젯은 각각에 자체 싱크를 주어야 합니다(`Children()`으로 노출된 위젯은 대신
+  씬의 싱크를 받습니다).
+  `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`를 사용합니다. 이 싱크는 보고를 복합 위젯의 좌표로 옮기고, 영(0) `Rect`("하위
   위젯 전체")를 하위 위젯의 전체 사각형으로 바꿉니다. 각 하위 위젯에 씬의
   싱크를 주면 사각형이 잘못된 좌표 공간에서 보고됩니다.
 - `SetDamageSink`가 "싱크 없음"으로 정규화하는 것은 인터페이스에 담긴 타입이
@@ -58,7 +63,7 @@ func (m *Meter) Set(v int) {
 기록하므로 이동이나 크기 조정 시 비워진 영역도 다시 그려집니다. 트리에 없는
 위젯을 무효화해도 아무 일도 일어나지 않습니다.
 
-## 씬이 대신 해 주는 일
+## 씬이 대신 해 주는 일 {#what-the-scene-does-for-you}
 
 위젯의 보고가 전혀 없어도 `Scene`은 다음을 다시 그립니다.
 
@@ -71,13 +76,13 @@ func (m *Meter) Set(v int) {
 대한 `Scene.Invalidate`도 그려진 위치를 덮습니다. 형제 사이의 Z 순서 변경은
 아직 자동으로 보고되지 않습니다.
 
-## 테스트: 증분 대 전체 오라클
+## 테스트: 증분 대 전체 오라클 {#testing-it-the-incremental-versus-full-oracle}
 
 `github.com/go-widgets/toolkit/scene/scenetest`의 `scenetest.SelfReportOracle`은
 `Invalidate`를 한 번도 호출하지 않고 모델 변경 스크립트를 재생합니다.
 위젯이 보고한 손상으로 증분 방식으로 다시 그리는 프레임버퍼를 유지하며, 첫
 프레임 이후와 각 단계 이후에 그 버퍼가 같은 트리를 비워 둔 버퍼에 전체
-`Draw`한 결과와 다르면 실패합니다. 실패 메시지에 단계가 표시됩니다.
+`Draw`한 결과와 다르면 실패합니다. 실패 메시지에 단계가 표시되며, 오라클은 처음 실패한 단계에서 멈춥니다.
 
 ```go
 func TestMeterReportsItsOwnDamage(t *testing.T) {
@@ -100,7 +105,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 진입점을 가집니다. `MarkDirty`를 빠뜨린 단계는 그 단계에서 달라진 픽셀 수로
 나타납니다.
 
-## 보고하는 위젯
+## 보고하는 위젯 {#which-widgets-report}
 
 | 위젯 | 보고하는 것 |
 |---|---|
@@ -111,7 +116,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경 |
 | `TerminalView` | 쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다 |
 
-## 알려진 한계
+## 알려진 한계 {#known-limits}
 
 모두 go-widgets/toolkit#672에서 추적합니다.
 
@@ -126,8 +131,10 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
   `VirtualList.Model` 같은 필드를 직접 대입해도 다시 그려지지 않습니다.
   `Scene.Invalidate`를 호출하거나 setter가 있으면 그것을 쓰세요. #672의
   목록에 위젯별 필드가 나와 있습니다.
-- **씬은 손상을 하나의 사각형으로 합칩니다.** 한 프레임 안의 멀리 떨어진 두
-  변경은 그 사이의 모든 것을 다시 그립니다.
+- **한 프레임 안의 한 위젯의 보고는 하나의 사각형으로 합쳐집니다.** 씬은
+  서로 다른 위젯의 손상을 별개의 사각형으로 유지하며 각각 따로 다시 그리지만,
+  같은 위젯의 멀리 떨어진 두 보고(`TerminalView`의 두 셀, `TextView`의 두 줄)는
+  그 사이의 모든 것을 다시 그립니다.
 - **클리핑할 수 없는 페인터**에서는 글리프가 셀 밖으로 넘칩니다.
 - **영값 `toolkit.OffsetSink{}`는 패닉합니다.** `Parent`와 `Child`가 모두
   필요합니다.

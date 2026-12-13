@@ -7,21 +7,25 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 ウィジェットは、変更のたびにアプリケーションが `Scene.Invalidate` を呼ぶ代わりに、
-自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.422.0
+自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0
 から v0.428.0 で提供されました(設計: go-widgets/toolkit#662)。次の
 `Scene.Render` は報告された領域だけを再描画し、1 フレーム内の複数の報告は
 まとめられます。
 
-## ウィジェットがすべきこと
+## ウィジェットがすべきこと {#what-a-widget-must-do}
 
 `toolkit.Damager` を 1 回だけ埋め込み、描画内容が変わるたびに `MarkDirty()`
-(ウィジェット全体)または `MarkDirtyRect(r)`(`r` はウィジェットの `Bounds()`
-の座標系)を呼びます。
+(ウィジェット全体)または `MarkDirtyRect(r)` を呼びます。`r` はウィジェットの
+ローカル座標です。`(0, 0)` はウィジェットの `Bounds()` の左上であり、親の左上
+ではありません。`Bounds()` が `{0, 54, 210, 256}` のウィジェットは、最初の行を
+`MarkDirtyRect(Rect{0, 0, 210, 20})` と報告し、`Rect{0, 54, 210, 20}` とは決して
+報告しません。位置はシーンが自分で加えるため、親の座標の矩形は画面に古い領域を
+残します。
 
 ```go
 type Meter struct {
 	toolkit.Damager
-	// ... ウィジェット自身の状態、Bounds と Draw
+	// ... ウィジェット自身の状態と Widget のメソッド: Bounds, Draw, HitTest, OnEvent, ...
 	value int
 }
 
@@ -45,8 +49,10 @@ func (m *Meter) Set(v int) {
 - ウィジェットごとに `Damager` は 1 つだけ、最も浅い階層に埋め込みます。
   自己報告する別のウィジェットを包むラッパーは、`SetDamageSink` と
   `DamageSink` を転送します。
-- 自己報告する複数のサブウィジェットを持つ複合ウィジェットは、それぞれに専用の
-  シンク `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})` を
+- 自己報告するサブウィジェットを描画し、それを `Children()` で公開しない複合
+  ウィジェットは、それぞれに専用のシンクを与えます(`Children()` で公開された
+  ウィジェットは代わりにシーンのシンクを受け取ります)。
+  `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})` を
   与えます。このシンクは報告を複合ウィジェットの座標に変換し、ゼロの `Rect`
   (「サブウィジェット全体」)をサブウィジェットの全矩形に変えます。各
   サブウィジェットにシーンのシンクを渡すと、矩形が誤った座標空間で報告されます。
@@ -60,7 +66,7 @@ func (m *Meter) Set(v int) {
 リサイズでは空いた領域も再描画されます。ツリーにないウィジェットを無効化
 しても何も起きません。
 
-## シーンが代わりにやること
+## シーンが代わりにやること {#what-the-scene-does-for-you}
 
 ウィジェットからの報告がなくても、`Scene` は次を再描画します。
 
@@ -73,14 +79,14 @@ func (m *Meter) Set(v int) {
 そのウィジェットに対する `Scene.Invalidate` も描画位置を覆います。兄弟間の
 Z オーダーの変更は、まだ自動では報告されません。
 
-## テスト: 差分描画と全体描画のオラクル
+## テスト: 差分描画と全体描画のオラクル {#testing-it-the-incremental-versus-full-oracle}
 
 `github.com/go-widgets/toolkit/scene/scenetest` の `scenetest.SelfReportOracle`
 は、`Invalidate` を一度も呼ばずにモデル変更のスクリプトを再生します。
 ウィジェットが報告したダメージから差分で再描画するフレームバッファを保持し、
 最初のフレームの後と各ステップの後に、そのバッファが同じツリーを消去済み
 バッファへ全体 `Draw` した結果と異なれば失敗します。失敗にはステップが
-示されます。
+示され、オラクルは最初に失敗したステップで止まります。
 
 ```go
 func TestMeterReportsItsOwnDamage(t *testing.T) {
@@ -103,7 +109,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 からのセッター、アンドゥにはそれぞれ別の入口があります。`MarkDirty` を
 忘れたステップは、そのステップで異なるピクセル数として現れます。
 
-## 報告するウィジェット
+## 報告するウィジェット {#which-widgets-report}
 
 | ウィジェット | 報告する内容 |
 |---|---|
@@ -114,7 +120,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `virtual.VirtualList` | ホイールとプログラムによるスクロール、およびモデルのあらゆる変更 |
 | `TerminalView` | 書き込みごとに 1 セル。各グリフはそのセルにクリップされます |
 
-## 既知の制限
+## 既知の制限 {#known-limits}
 
 すべて go-widgets/toolkit#672 で追跡されています。
 
@@ -129,8 +135,10 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
   `VirtualList.Model` などのフィールドへ直接代入しても再描画されません。
   `Scene.Invalidate` を呼ぶか、セッターがあればそれを使ってください。#672 の
   一覧にウィジェットごとのフィールドが挙がっています。
-- **シーンはダメージを 1 つの矩形に統合します。** 1 フレーム内の離れた 2 つの
-  変更は、その間のすべてを再描画します。
+- **1 つのウィジェットの 1 フレーム内の報告は 1 つの矩形に統合されます。**
+  シーンは異なるウィジェットのダメージを別々の矩形として保持し、それぞれを
+  個別に再描画しますが、同じウィジェットの離れた 2 つの報告(`TerminalView` の
+  2 つのセル、`TextView` の 2 行)は、その間のすべてを再描画します。
 - **クリップできないペインター**では、グリフがセルからはみ出します。
 - **ゼロ値の `toolkit.OffsetSink{}` はパニックします。** `Parent` と `Child` は
   どちらも必須です。

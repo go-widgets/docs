@@ -7,20 +7,24 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 A widget can tell the scene what it changed, instead of the application calling
-`Scene.Invalidate` after every change. It shipped in toolkit v0.422.0 to
+`Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
 v0.428.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
 
 Embed `toolkit.Damager` once, and call `MarkDirty()` (the whole widget) or
-`MarkDirtyRect(r)` (`r` in the widget's own `Bounds()` coordinates) after every
-change to what it draws.
+`MarkDirtyRect(r)` after every change to what it draws. `r` is in the widget's
+LOCAL coordinates: `(0, 0)` is the top-left corner of its `Bounds()`, not of its
+parent. A widget whose `Bounds()` is `{0, 54, 210, 256}` reports its first row as
+`MarkDirtyRect(Rect{0, 0, 210, 20})`, never `Rect{0, 54, 210, 20}`; the scene
+adds the widget's position itself, and a parent-space rectangle leaves a stale
+region on screen.
 
 ```go
 type Meter struct {
 	toolkit.Damager
-	// ... the widget's own state, Bounds and Draw
+	// ... the widget's own state, and the Widget methods: Bounds, Draw, HitTest, OnEvent, ...
 	value int
 }
 
@@ -43,8 +47,9 @@ func (m *Meter) Set(v int) {
 - Every call comes from the UI thread, the one that renders.
 - Embed ONE `Damager` per widget, at the shallowest depth. A wrapper around
   another reporting widget forwards `SetDamageSink` and `DamageSink`.
-- A composite that holds several sub-widgets which report on their own must give
-  each one its own sink, `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`.
+- A composite that draws sub-widgets which report on their own, and does not
+  expose them through `Children()`, must give each one its own sink (a widget
+  exposed through `Children()` gets the scene's sink instead), `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`.
   The sink moves the report into the composite's coordinates and turns the zero
   `Rect` ("the whole sub-widget") into the sub-widget's full rectangle. Handing
   the scene's sink to every sub-widget would report their rectangles in the wrong
@@ -80,7 +85,7 @@ replays a script of model changes without ever calling `Invalidate`. It keeps
 one framebuffer repainted incrementally from the damage the widgets report, and
 after the initial frame and after every step it fails if that framebuffer
 differs from a full `Draw` of the same tree into a cleared one. The failure names
-the step.
+the step, and the oracle stops at the first failing step.
 
 ```go
 func TestMeterReportsItsOwnDamage(t *testing.T) {
@@ -130,8 +135,10 @@ All of these are tracked in go-widgets/toolkit#672.
   `CodeEditor.Language` or `VirtualList.Model`, repaints nothing; call
   `Scene.Invalidate`, or use the setter where one exists. The list in #672 names
   each field per widget.
-- **The scene unions damage into a single rectangle**, so two distant changes in
-  one frame repaint everything between them.
+- **One widget's reports in a frame are unioned into a single rectangle.** The
+  scene keeps the damage of different widgets as separate rectangles and
+  repaints each on its own, but two distant reports from the same widget (two
+  `TerminalView` cells, two `TextView` lines) repaint everything between them.
 - **A painter that cannot clip** lets a glyph spill outside its cell.
 - **A zero-value `toolkit.OffsetSink{}` panics**: both `Parent` and `Child` are
   required.

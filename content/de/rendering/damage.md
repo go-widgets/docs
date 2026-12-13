@@ -8,20 +8,25 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.422.0 bis v0.428.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.428.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
-## Was ein Widget tun muss
+## Was ein Widget tun muss {#what-a-widget-must-do}
 
 `toolkit.Damager` genau einmal einbetten und nach jeder Änderung an dem, was das
-Widget zeichnet, `MarkDirty()` (das ganze Widget) oder `MarkDirtyRect(r)` (`r`
-in den Koordinaten von `Bounds()` des Widgets) aufrufen.
+Widget zeichnet, `MarkDirty()` (das ganze Widget) oder `MarkDirtyRect(r)` aufrufen.
+`r` steht in den LOKALEN Koordinaten des Widgets: `(0, 0)` ist die obere linke
+Ecke seiner `Bounds()`, nicht die seines Eltern-Widgets. Ein Widget mit
+`Bounds()` gleich `{0, 54, 210, 256}` meldet seine erste Zeile als
+`MarkDirtyRect(Rect{0, 0, 210, 20})`, nie als `Rect{0, 54, 210, 20}`; die Szene
+addiert die Position des Widgets selbst, und ein Rechteck in Eltern-Koordinaten
+hinterlässt einen veralteten Bereich auf dem Bildschirm.
 
 ```go
 type Meter struct {
 	toolkit.Damager
-	// ... der eigene Zustand des Widgets, Bounds und Draw
+	// ... der eigene Zustand des Widgets und die Widget-Methoden: Bounds, Draw, HitTest, OnEvent, ...
 	value int
 }
 
@@ -44,8 +49,9 @@ func (m *Meter) Set(v int) {
 - Jeder Aufruf kommt vom UI-Thread, dem, der zeichnet.
 - Genau EIN `Damager` pro Widget einbetten, in der geringsten Tiefe. Ein Wrapper
   um ein anderes meldendes Widget leitet `SetDamageSink` und `DamageSink` weiter.
-- Ein Verbund aus mehreren Unter-Widgets, die selbst melden, muss jedem eine
-  eigene Senke geben, `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`.
+- Ein Verbund, der Unter-Widgets zeichnet, die selbst melden und nicht über
+  `Children()` sichtbar sind, muss jedem eine eigene Senke geben (ein über
+  `Children()` sichtbares Widget bekommt stattdessen die Senke der Szene), `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`.
   Die Senke rechnet die Meldung in die Koordinaten des Verbunds um und macht aus
   dem Null-`Rect` („das ganze Unter-Widget") das volle Rechteck des
   Unter-Widgets. Würde man jedem Unter-Widget die Senke der Szene geben, kämen
@@ -61,7 +67,7 @@ wo `w` zuletzt gezeichnet wurde, als auch dort, wo es jetzt ist; eine
 Verschiebung oder Größenänderung zeichnet also auch die frei gewordene Fläche
 neu. Ein Widget zu invalidieren, das nicht im Baum ist, bewirkt nichts.
 
-## Was die Szene für Sie erledigt
+## Was die Szene für Sie erledigt {#what-the-scene-does-for-you}
 
 Ohne jede Meldung des Widgets zeichnet `Scene` neu:
 
@@ -77,14 +83,15 @@ gezeichnet wird, und `Scene.Invalidate` für ein solches Widget erfasst auch die
 gezeichnete Position. Eine Änderung der Z-Reihenfolge unter Geschwistern wird
 noch nicht automatisch gemeldet.
 
-## Testen: das Orakel inkrementell gegen vollständig
+## Testen: das Orakel inkrementell gegen vollständig {#testing-it-the-incremental-versus-full-oracle}
 
 `scenetest.SelfReportOracle` in `github.com/go-widgets/toolkit/scene/scenetest`
 spielt ein Skript von Modelländerungen ab, ohne je `Invalidate` aufzurufen. Es
 hält einen Framebuffer, der inkrementell aus den von den Widgets gemeldeten
 Schäden neu gezeichnet wird, und schlägt nach dem ersten Frame und nach jedem
 Schritt fehl, wenn dieser Framebuffer von einem vollständigen `Draw` desselben
-Baums in einen geleerten Puffer abweicht. Der Fehler nennt den Schritt.
+Baums in einen geleerten Puffer abweicht. Der Fehler nennt den Schritt, und das Orakel hält beim ersten
+fehlschlagenden Schritt an.
 
 ```go
 func TestMeterReportsItsOwnDamage(t *testing.T) {
@@ -109,7 +116,7 @@ ein programmatischer Setter und ein Rückgängig haben je einen eigenen
 Einstiegspunkt. Ein Schritt, der sein `MarkDirty` vergisst, zeigt sich als Zahl
 abweichender Pixel in diesem Schritt.
 
-## Welche Widgets melden
+## Welche Widgets melden {#which-widgets-report}
 
 | Widget | Meldet |
 |---|---|
@@ -120,7 +127,7 @@ abweichender Pixel in diesem Schritt.
 | `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells |
 | `TerminalView` | eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten |
 
-## Bekannte Grenzen
+## Bekannte Grenzen {#known-limits}
 
 Alle sind in go-widgets/toolkit#672 erfasst.
 
@@ -136,9 +143,11 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   `TextView.ShowLineNumbers`, `CodeEditor.Language` oder `VirtualList.Model`,
   zeichnet nichts neu; rufen Sie `Scene.Invalidate` auf oder nutzen Sie den
   Setter, wo es einen gibt. Die Liste in #672 nennt jedes Feld je Widget.
-- **Die Szene vereinigt den Schaden zu einem einzigen Rechteck**, zwei weit
-  auseinanderliegende Änderungen in einem Frame zeichnen also alles dazwischen
-  neu.
+- **Die Meldungen eines einzelnen Widgets in einem Frame werden zu einem
+  einzigen Rechteck vereinigt.** Die Szene hält den Schaden verschiedener
+  Widgets als getrennte Rechtecke und zeichnet jedes für sich neu, aber zwei weit
+  auseinanderliegende Meldungen desselben Widgets (zwei `TerminalView`-Zellen,
+  zwei `TextView`-Zeilen) zeichnen alles dazwischen neu.
 - **Ein Painter, der nicht beschneiden kann**, lässt ein Glyph über seine Zelle
   hinausragen.
 - **Ein `toolkit.OffsetSink{}` mit Nullwert gerät in Panik**: `Parent` und

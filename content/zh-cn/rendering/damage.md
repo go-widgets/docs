@@ -7,19 +7,23 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.422.0 至 v0.428.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.428.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
-## 控件必须做什么
+## 控件必须做什么 {#what-a-widget-must-do}
 
 只嵌入一次 `toolkit.Damager`，并在所绘内容每次变化后调用 `MarkDirty()`（整个
-控件）或 `MarkDirtyRect(r)`（`r` 使用控件 `Bounds()` 的坐标）。
+控件）或 `MarkDirtyRect(r)`。`r` 使用控件的本地坐标：`(0, 0)` 是该控件
+`Bounds()` 的左上角，而不是其父级的左上角。`Bounds()` 为 `{0, 54, 210, 256}`
+的控件应把第一行报告为 `MarkDirtyRect(Rect{0, 0, 210, 20})`，绝不能是
+`Rect{0, 54, 210, 20}`；场景会自行加上控件的位置，使用父级坐标的矩形会在屏幕上
+留下过期区域。
 
 ```go
 type Meter struct {
 	toolkit.Damager
-	// ... 控件自己的状态、Bounds 和 Draw
+	// ... 控件自己的状态和 Widget 的方法：Bounds、Draw、HitTest、OnEvent、...
 	value int
 }
 
@@ -41,7 +45,8 @@ func (m *Meter) Set(v int) {
 - 每次调用都来自 UI 线程，也就是负责绘制的那个线程。
 - 每个控件只嵌入一个 `Damager`，并放在最浅的层级。包装另一个自报控件的包装器
   要转发 `SetDamageSink` 和 `DamageSink`。
-- 包含多个自报子控件的复合控件必须给每个子控件各自的接收器，
+- 绘制自报子控件、且未通过 `Children()` 暴露它们的复合控件，必须给每个子控件
+  各自的接收器（通过 `Children()` 暴露的控件会改用场景的接收器），
   `sub.SetDamageSink(toolkit.OffsetSink{Parent: c, Child: sub})`。该接收器把
   报告换算到复合控件的坐标，并把零值 `Rect`（“整个子控件”）变成子控件的完整
   矩形。若把场景的接收器交给每个子控件，它们的矩形会在错误的坐标空间中被报告。
@@ -53,7 +58,7 @@ func (m *Meter) Set(v int) {
 损坏区域，因此移动或改变大小时腾出的区域也会被重绘。对不在树中的控件调用
 Invalidate 不起作用。
 
-## 场景替你做的事
+## 场景替你做的事 {#what-the-scene-does-for-you}
 
 即使控件完全不报告，`Scene` 也会重绘：
 
@@ -65,12 +70,12 @@ Invalidate 不起作用。
 滚动的 `ScrollView` 内的控件的报告会落在其绘制位置，对这样的控件调用
 `Scene.Invalidate` 同样覆盖绘制位置。兄弟之间 Z 顺序的变化目前还不会自动报告。
 
-## 测试：增量对完整的预言机
+## 测试：增量对完整的预言机 {#testing-it-the-incremental-versus-full-oracle}
 
 `github.com/go-widgets/toolkit/scene/scenetest` 中的 `scenetest.SelfReportOracle`
 在从不调用 `Invalidate` 的情况下回放一段模型变更脚本。它维护一个仅根据控件所报
 告的损坏区域增量重绘的帧缓冲，并在首帧之后及每一步之后检查：若该缓冲与同一棵
-树在已清空缓冲上的完整 `Draw` 不同，就判为失败。失败信息会指出是哪一步。
+树在已清空缓冲上的完整 `Draw` 不同，就判为失败。失败信息会指出是哪一步，预言机在第一个失败的步骤处停止。
 
 ```go
 func TestMeterReportsItsOwnDamage(t *testing.T) {
@@ -91,7 +96,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 插入、程序化的 setter 和撤销各有各的入口。忘记 `MarkDirty` 的那一步会表现为该
 步中不同像素的数量。
 
-## 哪些控件会报告
+## 哪些控件会报告 {#which-widgets-report}
 
 | 控件 | 报告的内容 |
 |---|---|
@@ -102,7 +107,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化 |
 | `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
 
-## 已知限制
+## 已知限制 {#known-limits}
 
 全部在 go-widgets/toolkit#672 中跟踪。
 
@@ -114,7 +119,8 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
   `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language` 或
   `VirtualList.Model`，不会重绘任何内容；请调用 `Scene.Invalidate`，或在有
   setter 时使用它。#672 中的清单按控件列出了每个字段。
-- **场景把损坏区域合并为单个矩形**，所以同一帧里相距很远的两处变化会重绘它们
-  之间的所有内容。
+- **同一控件在一帧内的多次报告会被合并为单个矩形。**场景把不同控件的损坏区域
+  保留为各自独立的矩形并分别重绘，但同一控件的两处相距很远的报告（`TerminalView`
+  的两个单元格、`TextView` 的两行）会重绘它们之间的所有内容。
 - **无法裁剪的绘制器**会让字形溢出其单元格。
 - **零值 `toolkit.OffsetSink{}` 会 panic**：`Parent` 和 `Child` 都是必需的。
