@@ -130,7 +130,7 @@ oublie son &lt;code&gt;MarkDirty&lt;/code&gt; apparaît comme un nombre de pixel
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;l&amp;rsquo;ensemble de &lt;code&gt;TextView&lt;/code&gt;, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur repeint toute la vue, car la bande de la ligne courante bouge&lt;/td&gt;
+&lt;td&gt;l&amp;rsquo;ensemble de &lt;code&gt;TextView&lt;/code&gt;, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur sans défilement n&amp;rsquo;endommage que les anciennes et nouvelles bandes de ligne courante et les anciennes et nouvelles cellules du curseur (toolkit v0.433.0 ; 11330 px au lieu de 236269 px sur une vue de 517x457 px), voir plus bas&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
@@ -146,6 +146,23 @@ oublie son &lt;code&gt;MarkDirty&lt;/code&gt; apparaît comme un nombre de pixel
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor : déplacements du curseur&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
+&lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis toolkit v0.433.0, un déplacement du curseur sans défilement n&amp;rsquo;endommage
+que les anciennes et nouvelles bandes de ligne courante et les anciennes et
+nouvelles cellules du curseur : sur une vue de 517x457 px, 11330 px au lieu de 236269 px (environ 5 %), au lieu
+de toute la vue. Ce chiffre vaut pour un déplacement vers la ligne voisine ; un
+saut de plusieurs lignes signale deux bandes éloignées, que la scène réunit en un
+seul rectangle (voir &lt;a href="#known-limits"&gt;Limites connues&lt;/a&gt;).&lt;/p&gt;
+&lt;p&gt;Toute la vue reste endommagée lorsque :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;un aperçu IME est en attente ;&lt;/li&gt;
+&lt;li&gt;l&amp;rsquo;hôte a défini un &lt;code&gt;RowBackground&lt;/code&gt; : il peint par-dessus la bande, donc un
+déplacement repeint tout ;&lt;/li&gt;
+&lt;li&gt;la fenêtre de complétion est ouverte (&lt;code&gt;CompletionActive&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Changement de comportement dans v0.433.0 : &lt;code&gt;CodeEditor.RowBackground&lt;/code&gt; vaut nil
+par défaut (la bande passe par un crochet privé). Un hôte qui l&amp;rsquo;enveloppe(&lt;code&gt;prev := c.RowBackground; ... prev(i)&lt;/code&gt;) doit tester &lt;code&gt;prev&lt;/code&gt; contre nil. Le
+mettre à nil ne masque plus la bande de la ligne courante : pour cela, mettez&lt;code&gt;HighlightCurrentLine = false&lt;/code&gt;.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry : déplacements et clignotement du curseur&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
 &lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis toolkit v0.432.0, quand seul le curseur change, &lt;code&gt;Entry&lt;/code&gt; signale les traits
 du curseur au lieu du champ entier. Le trait fait 1 px de large et la hauteur

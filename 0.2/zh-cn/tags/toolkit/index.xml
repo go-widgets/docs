@@ -608,7 +608,7 @@ data-copied-label="已复制！"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt; 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。光标移动会重绘整个视图，因为当前行色带会移动&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt; 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格（toolkit v0.433.0；517x457 px 视图下由 236269 px 降为 11330 px），见下文&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
@@ -624,6 +624,15 @@ data-copied-label="已复制！"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor：光标移动&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
+&lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;自 toolkit v0.433.0 起，不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格：在 517x457 px 的视图上，由 236269 px 降为 11330 px（约 5 %），而不是整个视图。该数字对应移动到相邻行；跨越多行的跳转会报告两个相距很远的色带，场景会把它们合并为一个矩形（见&lt;a href="#known-limits"&gt;已知限制&lt;/a&gt;）。&lt;/p&gt;
+&lt;p&gt;以下情况仍会损坏整个视图：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;有待处理的 IME 预览；&lt;/li&gt;
+&lt;li&gt;宿主设置了 &lt;code&gt;RowBackground&lt;/code&gt;：它绘制在色带之上，因此每次移动都会重绘全部；&lt;/li&gt;
+&lt;li&gt;补全弹窗处于打开状态（&lt;code&gt;CompletionActive&lt;/code&gt;）。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;v0.433.0 的行为变更：&lt;code&gt;CodeEditor.RowBackground&lt;/code&gt; 默认为 nil（色带使用内部钩子）。包装它的宿主（&lt;code&gt;prev := c.RowBackground; ... prev(i)&lt;/code&gt;）必须对 &lt;code&gt;prev&lt;/code&gt; 做 nil 检查。将其设为 nil 不再隐藏当前行色带：如需隐藏，请设置 &lt;code&gt;HighlightCurrentLine = false&lt;/code&gt;。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry：光标移动与闪烁&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
 &lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;自 toolkit v0.432.0 起，当只有光标变化时，&lt;code&gt;Entry&lt;/code&gt; 报告光标线条，而不是整个输入框。线条宽 1 px，高度为一个字形加上下各 1 px，使用输入框的“局部”坐标，线条只在左右方向被裁剪到文本区域，绝不覆盖左右内边距或边框。输入框高度仅为字形高度 + 2 或 + 3 px 时，线条会盖住上边框行（+ 2 时还有下边框行）；报告的矩形仍然恰好就是绘制的矩形。更矮的输入框则退回到报告整个输入框：&lt;/p&gt;
 &lt;ul&gt;

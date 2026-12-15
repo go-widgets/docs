@@ -119,7 +119,7 @@ data-copied-label="복사됨!"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt; 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 현재 줄 띠가 움직이므로 커서 이동은 뷰 전체를 다시 그립니다&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt; 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 스크롤하지 않는 커서 이동은 이전과 새 현재 줄 띠, 그리고 이전과 새 커서 셀만 손상 영역으로 보고합니다(toolkit v0.433.0, 517x457 px 뷰에서 236269 px 대신 11330 px). 아래 참고&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
@@ -135,6 +135,22 @@ data-copied-label="복사됨!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor: 캐럿 이동&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
+&lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.433.0부터 스크롤하지 않는 캐럿 이동은 이전과 새 현재 줄 띠, 그리고
+이전과 새 캐럿 셀만 손상 영역으로 보고합니다. 517x457 px 뷰에서는 236269 px가
+11330 px(약 5 %)로 줄며, 뷰 전체가 아닙니다. 이 수치는 인접한 줄로 이동할 때의
+값입니다. 많은 줄을 건너뛰는 이동은 멀리 떨어진 두 띠를 보고하고, 씬이 이를
+하나의 사각형으로 합칩니다(&lt;a href="#known-limits"&gt;알려진 제한&lt;/a&gt; 참고).&lt;/p&gt;
+&lt;p&gt;다음 경우에는 여전히 뷰 전체가 손상됩니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;IME 미리보기가 보류 중인 경우.&lt;/li&gt;
+&lt;li&gt;호스트가 &lt;code&gt;RowBackground&lt;/code&gt;를 설정한 경우: 띠 위에 그리므로 이동할 때마다 전체를
+다시 그립니다.&lt;/li&gt;
+&lt;li&gt;자동 완성 팝업이 열려 있는 경우(&lt;code&gt;CompletionActive&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;v0.433.0의 동작 변경: &lt;code&gt;CodeEditor.RowBackground&lt;/code&gt;는 기본값이 nil입니다(띠는 내부
+훅을 사용합니다). 이를 감싸는 호스트(&lt;code&gt;prev := c.RowBackground; ... prev(i)&lt;/code&gt;)는&lt;code&gt;prev&lt;/code&gt;의 nil 여부를 확인해야 합니다. nil로 설정해도 더 이상 현재 줄 띠가
+숨겨지지 않습니다. 숨기려면 &lt;code&gt;HighlightCurrentLine = false&lt;/code&gt;로 설정하세요.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry: 캐럿 이동과 깜박임&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
 &lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.432.0부터 캐럿만 바뀔 때 &lt;code&gt;Entry&lt;/code&gt;는 필드 전체 대신 캐럿 선을
 보고합니다. 선은 너비 1 px, 높이는 글리프 하나에 위아래 1 px씩을 더한

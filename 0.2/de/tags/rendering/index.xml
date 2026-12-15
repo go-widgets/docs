@@ -1102,7 +1102,7 @@ abweichender Pixel in diesem Schritt.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;die &lt;code&gt;TextView&lt;/code&gt;-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung zeichnet die ganze Ansicht neu, weil das Band der aktuellen Zeile wandert&lt;/td&gt;
+&lt;td&gt;die &lt;code&gt;TextView&lt;/code&gt;-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung ohne Scrollen beschädigt nur die alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen (toolkit v0.433.0; 11330 px statt 236269 px bei einer Ansicht von 517x457 px), siehe unten&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
@@ -1118,6 +1118,22 @@ abweichender Pixel in diesem Schritt.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor: Cursorbewegungen&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
+&lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Seit toolkit v0.433.0 beschädigt eine Cursorbewegung ohne Scrollen nur die
+alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen:bei einer Ansicht von 517x457 px 11330 px statt 236269 px (etwa 5 %) statt der
+ganzen Ansicht. Diese Zahl gilt für eine Bewegung in die Nachbarzeile; ein Sprung
+über viele Zeilen meldet zwei weit entfernte Bänder, die die Szene zu einem
+Rechteck vereint (siehe &lt;a href="#known-limits"&gt;Bekannte Grenzen&lt;/a&gt;).&lt;/p&gt;
+&lt;p&gt;Die ganze Ansicht wird weiterhin beschädigt, wenn:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;eine IME-Vorschau aussteht;&lt;/li&gt;
+&lt;li&gt;der Host ein &lt;code&gt;RowBackground&lt;/code&gt; gesetzt hat: es malt über das Band, daher
+zeichnet eine Bewegung alles neu;&lt;/li&gt;
+&lt;li&gt;das Vervollständigungs-Popup offen ist (&lt;code&gt;CompletionActive&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Verhaltensänderung in v0.433.0: &lt;code&gt;CodeEditor.RowBackground&lt;/code&gt; ist standardmäßig
+nil (das Band nutzt einen privaten Hook). Ein Host, der es umhüllt(&lt;code&gt;prev := c.RowBackground; ... prev(i)&lt;/code&gt;), muss &lt;code&gt;prev&lt;/code&gt; auf nil prüfen. Es auf nil
+zu setzen verbirgt das Band der aktuellen Zeile nicht mehr: dafür&lt;code&gt;HighlightCurrentLine = false&lt;/code&gt; setzen.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry: Cursor bewegen und blinken&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
 &lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Seit toolkit v0.432.0 meldet &lt;code&gt;Entry&lt;/code&gt;, wenn sich nur der Cursor ändert, die
 Cursorstriche statt des ganzen Feldes. Der Strich ist 1 px breit und so hoch wie

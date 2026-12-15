@@ -359,7 +359,7 @@ como un número de píxeles distintos en ese paso.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;el conjunto de &lt;code&gt;TextView&lt;/code&gt;, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor repinta toda la vista, porque la banda de la línea actual se mueve&lt;/td&gt;
+&lt;td&gt;el conjunto de &lt;code&gt;TextView&lt;/code&gt;, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor sin desplazamiento daña solo las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del cursor (toolkit v0.433.0; 11330 px en lugar de 236269 px en una vista de 517x457 px), véase más abajo&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
@@ -375,6 +375,22 @@ como un número de píxeles distintos en ese paso.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor: movimientos del cursor&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
+&lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.433.0, un movimiento del cursor sin desplazamiento daña solo
+las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del
+cursor: en una vista de 517x457 px, 11330 px en lugar de 236269 px (alrededor
+del 5 %), en lugar de toda la vista. Esta cifra vale para un movimiento a la
+línea contigua; un salto de muchas líneas informa de dos bandas lejanas, que la
+escena une en un solo rectángulo (véase &lt;a href="#known-limits"&gt;Límites conocidos&lt;/a&gt;).&lt;/p&gt;
+&lt;p&gt;Toda la vista sigue dañada cuando:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;hay una vista previa de IME pendiente;&lt;/li&gt;
+&lt;li&gt;el anfitrión ha definido un &lt;code&gt;RowBackground&lt;/code&gt;: pinta sobre la banda, así que un
+movimiento lo repinta todo;&lt;/li&gt;
+&lt;li&gt;la ventana de autocompletado está abierta (&lt;code&gt;CompletionActive&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Cambio de comportamiento en v0.433.0: &lt;code&gt;CodeEditor.RowBackground&lt;/code&gt; es nil por
+defecto (la banda usa un gancho privado). Un anfitrión que lo envuelve(&lt;code&gt;prev := c.RowBackground; ... prev(i)&lt;/code&gt;) debe comprobar que &lt;code&gt;prev&lt;/code&gt; no sea nil.Ponerlo a nil ya no oculta la banda de la línea actual: para eso, use&lt;code&gt;HighlightCurrentLine = false&lt;/code&gt;.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry: movimientos y parpadeo del cursor&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
 &lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.432.0, cuando solo cambia el cursor, &lt;code&gt;Entry&lt;/code&gt; notifica los trazos
 del cursor en lugar del campo entero. El trazo mide 1 px de ancho y la altura de

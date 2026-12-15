@@ -602,7 +602,7 @@ data-copied-label="コピーしました！"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt; の項目に加え、一致のハイライト、現在の一致の帯、補完ポップアップ(開く、閉じる、選択、スクロール、更新)。カーソルの移動は現在行の帯が動くためビュー全体を再描画します&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;TextView&lt;/code&gt; の項目に加え、一致のハイライト、現在の一致の帯、補完ポップアップ(開く、閉じる、選択、スクロール、更新)。スクロールを伴わないキャレットの移動は、現在行の帯の移動前と移動後、およびキャレットセルの移動前と移動後だけを損傷として報告します(toolkit v0.433.0。517x457 px のビューで 236269 px が 11330 px に)。後述&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
@@ -618,6 +618,15 @@ data-copied-label="コピーしました！"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor: キャレットの移動&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
+&lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.433.0 以降、スクロールを伴わないキャレットの移動は、現在行の帯の移動前と移動後、およびキャレットセルの移動前と移動後だけを損傷として報告します。517x457 px のビューでは 236269 px が 11330 px(約 5 %)になり、ビュー全体ではありません。この数値は隣の行への移動の場合です。多数の行を飛び越える移動は離れた 2 つの帯を報告し、シーンはそれらを 1 つの矩形にまとめます(&lt;a href="#known-limits"&gt;既知の制限&lt;/a&gt;を参照)。&lt;/p&gt;
+&lt;p&gt;次の場合は、これまでどおりビュー全体が損傷します。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;IME のプレビューが保留中の場合。&lt;/li&gt;
+&lt;li&gt;ホストが &lt;code&gt;RowBackground&lt;/code&gt; を設定した場合。帯の上に描画されるため、移動のたびに全体を再描画します。&lt;/li&gt;
+&lt;li&gt;補完ポップアップが開いている場合(&lt;code&gt;CompletionActive&lt;/code&gt;)。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;v0.433.0 での動作変更: &lt;code&gt;CodeEditor.RowBackground&lt;/code&gt; は既定で nil です(帯は内部のフックを使います)。これをラップするホスト(&lt;code&gt;prev := c.RowBackground; ... prev(i)&lt;/code&gt;)は &lt;code&gt;prev&lt;/code&gt; の nil チェックが必要です。nil に設定しても現在行の帯は隠れなくなりました。隠すには &lt;code&gt;HighlightCurrentLine = false&lt;/code&gt; を設定します。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry: キャレットの移動と点滅&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
 &lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.432.0 以降、キャレットだけが変わるとき、&lt;code&gt;Entry&lt;/code&gt; はフィールド全体ではなくキャレットの線を報告します。線は幅 1 px、高さはグリフ 1 つ分に上下各 1 px を加えたもので、フィールドの「ローカル」座標で表されます。線は左右方向だけテキスト領域にクリップされ、左右のパディングや枠線にはかかりません。高さがグリフの高さ + 2 px または + 3 px しかないフィールドでは、線が上の枠線の行にかかります(+ 2 のときは下の行にも)。報告される矩形は、それでも実際に描かれたものと完全に一致します。これより低いフィールドはフィールド全体の報告に戻ります。&lt;/p&gt;
 &lt;ul&gt;
