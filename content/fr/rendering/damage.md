@@ -134,9 +134,9 @@ Depuis toolkit v0.432.0, quand seul le curseur change, `Entry` signale les trait
 du curseur au lieu du champ entier. Le trait fait 1 px de large et la hauteur
 d'un glyphe plus un pixel au-dessus et en dessous, en coordonnées LOCALES du
 champ. Il est rogné latéralement à la zone de texte, jamais sur la marge ni la
-bordure gauche ou droite. Dans un champ haut seulement de la hauteur du glyphe
-+ 2 ou + 3 px, le trait couvre sa ligne de bordure du haut (et celle du bas à
-+ 2) ; le rectangle signalé reste exactement celui qui est peint. Un champ plus
+bordure gauche ou droite. Dans un champ haut seulement de la hauteur du glyphe +
+2 ou + 3 px, le trait couvre sa ligne de bordure du haut (et celle du bas
+à + 2) ; le rectangle signalé reste exactement celui qui est peint. Un champ plus
 bas retombe sur le champ entier :
 
 - un déplacement (flèches, Début, Fin) signale deux rectangles, le trait quitté
