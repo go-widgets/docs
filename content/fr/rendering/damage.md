@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.429.0 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.432.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -120,13 +120,57 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 
 | Widget | Signale |
 |---|---|
-| `Entry` | frappe, touches de curseur, focus, `SetText`, un `Text()` lié, une préédition IME |
+| `Entry` | frappe, touches de curseur, focus, `SetText`, un `Text()` lié, une préédition IME. Un déplacement ou un clignotement du curseur ne signale que les traits du curseur (toolkit v0.432.0), voir plus bas |
 | `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer |
 | `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé) |
 | `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur repeint toute la vue, car la bande de la ligne courante bouge |
 | `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` et la molette, et chaque changement de son modèle. Remplacer un élément n'endommage que sa cellule ; une insertion, un retrait, un déplacement ou une réinitialisation repeint toute la grille. `MarkCellDirty(i)` signale une cellule pour un état que garde l'application (sélection, survol) |
 | `TerminalView` | une cellule par écriture ; chaque glyphe est rogné à sa cellule |
+
+## Entry : déplacements et clignotement du curseur {#entry-caret-moves-and-blinks}
+
+Depuis toolkit v0.432.0, quand seul le curseur change, `Entry` signale les traits
+du curseur au lieu du champ entier. Le trait fait 1 px de large et la hauteur
+d'un glyphe plus un pixel au-dessus et en dessous, en coordonnées LOCALES du
+champ. Il est rogné latéralement à la zone de texte, jamais sur la marge ni la
+bordure gauche ou droite. Dans un champ haut seulement de la hauteur du glyphe +
+2 ou + 3 px, le trait couvre sa ligne de bordure du haut (et celle du bas
+à + 2) ; le rectangle signalé reste exactement celui qui est peint. Un champ plus
+bas retombe sur le champ entier :
+
+- un déplacement (flèches, Début, Fin) signale deux rectangles, le trait quitté
+  et le trait atteint ;
+- un clignotement, ou tout appel de `SetCaretVisible` qui change l'état, en
+  signale un.
+
+`Entry` retombe sur le champ entier quand il ne peut pas prouver que seul le trait
+a changé :
+
+- une préédition (IME) est en attente : elle est dessinée au curseur et le suit ;
+- suivre le curseur fait défiler le texte ;
+- le champ n'a pas encore été dessiné, aucun trait n'est donc connu ;
+- le trait est rogné par la zone de texte. Un champ sans zone de texte
+  (`W <= 2*pad`) peint son curseur sur la marge quand le peintre ne sait pas
+  rogner (`painter.Clipper`), là où un rectangle rogné ne le couvrirait pas ;
+- le texte change, ou le champ gagne ou perd le focus (la bordure et l'anneau de
+  focus changent aussi).
+
+Un hôte fait clignoter le curseur avec deux méthodes :
+
+- `SetCaretVisible(v bool)` montre ou masque le curseur sans toucher au focus, au
+  texte ni à une préédition ; elle ne signale rien quand l'état ne change pas,
+  ni tant que le champ n'a pas le focus, puisqu'un champ sans focus ne dessine
+  pas de curseur.
+- `CaretVisible() bool` donne l'état, `true` par défaut.
+
+Un curseur masqué le reste à travers les changements de focus : l'hôte appelle
+`SetCaretVisible(true)` quand le focus revient.
+
+```go
+// à chaque tic d'un minuteur, tant que l'entry a le focus
+e.SetCaretVisible(!e.CaretVisible())
+```
 
 ## Sélection et survol dans une VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 
