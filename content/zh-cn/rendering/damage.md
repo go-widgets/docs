@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.429.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.432.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -100,13 +100,45 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 
 | 控件 | 报告的内容 |
 |---|---|
-| `Entry` | 输入、光标键、焦点、`SetText`、绑定的 `Text()`、输入法预编辑 |
+| `Entry` | 输入、光标键、焦点、`SetText`、绑定的 `Text()`、输入法预编辑。光标移动或闪烁只报告光标线条（toolkit v0.432.0），见下文 |
 | `ListBox` | 选择、滚动、焦点、拖放指示 |
 | `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图） |
 | `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。光标移动会重绘整个视图，因为当前行色带会移动 |
 | `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化 |
 | `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` 和滚轮滚动，以及其模型的每一次变化。替换一个条目只损坏它自己的单元格；插入、删除、移动或重置会重绘整个网格。`MarkCellDirty(i)` 为应用程序自己保存的状态（选择、悬停）报告一个单元格 |
 | `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
+
+## Entry：光标移动与闪烁 {#entry-caret-moves-and-blinks}
+
+自 toolkit v0.432.0 起，当只有光标变化时，`Entry` 报告光标线条，而不是整个
+输入框。线条宽 1 px，高度为一个字形加上下各 1 px，使用输入框的“局部”坐标，
+绝不覆盖边框或内边距：
+
+- 移动（方向键、Home、End）报告两个矩形，即离开的线条和到达的线条；
+- 闪烁，或任何改变状态的 `SetCaretVisible` 调用，报告一个。
+
+当无法证明只有线条变化时，`Entry` 退回到报告整个输入框：
+
+- 有待处理的预览（输入法预编辑）：它画在光标处并随光标移动；
+- 跟随光标导致文本滚动；
+- 输入框还没有被绘制过，因此不知道线条位置；
+- 线条被文本区域裁剪。没有文本区域的输入框（`W <= 2*pad`）在绘制器不能裁剪
+  （`painter.Clipper`）时会把光标画在内边距上，裁剪后的矩形覆盖不到；
+- 文本改变，或输入框获得或失去焦点（边框和焦点环也会改变）。
+
+宿主用两个方法让光标闪烁：
+
+- `SetCaretVisible(v bool)` 显示或隐藏光标，不触及焦点、文本或预览；状态未变时
+  不报告任何内容，输入框没有焦点时也不报告，因为没有焦点的输入框不绘制光标。
+- `CaretVisible() bool` 返回状态，默认为 `true`。
+
+被隐藏的光标在焦点变化后仍保持隐藏：焦点回来时，宿主调用
+`SetCaretVisible(true)`。
+
+```go
+// 输入框有焦点时，每个定时器节拍
+e.SetCaretVisible(!e.CaretVisible())
+```
 
 ## VirtualGrid 中的选择与悬停 {#selection-and-hover-in-a-virtualgrid}
 

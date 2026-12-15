@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.429.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.432.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -113,13 +113,51 @@ pixels at that step.
 
 | Widget | Reports |
 |---|---|
-| `Entry` | typing, caret keys, focus, `SetText`, a bound `Text()`, an IME preedit |
+| `Entry` | typing, caret keys, focus, `SetText`, a bound `Text()`, an IME preedit. A caret move or blink damages only the caret strokes (toolkit v0.432.0), see below |
 | `ListBox` | selection, scroll, focus, the drag-and-drop indicator |
 | `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
 | `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move repaints the whole view, since the current-line band moves |
 | `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` and the wheel, and every change to its model. Replacing one item damages only its cell; an insert, a removal, a move or a reset repaints the whole grid. `MarkCellDirty(i)` reports one cell for state the application keeps (selection, hover) |
 | `TerminalView` | one cell per write; each glyph is clipped to its cell |
+
+## Entry: caret moves and blinks {#entry-caret-moves-and-blinks}
+
+Since toolkit v0.432.0, when only the caret changes, `Entry` reports the caret
+strokes instead of the whole field. The stroke is 1 px wide and as tall as a
+glyph plus one pixel above and below, in the field's LOCAL coordinates and never
+over the border or the padding:
+
+- a move (arrow keys, Home, End) reports two rectangles, the stroke it left and
+  the stroke it reached;
+- a blink, or any `SetCaretVisible` call that changes the state, reports one.
+
+`Entry` falls back to damaging the whole field when it cannot prove that only the
+stroke changed:
+
+- a preview (IME preedit) is pending: it is drawn at the caret and moves with it;
+- following the caret scrolls the text;
+- the field has not been drawn yet, so no stroke is known;
+- the stroke is clipped by the text area. A field with no text area
+  (`W <= 2*pad`) paints its caret on the padding when the painter cannot clip
+  (`painter.Clipper`), where a clipped rectangle would not cover it;
+- the text changes, or the field gains or loses focus (the border and the focus
+  ring change too).
+
+A host blinks the caret with two methods:
+
+- `SetCaretVisible(v bool)` shows or hides the caret without touching focus, text
+  or a preview; it reports nothing when the state does not change, and nothing
+  while the field is unfocused, since an unfocused field draws no caret.
+- `CaretVisible() bool` reports the state, `true` by default.
+
+A hidden caret stays hidden across focus changes: the host calls
+`SetCaretVisible(true)` when focus returns.
+
+```go
+// on a timer tick, while the entry is focused
+e.SetCaretVisible(!e.CaretVisible())
+```
 
 ## Selection and hover in a VirtualGrid
 

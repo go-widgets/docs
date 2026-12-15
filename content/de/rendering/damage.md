@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.429.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.432.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -120,13 +120,55 @@ abweichender Pixel in diesem Schritt.
 
 | Widget | Meldet |
 |---|---|
-| `Entry` | Tippen, Cursortasten, Fokus, `SetText`, ein gebundenes `Text()`, eine IME-Vorbearbeitung |
+| `Entry` | Tippen, Cursortasten, Fokus, `SetText`, ein gebundenes `Text()`, eine IME-Vorbearbeitung. Ein Cursor-Schritt oder -Blinken meldet nur die Cursorstriche (toolkit v0.432.0), siehe unten |
 | `ListBox` | Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige |
 | `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist) |
 | `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung zeichnet die ganze Ansicht neu, weil das Band der aktuellen Zeile wandert |
 | `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` und das Rad sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags beschädigt nur dessen Zelle; Einfügen, Entfernen, Verschieben oder Zurücksetzen zeichnet das ganze Gitter neu. `MarkCellDirty(i)` meldet eine einzelne Zelle für Zustand, den die Anwendung hält (Auswahl, Hover) |
 | `TerminalView` | eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten |
+
+## Entry: Cursor bewegen und blinken {#entry-caret-moves-and-blinks}
+
+Seit toolkit v0.432.0 meldet `Entry`, wenn sich nur der Cursor ändert, die
+Cursorstriche statt des ganzen Feldes. Der Strich ist 1 px breit und so hoch wie
+ein Glyph plus je ein Pixel darüber und darunter, in LOKALEN Koordinaten des
+Feldes, nie über Rahmen oder Innenabstand:
+
+- eine Bewegung (Pfeiltasten, Pos1, Ende) meldet zwei Rechtecke, den verlassenen
+  und den erreichten Strich;
+- ein Blinken, oder jeder `SetCaretVisible`-Aufruf, der den Zustand ändert,
+  meldet eines.
+
+`Entry` fällt auf das ganze Feld zurück, wenn es nicht belegen kann, dass sich nur
+der Strich geändert hat:
+
+- eine Vorschau (IME-Vorbearbeitung) steht aus: sie wird am Cursor gezeichnet und
+  wandert mit ihm;
+- dem Cursor zu folgen scrollt den Text;
+- das Feld wurde noch nicht gezeichnet, es ist also kein Strich bekannt;
+- der Strich wird vom Textbereich beschnitten. Ein Feld ohne Textbereich
+  (`W <= 2*pad`) malt seinen Cursor auf den Innenabstand, wenn der Painter nicht
+  beschneiden kann (`painter.Clipper`), wo ein beschnittenes Rechteck ihn nicht
+  abdecken würde;
+- der Text ändert sich, oder das Feld erhält oder verliert den Fokus (Rahmen und
+  Fokusring ändern sich ebenfalls).
+
+Ein Host lässt den Cursor mit zwei Methoden blinken:
+
+- `SetCaretVisible(v bool)` zeigt oder verbirgt den Cursor, ohne Fokus, Text oder
+  eine Vorschau anzufassen; sie meldet nichts, wenn sich der Zustand nicht
+  ändert, und nichts, solange das Feld keinen Fokus hat, da ein Feld ohne Fokus
+  keinen Cursor zeichnet.
+- `CaretVisible() bool` liefert den Zustand, standardmäßig `true`.
+
+Ein verborgener Cursor bleibt über Fokuswechsel hinweg verborgen: der Host ruft
+`SetCaretVisible(true)` auf, wenn der Fokus zurückkehrt.
+
+```go
+// bei jedem Timer-Takt, solange der Entry den Fokus hat
+e.SetCaretVisible(!e.CaretVisible())
+```
 
 ## Auswahl und Hover in einem VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 

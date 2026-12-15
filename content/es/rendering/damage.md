@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.429.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.432.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -119,13 +119,53 @@ como un número de píxeles distintos en ese paso.
 
 | Widget | Notifica |
 |---|---|
-| `Entry` | escritura, teclas de cursor, foco, `SetText`, un `Text()` enlazado, una preedición IME |
+| `Entry` | escritura, teclas de cursor, foco, `SetText`, un `Text()` enlazado, una preedición IME. Mover o hacer parpadear el cursor notifica solo los trazos del cursor (toolkit v0.432.0), véase más abajo |
 | `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar |
 | `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`) |
 | `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor repinta toda la vista, porque la banda de la línea actual se mueve |
 | `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` y la rueda, y cada cambio de su modelo. Reemplazar un elemento daña solo su celda; una inserción, una eliminación, un movimiento o un reinicio repinta toda la cuadrícula. `MarkCellDirty(i)` notifica una celda por estado que guarda la aplicación (selección, hover) |
 | `TerminalView` | una celda por escritura; cada glifo se recorta a su celda |
+
+## Entry: movimientos y parpadeo del cursor {#entry-caret-moves-and-blinks}
+
+Desde toolkit v0.432.0, cuando solo cambia el cursor, `Entry` notifica los trazos
+del cursor en lugar del campo entero. El trazo mide 1 px de ancho y la altura de
+un glifo más un píxel por encima y por debajo, en coordenadas LOCALES del campo,
+nunca sobre el borde ni el relleno:
+
+- un movimiento (flechas, Inicio, Fin) notifica dos rectángulos, el trazo que
+  deja y el trazo al que llega;
+- un parpadeo, o cualquier llamada a `SetCaretVisible` que cambie el estado,
+  notifica uno.
+
+`Entry` vuelve a notificar el campo entero cuando no puede probar que solo cambió
+el trazo:
+
+- hay una previsualización (preedición IME) pendiente: se dibuja en el cursor y se
+  mueve con él;
+- seguir el cursor desplaza el texto;
+- el campo aún no se ha dibujado, así que no se conoce ningún trazo;
+- el trazo queda recortado por el área de texto. Un campo sin área de texto
+  (`W <= 2*pad`) pinta su cursor sobre el relleno cuando el pintor no sabe
+  recortar (`painter.Clipper`), donde un rectángulo recortado no lo cubriría;
+- el texto cambia, o el campo gana o pierde el foco (el borde y el anillo de foco
+  también cambian).
+
+Un anfitrión hace parpadear el cursor con dos métodos:
+
+- `SetCaretVisible(v bool)` muestra u oculta el cursor sin tocar el foco, el texto
+  ni una previsualización; no notifica nada cuando el estado no cambia, ni
+  mientras el campo no tiene el foco, pues un campo sin foco no dibuja cursor.
+- `CaretVisible() bool` da el estado, `true` por defecto.
+
+Un cursor oculto sigue oculto a través de los cambios de foco: el anfitrión llama
+a `SetCaretVisible(true)` cuando el foco vuelve.
+
+```go
+// en cada tic de un temporizador, mientras el entry tiene el foco
+e.SetCaretVisible(!e.CaretVisible())
+```
 
 ## Selección y hover en una VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 
