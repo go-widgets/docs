@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.432.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.432.1 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -200,4 +200,6 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   保留为各自独立的矩形并分别重绘，但同一控件的两处相距很远的报告（`TerminalView`
   的两个单元格、`TextView` 的两行）会重绘它们之间的所有内容。
 - **无法裁剪的绘制器**会让字形溢出其单元格。
-- **零值 `toolkit.OffsetSink{}` 会 panic**：`Parent` 和 `Child` 都是必需的。
+- **零值 `toolkit.OffsetSink{}` 是“未托管”的**（自 v0.432.1 起）：`Damage`
+  什么也不做，`Parent` 为 nil 或 nil 指针时同样如此。在已托管的 `Parent` 之下，
+  `Child` 为 nil 会重绘整个复合体。map 或函数的 nil 值不会被处理。

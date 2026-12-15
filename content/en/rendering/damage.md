@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.432.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.432.1 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -232,5 +232,7 @@ All of these are tracked in go-widgets/toolkit#672.
   repaints each on its own, but two distant reports from the same widget (two
   `TerminalView` cells, two `TextView` lines) repaint everything between them.
 - **A painter that cannot clip** lets a glyph spill outside its cell.
-- **A zero-value `toolkit.OffsetSink{}` panics**: both `Parent` and `Child` are
-  required.
+- **A zero-value `toolkit.OffsetSink{}` is "not hosted"** (since v0.432.1):
+  `Damage` does nothing, as it does for a nil or nil-pointer `Parent`. A nil
+  `Child` under a hosted `Parent` repaints the whole composite. A nil map or
+  func value is not handled.
