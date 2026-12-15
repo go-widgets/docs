@@ -112,10 +112,27 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `Entry` | 입력, 커서 키, 포커스, `SetText`, 바인딩된 `Text()`, IME 조합 중 문자열. 캐럿 이동이나 깜박임은 캐럿 선만 보고합니다(toolkit v0.432.0). 아래를 참고하세요 |
 | `ListBox` | 선택, 스크롤, 포커스, 드래그 앤 드롭 표시 |
 | `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체) |
-| `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 현재 줄 띠가 움직이므로 커서 이동은 뷰 전체를 다시 그립니다 |
+| `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 스크롤하지 않는 커서 이동은 이전과 새 현재 줄 띠, 그리고 이전과 새 커서 셀만 손상 영역으로 보고합니다(toolkit v0.433.0, 80x40에서 236269 px 대신 11330 px). 아래 참고 |
 | `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경 |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows`와 휠에 의한 스크롤, 그리고 모델의 모든 변경. 항목 하나를 바꾸면 그 셀만 손상시키고, 삽입, 제거, 이동, 초기화는 그리드 전체를 다시 그립니다. `MarkCellDirty(i)`는 애플리케이션이 가진 상태(선택, 호버) 때문에 셀 하나를 보고합니다 |
 | `TerminalView` | 쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다 |
+
+## CodeEditor: 캐럿 이동 {#codeeditor-caret-moves}
+
+toolkit v0.433.0부터 스크롤하지 않는 캐럿 이동은 이전과 새 현재 줄 띠, 그리고
+이전과 새 캐럿 셀만 손상 영역으로 보고합니다. 80x40 뷰의 약 5 %(236269 px에서
+11330 px)이며, 뷰 전체가 아닙니다.
+
+다음 경우에는 여전히 뷰 전체가 손상됩니다.
+
+- 호스트가 `RowBackground`를 설정한 경우: 띠 위에 그리므로 이동할 때마다 전체를
+  다시 그립니다.
+- 자동 완성 팝업이 열려 있는 경우(`CompletionActive`).
+
+v0.433.0의 동작 변경: `CodeEditor.RowBackground`는 기본값이 nil입니다(띠는 내부
+훅을 사용합니다). 이를 감싸는 호스트(`prev := c.RowBackground; ... prev(i)`)는
+`prev`의 nil 여부를 확인해야 합니다. nil로 설정해도 더 이상 현재 줄 띠가
+숨겨지지 않습니다. 숨기려면 `HighlightCurrentLine = false`로 설정하세요.
 
 ## Entry: 캐럿 이동과 깜박임 {#entry-caret-moves-and-blinks}
 

@@ -123,10 +123,28 @@ abweichender Pixel in diesem Schritt.
 | `Entry` | Tippen, Cursortasten, Fokus, `SetText`, ein gebundenes `Text()`, eine IME-Vorbearbeitung. Ein Cursor-Schritt oder -Blinken meldet nur die Cursorstriche (toolkit v0.432.0), siehe unten |
 | `ListBox` | Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige |
 | `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist) |
-| `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung zeichnet die ganze Ansicht neu, weil das Band der aktuellen Zeile wandert |
+| `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung ohne Scrollen beschädigt nur die alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen (toolkit v0.433.0; 11330 px statt 236269 px bei 80x40), siehe unten |
 | `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` und das Rad sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags beschädigt nur dessen Zelle; Einfügen, Entfernen, Verschieben oder Zurücksetzen zeichnet das ganze Gitter neu. `MarkCellDirty(i)` meldet eine einzelne Zelle für Zustand, den die Anwendung hält (Auswahl, Hover) |
 | `TerminalView` | eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten |
+
+## CodeEditor: Cursorbewegungen {#codeeditor-caret-moves}
+
+Seit toolkit v0.433.0 beschädigt eine Cursorbewegung ohne Scrollen nur die
+alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen:
+etwa 5 % einer 80x40-Ansicht (236269 px statt 11330 px) statt der ganzen Ansicht.
+
+Die ganze Ansicht wird weiterhin beschädigt, wenn:
+
+- der Host ein `RowBackground` gesetzt hat: es malt über das Band, daher
+  zeichnet eine Bewegung alles neu;
+- das Vervollständigungs-Popup offen ist (`CompletionActive`).
+
+Verhaltensänderung in v0.433.0: `CodeEditor.RowBackground` ist standardmäßig
+nil (das Band nutzt einen privaten Hook). Ein Host, der es umhüllt
+(`prev := c.RowBackground; ... prev(i)`), muss `prev` auf nil prüfen. Es auf nil
+zu setzen verbirgt das Band der aktuellen Zeile nicht mehr: dafür
+`HighlightCurrentLine = false` setzen.
 
 ## Entry: Cursor bewegen und blinken {#entry-caret-moves-and-blinks}
 
