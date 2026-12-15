@@ -133,7 +133,10 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 Depuis toolkit v0.432.0, quand seul le curseur change, `Entry` signale les traits
 du curseur au lieu du champ entier. Le trait fait 1 px de large et la hauteur
 d'un glyphe plus un pixel au-dessus et en dessous, en coordonnées LOCALES du
-champ, jamais sur la bordure ni sur la marge :
+champ. Il est rogné latéralement à la zone de texte, jamais sur la marge ni la
+bordure gauche ou droite. Dans un champ plus bas que la hauteur du glyphe + 2, il
+peut traverser les lignes de bordure du haut et du bas ; le rectangle signalé
+reste exactement celui qui est peint :
 
 - un déplacement (flèches, Début, Fin) signale deux rectangles, le trait quitté
   et le trait atteint ;

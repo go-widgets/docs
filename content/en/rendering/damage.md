@@ -125,8 +125,10 @@ pixels at that step.
 
 Since toolkit v0.432.0, when only the caret changes, `Entry` reports the caret
 strokes instead of the whole field. The stroke is 1 px wide and as tall as a
-glyph plus one pixel above and below, in the field's LOCAL coordinates and never
-over the border or the padding:
+glyph plus one pixel above and below, in the field's LOCAL coordinates. It is
+clipped sideways to the text area, never over the left or right padding or
+border. A field shorter than the glyph height + 2 can see it cross the top and
+bottom border rows; the reported rectangle is still exactly the painted one:
 
 - a move (arrow keys, Home, End) reports two rectangles, the stroke it left and
   the stroke it reached;

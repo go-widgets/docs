@@ -131,8 +131,10 @@ como un número de píxeles distintos en ese paso.
 
 Desde toolkit v0.432.0, cuando solo cambia el cursor, `Entry` notifica los trazos
 del cursor en lugar del campo entero. El trazo mide 1 px de ancho y la altura de
-un glifo más un píxel por encima y por debajo, en coordenadas LOCALES del campo,
-nunca sobre el borde ni el relleno:
+un glifo más un píxel por encima y por debajo, en coordenadas LOCALES del campo.
+Se recorta lateralmente al área de texto, nunca sobre el relleno ni el borde
+izquierdo o derecho. En un campo más bajo que la altura del glifo + 2 puede cruzar las filas del borde superior e
+inferior; el rectángulo notificado sigue siendo exactamente el pintado:
 
 - un movimiento (flechas, Inicio, Fin) notifica dos rectángulos, el trazo que
   deja y el trazo al que llega;
