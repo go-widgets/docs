@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 ウィジェットは、変更のたびにアプリケーションが `Scene.Invalidate` を呼ぶ代わりに、
 自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0
-から v0.432.0 で提供されました(設計: go-widgets/toolkit#662)。次の
+から v0.432.1 で提供されました(設計: go-widgets/toolkit#662)。次の
 `Scene.Render` は報告された領域だけを再描画し、1 フレーム内の複数の報告は
 まとめられます。
 
@@ -234,5 +234,7 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   個別に再描画しますが、同じウィジェットの離れた 2 つの報告(`TerminalView` の
   2 つのセル、`TextView` の 2 行)は、その間のすべてを再描画します。
 - **クリップできないペインター**では、グリフがセルからはみ出します。
-- **ゼロ値の `toolkit.OffsetSink{}` はパニックします。** `Parent` と `Child` は
-  どちらも必須です。
+- **ゼロ値の `toolkit.OffsetSink{}` は「ホストされていない」状態です**
+  (v0.432.1 以降)。`Damage` は何もしません。`Parent` が nil または nil ポインタの
+  場合も同じです。ホストされた `Parent` の下で `Child` が nil なら、複合体全体を
+  再描画します。map や関数の nil 値は扱われません。

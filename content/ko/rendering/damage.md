@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.432.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.432.1까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -225,5 +225,7 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   같은 위젯의 멀리 떨어진 두 보고(`TerminalView`의 두 셀, `TextView`의 두 줄)는
   그 사이의 모든 것을 다시 그립니다.
 - **클리핑할 수 없는 페인터**에서는 글리프가 셀 밖으로 넘칩니다.
-- **영값 `toolkit.OffsetSink{}`는 패닉합니다.** `Parent`와 `Child`가 모두
-  필요합니다.
+- **영값 `toolkit.OffsetSink{}`는 "호스팅되지 않은" 상태입니다**(v0.432.1부터).
+  `Damage`는 아무것도 하지 않으며, `Parent`가 nil이거나 nil 포인터일 때도
+  같습니다. 호스팅된 `Parent` 아래에서 `Child`가 nil이면 합성 전체를 다시
+  그립니다. map이나 함수의 nil 값은 처리되지 않습니다.
