@@ -122,10 +122,32 @@ como un número de píxeles distintos en ese paso.
 | `Entry` | escritura, teclas de cursor, foco, `SetText`, un `Text()` enlazado, una preedición IME. Mover o hacer parpadear el cursor notifica solo los trazos del cursor (toolkit v0.432.0), véase más abajo |
 | `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar |
 | `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`) |
-| `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor repinta toda la vista, porque la banda de la línea actual se mueve |
+| `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor sin desplazamiento daña solo las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del cursor (toolkit v0.433.0; 11330 px en lugar de 236269 px en una vista de 517x457 px), véase más abajo |
 | `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` y la rueda, y cada cambio de su modelo. Reemplazar un elemento daña solo su celda; una inserción, una eliminación, un movimiento o un reinicio repinta toda la cuadrícula. `MarkCellDirty(i)` notifica una celda por estado que guarda la aplicación (selección, hover) |
 | `TerminalView` | una celda por escritura; cada glifo se recorta a su celda |
+
+## CodeEditor: movimientos del cursor {#codeeditor-caret-moves}
+
+Desde toolkit v0.433.0, un movimiento del cursor sin desplazamiento daña solo
+las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del
+cursor: en una vista de 517x457 px, 11330 px en lugar de 236269 px (alrededor
+del 5 %), en lugar de toda la vista. Esta cifra vale para un movimiento a la
+línea contigua; un salto de muchas líneas informa de dos bandas lejanas, que la
+escena une en un solo rectángulo (véase [Límites conocidos](#known-limits)).
+
+Toda la vista sigue dañada cuando:
+
+- hay una vista previa de IME pendiente;
+- el anfitrión ha definido un `RowBackground`: pinta sobre la banda, así que un
+  movimiento lo repinta todo;
+- la ventana de autocompletado está abierta (`CompletionActive`).
+
+Cambio de comportamiento en v0.433.0: `CodeEditor.RowBackground` es nil por
+defecto (la banda usa un gancho privado). Un anfitrión que lo envuelve
+(`prev := c.RowBackground; ... prev(i)`) debe comprobar que `prev` no sea nil.
+Ponerlo a nil ya no oculta la banda de la línea actual: para eso, use
+`HighlightCurrentLine = false`.
 
 ## Entry: movimientos y parpadeo del cursor {#entry-caret-moves-and-blinks}
 
