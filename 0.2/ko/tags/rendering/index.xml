@@ -895,7 +895,7 @@ data-copied-label="복사됨!"
 엣지마다 목록 항목 하나입니다.&lt;/p&gt;</description></item><item><title>자체 보고 손상</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</guid><description>
 &lt;p&gt;위젯은 변경할 때마다 애플리케이션이 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.432.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
+v0.432.1까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt;를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다&lt;code&gt;MarkDirty()&lt;/code&gt;(위젯 전체) 또는 &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;를 호출합니다. &lt;code&gt;r&lt;/code&gt;은 위젯의
@@ -1135,8 +1135,9 @@ data-copied-label="복사됨!"
 서로 다른 위젯의 손상을 별개의 사각형으로 유지하며 각각 따로 다시 그리지만,같은 위젯의 멀리 떨어진 두 보고(&lt;code&gt;TerminalView&lt;/code&gt;의 두 셀, &lt;code&gt;TextView&lt;/code&gt;의 두 줄)는
 그 사이의 모든 것을 다시 그립니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;클리핑할 수 없는 페인터&lt;/strong&gt;에서는 글리프가 셀 밖으로 넘칩니다.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;영값 &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt;는 패닉합니다.&lt;/strong&gt; &lt;code&gt;Parent&lt;/code&gt;와 &lt;code&gt;Child&lt;/code&gt;가 모두
-필요합니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;영값 &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt;는 &amp;ldquo;호스팅되지 않은&amp;rdquo; 상태입니다&lt;/strong&gt;(v0.432.1부터).&lt;code&gt;Damage&lt;/code&gt;는 아무것도 하지 않으며, &lt;code&gt;Parent&lt;/code&gt;가 nil이거나 nil 포인터일 때도
+같습니다. 호스팅된 &lt;code&gt;Parent&lt;/code&gt; 아래에서 &lt;code&gt;Child&lt;/code&gt;가 nil이면 합성 전체를 다시
+그립니다. map이나 함수의 nil 값은 처리되지 않습니다.&lt;/li&gt;
 &lt;/ul&gt;</description></item><item><title>toolkit 변경 사항: v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/toolkit-changes/</guid><description>
 &lt;h2 data-hextra-search-id="제외된-자식은-그려지지-않습니다"&gt;제외된 자식은 그려지지 않습니다&lt;span class="hx:absolute hx:-mt-20" id="제외된-자식은-그려지지-않습니다"&gt;&lt;/span&gt;
 &lt;a href="#%ec%a0%9c%ec%99%b8%eb%90%9c-%ec%9e%90%ec%8b%9d%ec%9d%80-%ea%b7%b8%eb%a0%a4%ec%a7%80%ec%a7%80-%ec%95%8a%ec%8a%b5%eb%8b%88%eb%8b%a4" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt;와 &lt;code&gt;VBox&lt;/code&gt;는 자리가 없는 자식(&lt;code&gt;AddOptional&lt;/code&gt; 자식이나 밀려난 고정 자식)에게 빈 경계를 주며, v0.418.0부터 그 &lt;code&gt;Draw&lt;/code&gt;를 호출하지 않습니다. 이전에는 빈 경계를 가진 &lt;code&gt;Label&lt;/code&gt;도 그 위에 텍스트를 가운데 정렬해 그렸고, 음수 오프셋에 글리프가 남아 창의 왼쪽 위 모서리에 나타났습니다.&lt;/p&gt;

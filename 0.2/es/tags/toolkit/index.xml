@@ -677,7 +677,7 @@ aristas, 32 puertos por lado, coordenadas dentro de ±1e6 (&lt;code&gt;NaN&lt;/c
 elemento de lista por arista visible.&lt;/p&gt;</description></item><item><title>Daño autodeclarado</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</guid><description>
 &lt;p&gt;Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.432.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
+v0.432.1 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
@@ -943,7 +943,10 @@ rectángulo.&lt;/strong&gt; La escena guarda el daño de widgets distintos como 
 separados y repinta cada uno por su cuenta, pero dos notificaciones lejanas
 del mismo widget (dos celdas de &lt;code&gt;TerminalView&lt;/code&gt;, dos líneas de &lt;code&gt;TextView&lt;/code&gt;)repintan todo lo que hay entre ellas.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Un pintor que no sabe recortar&lt;/strong&gt; deja que un glifo se salga de su celda.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Un &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt; de valor cero entra en pánico&lt;/strong&gt;: &lt;code&gt;Parent&lt;/code&gt; y&lt;code&gt;Child&lt;/code&gt; son ambos obligatorios.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Un &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt; de valor cero está «no alojado»&lt;/strong&gt; (desde
+v0.432.1): &lt;code&gt;Damage&lt;/code&gt; no hace nada, igual que con un &lt;code&gt;Parent&lt;/code&gt; nil o un puntero
+nil. Un &lt;code&gt;Child&lt;/code&gt; nil bajo un &lt;code&gt;Parent&lt;/code&gt; alojado repinta todo el compuesto. Un
+valor nil de tipo mapa o función no se trata.&lt;/li&gt;
 &lt;/ul&gt;</description></item><item><title>Cambios del toolkit: v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/toolkit-changes/</guid><description>
 &lt;h2 data-hextra-search-id="los-hijos-descartados-no-se-dibujan"&gt;Los hijos descartados no se dibujan&lt;span class="hx:absolute hx:-mt-20" id="los-hijos-descartados-no-se-dibujan"&gt;&lt;/span&gt;
 &lt;a href="#los-hijos-descartados-no-se-dibujan" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt; y &lt;code&gt;VBox&lt;/code&gt; dan límites vacíos a un hijo para el que no tienen sitio (un

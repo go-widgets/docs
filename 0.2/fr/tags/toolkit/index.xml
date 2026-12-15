@@ -676,7 +676,7 @@ indique « N nodes, M edges ». Ses enfants sont un élément d&amp;rsquo;arbre 
 visible et un élément de liste par arête visible.&lt;/p&gt;</description></item><item><title>Dégâts auto-déclarés</title><link>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</guid><description>
 &lt;p&gt;Un widget peut dire à la scène ce qu&amp;rsquo;il a changé, au lieu que l&amp;rsquo;application
 appelle &lt;code&gt;Scene.Invalidate&lt;/code&gt; après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.432.0 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
+toolkit v0.424.0 à v0.432.1 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Ce que doit faire un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Embarquer &lt;code&gt;toolkit.Damager&lt;/code&gt; une seule fois, et appeler &lt;code&gt;MarkDirty()&lt;/code&gt; (tout le
@@ -939,8 +939,10 @@ séparés et repeint chacun à part, mais deux signalements éloignés du même
 widget (deux cellules de &lt;code&gt;TerminalView&lt;/code&gt;, deux lignes de &lt;code&gt;TextView&lt;/code&gt;) repeignent
 tout ce qui les sépare.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Un peintre qui ne sait pas rogner&lt;/strong&gt; laisse un glyphe déborder de sa cellule.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Un &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt; à valeur zéro panique&lt;/strong&gt; : &lt;code&gt;Parent&lt;/code&gt; et &lt;code&gt;Child&lt;/code&gt; sont
-tous deux requis.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Un &lt;code&gt;toolkit.OffsetSink{}&lt;/code&gt; à valeur zéro est « non hébergé »&lt;/strong&gt; (depuis
+v0.432.1) : &lt;code&gt;Damage&lt;/code&gt; ne fait rien, comme pour un &lt;code&gt;Parent&lt;/code&gt; nil ou un pointeur
+nil. Un &lt;code&gt;Child&lt;/code&gt; nil sous un &lt;code&gt;Parent&lt;/code&gt; hébergé repeint tout le composite. Une
+valeur nil de type map ou fonction n&amp;rsquo;est pas gérée.&lt;/li&gt;
 &lt;/ul&gt;</description></item><item><title>Changements du toolkit : v0.418.0</title><link>https://go-widgets.github.io/docs/0.2/fr/rendering/toolkit-changes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/fr/rendering/toolkit-changes/</guid><description>
 &lt;h2 data-hextra-search-id="les-enfants-écartés-ne-sont-pas-dessinés"&gt;Les enfants écartés ne sont pas dessinés&lt;span class="hx:absolute hx:-mt-20" id="les-enfants-écartés-ne-sont-pas-dessinés"&gt;&lt;/span&gt;
 &lt;a href="#les-enfants-%c3%a9cart%c3%a9s-ne-sont-pas-dessin%c3%a9s" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;HBox&lt;/code&gt; et &lt;code&gt;VBox&lt;/code&gt; donnent des bornes vides à un enfant pour lequel elles n&amp;rsquo;ont
