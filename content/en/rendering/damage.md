@@ -116,7 +116,7 @@ pixels at that step.
 | `Entry` | typing, caret keys, focus, `SetText`, a bound `Text()`, an IME preedit. A caret move or blink damages only the caret strokes (toolkit v0.432.0), see below |
 | `ListBox` | selection, scroll, focus, the drag-and-drop indicator |
 | `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
-| `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move that does not scroll damages only the old and new current-line bands and the old and new caret cells (toolkit v0.433.0; 11330 px instead of 236269 px at 80x40), see below |
+| `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move that does not scroll damages only the old and new current-line bands and the old and new caret cells (toolkit v0.433.0; 11330 px instead of 236269 px on a 517x457 px view), see below |
 | `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` and the wheel, and every change to its model. Replacing one item damages only its cell; an insert, a removal, a move or a reset repaints the whole grid. `MarkCellDirty(i)` reports one cell for state the application keeps (selection, hover) |
 | `TerminalView` | one cell per write; each glyph is clipped to its cell |
@@ -124,11 +124,14 @@ pixels at that step.
 ## CodeEditor: caret moves {#codeeditor-caret-moves}
 
 Since toolkit v0.433.0, a caret move that does not scroll damages only the old
-and new current-line bands and the old and new caret cells: about 5 % of an
-80x40 view (236269 px down to 11330 px) instead of the whole view.
+and new current-line bands and the old and new caret cells: on a 517x457 px view, 11330 px instead of 236269 px (about 5 %) instead
+of the whole view. That figure is for a move to the adjacent line; a jump over
+many lines reports two distant bands, which the scene joins into one rectangle
+(see [Known limits](#known-limits)).
 
 The whole view is still damaged when:
 
+- an IME preview is pending;
 - the host has set a `RowBackground`: it paints over the band, so a move
   repaints everything;
 - the completion popup is open (`CompletionActive`).

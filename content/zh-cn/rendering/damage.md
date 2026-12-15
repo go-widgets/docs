@@ -103,7 +103,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `Entry` | 输入、光标键、焦点、`SetText`、绑定的 `Text()`、输入法预编辑。光标移动或闪烁只报告光标线条（toolkit v0.432.0），见下文 |
 | `ListBox` | 选择、滚动、焦点、拖放指示 |
 | `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图） |
-| `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格（toolkit v0.433.0；80x40 下由 236269 px 降为 11330 px），见下文 |
+| `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格（toolkit v0.433.0；517x457 px 视图下由 236269 px 降为 11330 px），见下文 |
 | `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化 |
 | `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` 和滚轮滚动，以及其模型的每一次变化。替换一个条目只损坏它自己的单元格；插入、删除、移动或重置会重绘整个网格。`MarkCellDirty(i)` 为应用程序自己保存的状态（选择、悬停）报告一个单元格 |
 | `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
@@ -111,11 +111,13 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 ## CodeEditor：光标移动 {#codeeditor-caret-moves}
 
 自 toolkit v0.433.0 起，不滚动的光标移动只报告旧的和新的当前行色带，以及旧的
-和新的光标单元格：约占 80x40 视图的 5 %（由 236269 px 降为 11330 px），而不是
-整个视图。
+和新的光标单元格：在 517x457 px 的视图上，由 236269 px 降为 11330 px（约 5 %），
+而不是整个视图。该数字对应移动到相邻行；跨越多行的跳转会报告两个相距很远的
+色带，场景会把它们合并为一个矩形（见[已知限制](#known-limits)）。
 
 以下情况仍会损坏整个视图：
 
+- 有待处理的 IME 预览；
 - 宿主设置了 `RowBackground`：它绘制在色带之上，因此每次移动都会重绘全部；
 - 补全弹窗处于打开状态（`CompletionActive`）。
 

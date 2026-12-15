@@ -123,7 +123,7 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 | `Entry` | frappe, touches de curseur, focus, `SetText`, un `Text()` lié, une préédition IME. Un déplacement ou un clignotement du curseur ne signale que les traits du curseur (toolkit v0.432.0), voir plus bas |
 | `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer |
 | `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé) |
-| `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur sans défilement n'endommage que les anciennes et nouvelles bandes de ligne courante et les anciennes et nouvelles cellules du curseur (toolkit v0.433.0 ; 11330 px au lieu de 236269 px en 80x40), voir plus bas |
+| `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur sans défilement n'endommage que les anciennes et nouvelles bandes de ligne courante et les anciennes et nouvelles cellules du curseur (toolkit v0.433.0 ; 11330 px au lieu de 236269 px sur une vue de 517x457 px), voir plus bas |
 | `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` et la molette, et chaque changement de son modèle. Remplacer un élément n'endommage que sa cellule ; une insertion, un retrait, un déplacement ou une réinitialisation repeint toute la grille. `MarkCellDirty(i)` signale une cellule pour un état que garde l'application (sélection, survol) |
 | `TerminalView` | une cellule par écriture ; chaque glyphe est rogné à sa cellule |
@@ -132,11 +132,14 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 
 Depuis toolkit v0.433.0, un déplacement du curseur sans défilement n'endommage
 que les anciennes et nouvelles bandes de ligne courante et les anciennes et
-nouvelles cellules du curseur : environ 5 % d'une vue 80x40 (236269 px ramenés à
-11330 px) au lieu de toute la vue.
+nouvelles cellules du curseur : sur une vue de 517x457 px, 11330 px au lieu de 236269 px (environ 5 %), au lieu
+de toute la vue. Ce chiffre vaut pour un déplacement vers la ligne voisine ; un
+saut de plusieurs lignes signale deux bandes éloignées, que la scène réunit en un
+seul rectangle (voir [Limites connues](#known-limits)).
 
 Toute la vue reste endommagée lorsque :
 
+- un aperçu IME est en attente ;
 - l'hôte a défini un `RowBackground` : il peint par-dessus la bande, donc un
   déplacement repeint tout ;
 - la fenêtre de complétion est ouverte (`CompletionActive`).
