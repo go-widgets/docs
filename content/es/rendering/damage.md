@@ -133,8 +133,10 @@ Desde toolkit v0.432.0, cuando solo cambia el cursor, `Entry` notifica los trazo
 del cursor en lugar del campo entero. El trazo mide 1 px de ancho y la altura de
 un glifo más un píxel por encima y por debajo, en coordenadas LOCALES del campo.
 Se recorta lateralmente al área de texto, nunca sobre el relleno ni el borde
-izquierdo o derecho. En un campo más bajo que la altura del glifo + 2 puede cruzar las filas del borde superior e
-inferior; el rectángulo notificado sigue siendo exactamente el pintado:
+izquierdo o derecho. En un campo de solo la altura del glifo + 2 o + 3 px, el
+trazo cubre su fila de borde superior (y la inferior con + 2); el rectángulo
+notificado sigue siendo exactamente el pintado. Un campo más bajo vuelve a
+notificar el campo entero:
 
 - un movimiento (flechas, Inicio, Fin) notifica dos rectángulos, el trazo que
   deja y el trazo al que llega;

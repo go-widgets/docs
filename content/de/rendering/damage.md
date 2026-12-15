@@ -134,9 +134,10 @@ Seit toolkit v0.432.0 meldet `Entry`, wenn sich nur der Cursor ändert, die
 Cursorstriche statt des ganzen Feldes. Der Strich ist 1 px breit und so hoch wie
 ein Glyph plus je ein Pixel darüber und darunter, in LOKALEN Koordinaten des
 Feldes. Er wird seitlich auf den Textbereich beschnitten, nie über den linken
-oder rechten Innenabstand oder Rahmen. In einem Feld, das niedriger ist als die
-Glyphenhöhe + 2, kann er die oberste und unterste Rahmenzeile kreuzen; das
-gemeldete Rechteck ist weiterhin genau das gemalte:
+oder rechten Innenabstand oder Rahmen. Ist ein Feld nur Glyphenhöhe + 2 oder + 3 px
+hoch, überdeckt der Strich seine obere Rahmenzeile (bei + 2 auch die untere); das
+gemeldete Rechteck ist weiterhin genau das gemalte. Ein niedrigeres Feld fällt
+auf das ganze Feld zurück:
 
 - eine Bewegung (Pfeiltasten, Pos1, Ende) meldet zwei Rechtecke, den verlassenen
   und den erreichten Strich;
