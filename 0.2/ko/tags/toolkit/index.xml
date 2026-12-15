@@ -611,7 +611,7 @@ data-copied-label="복사됨!"
 엣지마다 목록 항목 하나입니다.&lt;/p&gt;</description></item><item><title>자체 보고 손상</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</guid><description>
 &lt;p&gt;위젯은 변경할 때마다 애플리케이션이 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.429.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
+v0.432.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt;를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다&lt;code&gt;MarkDirty()&lt;/code&gt;(위젯 전체) 또는 &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;를 호출합니다. &lt;code&gt;r&lt;/code&gt;은 위젯의
@@ -717,7 +717,7 @@ data-copied-label="복사됨!"
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Entry&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;입력, 커서 키, 포커스, &lt;code&gt;SetText&lt;/code&gt;, 바인딩된 &lt;code&gt;Text()&lt;/code&gt;, IME 조합 중 문자열&lt;/td&gt;
+&lt;td&gt;입력, 커서 키, 포커스, &lt;code&gt;SetText&lt;/code&gt;, 바인딩된 &lt;code&gt;Text()&lt;/code&gt;, IME 조합 중 문자열. 캐럿 이동이나 깜박임은 캐럿 선만 보고합니다(toolkit v0.432.0). 아래를 참고하세요&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
@@ -745,6 +745,52 @@ data-copied-label="복사됨!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry: 캐럿 이동과 깜박임&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
+&lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.432.0부터 캐럿만 바뀔 때 &lt;code&gt;Entry&lt;/code&gt;는 필드 전체 대신 캐럿 선을
+보고합니다. 선은 너비 1 px, 높이는 글리프 하나에 위아래 1 px씩을 더한
+크기이며, 필드의 &amp;ldquo;로컬&amp;rdquo; 좌표로 표현됩니다. 선은 텍스트 영역으로 좌우만
+잘리며, 왼쪽이나 오른쪽 패딩과 테두리를 덮지 않습니다. 높이가 글리프 높이 +
+2 또는 + 3 px뿐인 필드에서는 선이 위쪽 테두리 행을 덮으며(+ 2이면 아래쪽
+행도), 보고된 사각형은 여전히 실제로 그려진 것과 정확히 같습니다. 이보다
+낮은 필드는 필드 전체 보고로 돌아갑니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;이동(화살표, Home, End)은 사각형 두 개를 보고합니다. 떠난 선과 도착한 선입니다.&lt;/li&gt;
+&lt;li&gt;깜박임, 또는 상태를 바꾸는 &lt;code&gt;SetCaretVisible&lt;/code&gt; 호출은 하나를 보고합니다.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;선만 바뀌었음을 증명할 수 없으면 &lt;code&gt;Entry&lt;/code&gt;는 필드 전체 보고로 돌아갑니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;미리보기(IME 조합 중 문자열)가 대기 중입니다. 캐럿 위치에 그려지고
+캐럿과 함께 움직입니다.&lt;/li&gt;
+&lt;li&gt;캐럿을 따라 텍스트가 스크롤됩니다.&lt;/li&gt;
+&lt;li&gt;필드가 아직 그려진 적이 없어 선을 알 수 없습니다.&lt;/li&gt;
+&lt;li&gt;선이 텍스트 영역에 의해 잘립니다. 텍스트 영역이 없는 필드(&lt;code&gt;W &amp;lt;= 2*pad&lt;/code&gt;)는 페인터가 클리핑할 수 없을 때(&lt;code&gt;painter.Clipper&lt;/code&gt;) 캐럿을
+패딩 위에 그리므로, 잘린 사각형으로는 덮을 수 없습니다.&lt;/li&gt;
+&lt;li&gt;텍스트가 바뀌거나 필드가 포커스를 얻거나 잃습니다(테두리와 포커스 링도
+바뀝니다).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;호스트는 두 메서드로 캐럿을 깜박입니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;SetCaretVisible(v bool)&lt;/code&gt;은 포커스, 텍스트, 미리보기를 건드리지 않고 캐럿을
+표시하거나 숨깁니다. 상태가 바뀌지 않을 때와 필드에 포커스가 없을 때는
+아무것도 보고하지 않습니다. 포커스 없는 필드는 캐럿을 그리지 않기 때문입니다.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;CaretVisible() bool&lt;/code&gt;은 상태를 돌려주며 기본값은 &lt;code&gt;true&lt;/code&gt;입니다.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;숨겨진 캐럿은 포커스가 바뀌어도 숨겨진 채로 남습니다. 포커스가 돌아오면
+호스트가 &lt;code&gt;SetCaretVisible(true)&lt;/code&gt;를 호출합니다.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;// 필드에 포커스가 있는 동안 타이머 틱마다&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SetCaretVisible&lt;/span&gt;&lt;span class="p"&gt;(!&lt;/span&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;CaretVisible&lt;/span&gt;&lt;span class="p"&gt;())&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="코드 복사"
+aria-label="코드 복사"
+data-copied-label="복사됨!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;VirtualGrid의 선택과 호버&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;(toolkit v0.429.0)는 스크롤과 모델 변경을 스스로
 보고하지만, 선택이나 호버는 갖고 있지 않습니다. 그 상태는 애플리케이션과&lt;code&gt;Render&lt;/code&gt; 콜백에 있습니다. 두 메서드로 보고합니다.&lt;/p&gt;

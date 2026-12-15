@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/fr/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>fr</language><atom:link href="https://go-widgets.github.io/docs/0.2/fr/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>Dégâts auto-déclarés</title><link>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</guid><description>
 &lt;p&gt;Un widget peut dire à la scène ce qu&amp;rsquo;il a changé, au lieu que l&amp;rsquo;application
 appelle &lt;code&gt;Scene.Invalidate&lt;/code&gt; après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.429.0 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
+toolkit v0.424.0 à v0.432.0 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Ce que doit faire un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Embarquer &lt;code&gt;toolkit.Damager&lt;/code&gt; une seule fois, et appeler &lt;code&gt;MarkDirty()&lt;/code&gt; (tout le
@@ -118,7 +118,7 @@ oublie son &lt;code&gt;MarkDirty&lt;/code&gt; apparaît comme un nombre de pixel
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Entry&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;frappe, touches de curseur, focus, &lt;code&gt;SetText&lt;/code&gt;, un &lt;code&gt;Text()&lt;/code&gt; lié, une préédition IME&lt;/td&gt;
+&lt;td&gt;frappe, touches de curseur, focus, &lt;code&gt;SetText&lt;/code&gt;, un &lt;code&gt;Text()&lt;/code&gt; lié, une préédition IME. Un déplacement ou un clignotement du curseur ne signale que les traits du curseur (toolkit v0.432.0), voir plus bas&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
@@ -146,6 +146,54 @@ oublie son &lt;code&gt;MarkDirty&lt;/code&gt; apparaît comme un nombre de pixel
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry : déplacements et clignotement du curseur&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
+&lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis toolkit v0.432.0, quand seul le curseur change, &lt;code&gt;Entry&lt;/code&gt; signale les traits
+du curseur au lieu du champ entier. Le trait fait 1 px de large et la hauteur
+d&amp;rsquo;un glyphe plus un pixel au-dessus et en dessous, en coordonnées LOCALES du
+champ. Il est rogné latéralement à la zone de texte, jamais sur la marge ni la
+bordure gauche ou droite. Dans un champ haut seulement de la hauteur du glyphe +
+2 ou + 3 px, le trait couvre sa ligne de bordure du haut (et celle du bas
+à + 2) ; le rectangle signalé reste exactement celui qui est peint. Un champ plus
+bas retombe sur le champ entier :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;un déplacement (flèches, Début, Fin) signale deux rectangles, le trait quitté
+et le trait atteint ;&lt;/li&gt;
+&lt;li&gt;un clignotement, ou tout appel de &lt;code&gt;SetCaretVisible&lt;/code&gt; qui change l&amp;rsquo;état, en
+signale un.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;code&gt;Entry&lt;/code&gt; retombe sur le champ entier quand il ne peut pas prouver que seul le trait
+a changé :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;une préédition (IME) est en attente : elle est dessinée au curseur et le suit ;&lt;/li&gt;
+&lt;li&gt;suivre le curseur fait défiler le texte ;&lt;/li&gt;
+&lt;li&gt;le champ n&amp;rsquo;a pas encore été dessiné, aucun trait n&amp;rsquo;est donc connu ;&lt;/li&gt;
+&lt;li&gt;le trait est rogné par la zone de texte. Un champ sans zone de texte(&lt;code&gt;W &amp;lt;= 2*pad&lt;/code&gt;) peint son curseur sur la marge quand le peintre ne sait pas
+rogner (&lt;code&gt;painter.Clipper&lt;/code&gt;), là où un rectangle rogné ne le couvrirait pas ;&lt;/li&gt;
+&lt;li&gt;le texte change, ou le champ gagne ou perd le focus (la bordure et l&amp;rsquo;anneau de
+focus changent aussi).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Un hôte fait clignoter le curseur avec deux méthodes :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;SetCaretVisible(v bool)&lt;/code&gt; montre ou masque le curseur sans toucher au focus, au
+texte ni à une préédition ; elle ne signale rien quand l&amp;rsquo;état ne change pas,ni tant que le champ n&amp;rsquo;a pas le focus, puisqu&amp;rsquo;un champ sans focus ne dessine
+pas de curseur.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;CaretVisible() bool&lt;/code&gt; donne l&amp;rsquo;état, &lt;code&gt;true&lt;/code&gt; par défaut.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Un curseur masqué le reste à travers les changements de focus : l&amp;rsquo;hôte appelle&lt;code&gt;SetCaretVisible(true)&lt;/code&gt; quand le focus revient.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;// à chaque tic d&amp;#39;un minuteur, tant que l&amp;#39;entry a le focus&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SetCaretVisible&lt;/span&gt;&lt;span class="p"&gt;(!&lt;/span&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;CaretVisible&lt;/span&gt;&lt;span class="p"&gt;())&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Sélection et survol dans une VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) signale elle-même le défilement et les
 changements de modèle, mais n&amp;rsquo;a ni sélection ni survol : cet état vit dans

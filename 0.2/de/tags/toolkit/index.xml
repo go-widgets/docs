@@ -684,7 +684,7 @@ Kanten, 32 Anschlüsse pro Seite, Koordinaten innerhalb von ±1e6 (&lt;code&gt;N
 Knoten und ein Listenelement pro sichtbarer Kante.&lt;/p&gt;</description></item><item><title>Selbstgemeldete Schäden</title><link>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</guid><description>
 &lt;p&gt;Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung &lt;code&gt;Scene.Invalidate&lt;/code&gt; aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.429.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
+toolkit v0.424.0 bis v0.432.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Was ein Widget tun muss&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt; genau einmal einbetten und nach jeder Änderung an dem, was das
@@ -802,7 +802,7 @@ abweichender Pixel in diesem Schritt.&lt;/p&gt;
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Entry&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;Tippen, Cursortasten, Fokus, &lt;code&gt;SetText&lt;/code&gt;, ein gebundenes &lt;code&gt;Text()&lt;/code&gt;, eine IME-Vorbearbeitung&lt;/td&gt;
+&lt;td&gt;Tippen, Cursortasten, Fokus, &lt;code&gt;SetText&lt;/code&gt;, ein gebundenes &lt;code&gt;Text()&lt;/code&gt;, eine IME-Vorbearbeitung. Ein Cursor-Schritt oder -Blinken meldet nur die Cursorstriche (toolkit v0.432.0), siehe unten&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
@@ -830,6 +830,56 @@ abweichender Pixel in diesem Schritt.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry: Cursor bewegen und blinken&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
+&lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Seit toolkit v0.432.0 meldet &lt;code&gt;Entry&lt;/code&gt;, wenn sich nur der Cursor ändert, die
+Cursorstriche statt des ganzen Feldes. Der Strich ist 1 px breit und so hoch wie
+ein Glyph plus je ein Pixel darüber und darunter, in LOKALEN Koordinaten des
+Feldes. Er wird seitlich auf den Textbereich beschnitten, nie über den linken
+oder rechten Innenabstand oder Rahmen. Ist ein Feld nur Glyphenhöhe + 2 oder + 3 px
+hoch, überdeckt der Strich seine obere Rahmenzeile (bei + 2 auch die untere); das
+gemeldete Rechteck ist weiterhin genau das gemalte. Ein niedrigeres Feld fällt
+auf das ganze Feld zurück:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;eine Bewegung (Pfeiltasten, Pos1, Ende) meldet zwei Rechtecke, den verlassenen
+und den erreichten Strich;&lt;/li&gt;
+&lt;li&gt;ein Blinken, oder jeder &lt;code&gt;SetCaretVisible&lt;/code&gt;-Aufruf, der den Zustand ändert,meldet eines.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;code&gt;Entry&lt;/code&gt; fällt auf das ganze Feld zurück, wenn es nicht belegen kann, dass sich nur
+der Strich geändert hat:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;eine Vorschau (IME-Vorbearbeitung) steht aus: sie wird am Cursor gezeichnet und
+wandert mit ihm;&lt;/li&gt;
+&lt;li&gt;dem Cursor zu folgen scrollt den Text;&lt;/li&gt;
+&lt;li&gt;das Feld wurde noch nicht gezeichnet, es ist also kein Strich bekannt;&lt;/li&gt;
+&lt;li&gt;der Strich wird vom Textbereich beschnitten. Ein Feld ohne Textbereich(&lt;code&gt;W &amp;lt;= 2*pad&lt;/code&gt;) malt seinen Cursor auf den Innenabstand, wenn der Painter nicht
+beschneiden kann (&lt;code&gt;painter.Clipper&lt;/code&gt;), wo ein beschnittenes Rechteck ihn nicht
+abdecken würde;&lt;/li&gt;
+&lt;li&gt;der Text ändert sich, oder das Feld erhält oder verliert den Fokus (Rahmen und
+Fokusring ändern sich ebenfalls).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Ein Host lässt den Cursor mit zwei Methoden blinken:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;SetCaretVisible(v bool)&lt;/code&gt; zeigt oder verbirgt den Cursor, ohne Fokus, Text oder
+eine Vorschau anzufassen; sie meldet nichts, wenn sich der Zustand nicht
+ändert, und nichts, solange das Feld keinen Fokus hat, da ein Feld ohne Fokus
+keinen Cursor zeichnet.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;CaretVisible() bool&lt;/code&gt; liefert den Zustand, standardmäßig &lt;code&gt;true&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Ein verborgener Cursor bleibt über Fokuswechsel hinweg verborgen: der Host ruft&lt;code&gt;SetCaretVisible(true)&lt;/code&gt; auf, wenn der Fokus zurückkehrt.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;// bei jedem Timer-Takt, solange der Entry den Fokus hat&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SetCaretVisible&lt;/span&gt;&lt;span class="p"&gt;(!&lt;/span&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;CaretVisible&lt;/span&gt;&lt;span class="p"&gt;())&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Auswahl und Hover in einem VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) meldet Scrollen und Modelländerungen
 selbst, hat aber weder Auswahl noch Hover: dieser Zustand liegt in der Anwendung

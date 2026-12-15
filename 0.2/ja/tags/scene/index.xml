@@ -1,5 +1,5 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Scene</title><link>https://go-widgets.github.io/docs/0.2/ja/tags/scene/</link><description>Recent content in Scene on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>ja</language><atom:link href="https://go-widgets.github.io/docs/0.2/ja/tags/scene/index.xml" rel="self" type="application/rss+xml"/><item><title>自己申告ダメージ</title><link>https://go-widgets.github.io/docs/0.2/ja/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ja/rendering/damage/</guid><description>
-&lt;p&gt;ウィジェットは、変更のたびにアプリケーションが &lt;code&gt;Scene.Invalidate&lt;/code&gt; を呼ぶ代わりに、自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0から v0.429.0 で提供されました(設計: go-widgets/toolkit#662)。次の&lt;code&gt;Scene.Render&lt;/code&gt; は報告された領域だけを再描画し、1 フレーム内の複数の報告はまとめられます。&lt;/p&gt;
+&lt;p&gt;ウィジェットは、変更のたびにアプリケーションが &lt;code&gt;Scene.Invalidate&lt;/code&gt; を呼ぶ代わりに、自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0から v0.432.0 で提供されました(設計: go-widgets/toolkit#662)。次の&lt;code&gt;Scene.Render&lt;/code&gt; は報告された領域だけを再描画し、1 フレーム内の複数の報告はまとめられます。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;ウィジェットがすべきこと&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt; を 1 回だけ埋め込み、描画内容が変わるたびに &lt;code&gt;MarkDirty()&lt;/code&gt;
 (ウィジェット全体)または &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt; を呼びます。&lt;code&gt;r&lt;/code&gt; はウィジェットのローカル座標です。&lt;code&gt;(0, 0)&lt;/code&gt; はウィジェットの &lt;code&gt;Bounds()&lt;/code&gt; の左上であり、親の左上ではありません。&lt;code&gt;Bounds()&lt;/code&gt; が &lt;code&gt;{0, 54, 210, 256}&lt;/code&gt; のウィジェットは、最初の行を&lt;code&gt;MarkDirtyRect(Rect{0, 0, 210, 20})&lt;/code&gt; と報告し、&lt;code&gt;Rect{0, 54, 210, 20}&lt;/code&gt; とは決して報告しません。位置はシーンが自分で加えるため、親の座標の矩形は画面に古い領域を残します。&lt;/p&gt;
@@ -83,7 +83,7 @@ data-copied-label="コピーしました！"
 &lt;tbody&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;Entry&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;入力、カーソルキー、フォーカス、&lt;code&gt;SetText&lt;/code&gt;、バインドされた &lt;code&gt;Text()&lt;/code&gt;、IME の未確定文字&lt;/td&gt;
+&lt;td&gt;入力、カーソルキー、フォーカス、&lt;code&gt;SetText&lt;/code&gt;、バインドされた &lt;code&gt;Text()&lt;/code&gt;、IME の未確定文字。キャレットの移動や点滅は、キャレットの線だけを報告します(toolkit v0.432.0)。下を参照&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
@@ -111,6 +111,40 @@ data-copied-label="コピーしました！"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="entry-caret-moves-and-blinks"&gt;Entry: キャレットの移動と点滅&lt;span class="hx:absolute hx:-mt-20" id="entry-caret-moves-and-blinks"&gt;&lt;/span&gt;
+&lt;a href="#entry-caret-moves-and-blinks" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.432.0 以降、キャレットだけが変わるとき、&lt;code&gt;Entry&lt;/code&gt; はフィールド全体ではなくキャレットの線を報告します。線は幅 1 px、高さはグリフ 1 つ分に上下各 1 px を加えたもので、フィールドの「ローカル」座標で表されます。線は左右方向だけテキスト領域にクリップされ、左右のパディングや枠線にはかかりません。高さがグリフの高さ + 2 px または + 3 px しかないフィールドでは、線が上の枠線の行にかかります(+ 2 のときは下の行にも)。報告される矩形は、それでも実際に描かれたものと完全に一致します。これより低いフィールドはフィールド全体の報告に戻ります。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;移動(矢印キー、Home、End)は 2 つの矩形を報告します。離れた線と到達した線です。&lt;/li&gt;
+&lt;li&gt;点滅、または状態を変える &lt;code&gt;SetCaretVisible&lt;/code&gt; の呼び出しは 1 つを報告します。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;線だけが変わったと証明できないとき、&lt;code&gt;Entry&lt;/code&gt; はフィールド全体の報告に戻ります。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;プレビュー(IME の未確定文字)が保留中です。キャレットの位置に描かれ、キャレットと一緒に動きます。&lt;/li&gt;
+&lt;li&gt;キャレットを追ってテキストがスクロールします。&lt;/li&gt;
+&lt;li&gt;フィールドがまだ描画されておらず、線が分かりません。&lt;/li&gt;
+&lt;li&gt;線がテキスト領域でクリップされます。テキスト領域のないフィールド(&lt;code&gt;W &amp;lt;= 2*pad&lt;/code&gt;)は、ペインタがクリップできない場合(&lt;code&gt;painter.Clipper&lt;/code&gt;)、キャレットをパディング上に描くため、クリップした矩形では覆えません。&lt;/li&gt;
+&lt;li&gt;テキストが変わる、またはフィールドがフォーカスを得る・失う(枠線とフォーカスリングも変わります)。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;ホストは 2 つのメソッドでキャレットを点滅させます。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;SetCaretVisible(v bool)&lt;/code&gt; は、フォーカス、テキスト、プレビューに触れずにキャレットを表示または非表示にします。状態が変わらないとき、およびフィールドがフォーカスを持たないときは何も報告しません。フォーカスのないフィールドはキャレットを描かないためです。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;CaretVisible() bool&lt;/code&gt; は状態を返します。既定は &lt;code&gt;true&lt;/code&gt; です。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;非表示にしたキャレットは、フォーカスが変わっても非表示のままです。フォーカスが戻ったら、ホストが &lt;code&gt;SetCaretVisible(true)&lt;/code&gt; を呼びます。&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;// フィールドにフォーカスがある間、タイマーの刻みごとに&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SetCaretVisible&lt;/span&gt;&lt;span class="p"&gt;(!&lt;/span&gt;&lt;span class="nx"&gt;e&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;CaretVisible&lt;/span&gt;&lt;span class="p"&gt;())&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="コードをコピー"
+aria-label="コードをコピー"
+data-copied-label="コピーしました！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;VirtualGrid の選択とホバー&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;(toolkit v0.429.0)はスクロールとモデルの変更を自分で報告しますが、選択もホバーも持ちません。その状態はアプリケーションと&lt;code&gt;Render&lt;/code&gt; コールバックの側にあります。次の 2 つのメソッドで報告します。&lt;/p&gt;
 &lt;ul&gt;
