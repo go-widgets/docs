@@ -844,7 +844,7 @@ data-copied-label="コピーしました！"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;選択、スクロール、フォーカス、ドラッグ&amp;amp;ドロップの表示&lt;/td&gt;
+&lt;td&gt;選択、スクロール、フォーカス、ドラッグ&amp;amp;ドロップの表示。スクロールを伴わない選択の移動は、移動前と移動後の行だけを損傷として報告します(toolkit v0.433.1。200x400 の一覧で 80000 px が 7200 px に)。後述&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
@@ -868,6 +868,13 @@ data-copied-label="コピーしました！"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="listbox-selection-moves"&gt;ListBox: 選択の移動&lt;span class="hx:absolute hx:-mt-20" id="listbox-selection-moves"&gt;&lt;/span&gt;
+&lt;a href="#listbox-selection-moves" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.433.1 以降、スクロールを伴わない選択の移動は、ハイライトが変わった行、つまり移動前と移動後の行だけを損傷として報告します。200x400 px・20 行の一覧で、スクロールしない ArrowDown 1 回の再描画は 80000 px(ウィジェット全体)ではなく 7200 px(200x18 の 2 行、9 %)です。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;複数選択の編集は、所属が変わった行だけを報告します。変わった行が 8 行を超える場合(&lt;code&gt;SelectAll&lt;/code&gt;、長い範囲)は、一覧全体を再描画します。&lt;/li&gt;
+&lt;li&gt;スクロールを伴う移動、フォーカスの変化、ドラッグ&amp;amp;ドロップの表示は、これまでどおりウィジェット全体が損傷します。&lt;/li&gt;
+&lt;li&gt;行の矩形は現在の &lt;code&gt;Items&lt;/code&gt; から計算されます。&lt;code&gt;Items&lt;/code&gt; をその場で編集するホストは、自分で &lt;code&gt;MarkDirty()&lt;/code&gt;(または &lt;code&gt;Scene.Invalidate&lt;/code&gt;)を呼ぶ必要があります。以後の選択変更は、触れていない行を再描画しなくなります。&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor: キャレットの移動&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
 &lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.433.0 以降、スクロールを伴わないキャレットの移動は、現在行の帯の移動前と移動後、およびキャレットセルの移動前と移動後だけを損傷として報告します。517x457 px のビューでは 236269 px が 11330 px(約 5 %)になり、ビュー全体ではありません。この数値は隣の行への移動の場合です。多数の行を飛び越える移動は離れた 2 つの帯を報告し、シーンはそれらを 1 つの矩形にまとめます(&lt;a href="#known-limits"&gt;既知の制限&lt;/a&gt;を参照)。&lt;/p&gt;
 &lt;p&gt;次の場合は、これまでどおりビュー全体が損傷します。&lt;/p&gt;

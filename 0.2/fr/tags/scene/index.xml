@@ -122,7 +122,7 @@ oublie son &lt;code&gt;MarkDirty&lt;/code&gt; apparaît comme un nombre de pixel
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;sélection, défilement, focus, l&amp;rsquo;indicateur de glisser-déposer&lt;/td&gt;
+&lt;td&gt;sélection, défilement, focus, l&amp;rsquo;indicateur de glisser-déposer. Un déplacement de la sélection sans défilement n&amp;rsquo;endommage que l&amp;rsquo;ancienne et la nouvelle ligne (toolkit v0.433.1 ; 7200 px au lieu de 80000 px sur une liste de 200x400), voir plus bas&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
@@ -146,6 +146,22 @@ oublie son &lt;code&gt;MarkDirty&lt;/code&gt; apparaît comme un nombre de pixel
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="listbox-selection-moves"&gt;ListBox : déplacements de la sélection&lt;span class="hx:absolute hx:-mt-20" id="listbox-selection-moves"&gt;&lt;/span&gt;
+&lt;a href="#listbox-selection-moves" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis toolkit v0.433.1, un déplacement de la sélection sans défilement
+n&amp;rsquo;endommage que les lignes dont la surbrillance a changé, l&amp;rsquo;ancienne et la
+nouvelle. Mesuré sur une liste de 200x400 px et 20 lignes, un ArrowDown sans
+défilement repeint 7200 px (deux lignes de 200x18, 9 %) au lieu de 80000 px, le
+widget entier.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Une édition de sélection multiple ne signale que les lignes dont
+l&amp;rsquo;appartenance a changé. Au-delà de 8 lignes modifiées (&lt;code&gt;SelectAll&lt;/code&gt;, une longue
+plage), toute la liste est repeinte.&lt;/li&gt;
+&lt;li&gt;Un déplacement qui défile, un changement de focus et l&amp;rsquo;indicateur de
+glisser-déposer endommagent toujours le widget entier.&lt;/li&gt;
+&lt;li&gt;Les rectangles de lignes sont calculés à partir des &lt;code&gt;Items&lt;/code&gt; courants. Un hôte
+qui modifie &lt;code&gt;Items&lt;/code&gt; sur place doit appeler lui-même &lt;code&gt;MarkDirty()&lt;/code&gt; (ou&lt;code&gt;Scene.Invalidate&lt;/code&gt;) : un changement de sélection ultérieur ne repeint plus les
+lignes qu&amp;rsquo;il n&amp;rsquo;a pas touchées.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor : déplacements du curseur&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
 &lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis toolkit v0.433.0, un déplacement du curseur sans défilement n&amp;rsquo;endommage
 que les anciennes et nouvelles bandes de ligne courante et les anciennes et

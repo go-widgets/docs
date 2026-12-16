@@ -351,7 +351,7 @@ como un número de píxeles distintos en ese paso.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;selección, desplazamiento, foco, el indicador de arrastrar y soltar&lt;/td&gt;
+&lt;td&gt;selección, desplazamiento, foco, el indicador de arrastrar y soltar. Un movimiento de la selección sin desplazamiento daña solo la fila antigua y la nueva (toolkit v0.433.1; 7200 px en lugar de 80000 px en una lista de 200x400), véase más abajo&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
@@ -375,6 +375,21 @@ como un número de píxeles distintos en ese paso.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="listbox-selection-moves"&gt;ListBox: movimientos de la selección&lt;span class="hx:absolute hx:-mt-20" id="listbox-selection-moves"&gt;&lt;/span&gt;
+&lt;a href="#listbox-selection-moves" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.433.1, un movimiento de la selección sin desplazamiento daña
+solo las filas cuyo resaltado cambió, la antigua y la nueva. Medido en una lista
+de 200x400 px y 20 filas, un ArrowDown sin desplazamiento repinta 7200 px (dos
+filas de 200x18, 9 %) en lugar de 80000 px, el widget entero.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Una edición de selección múltiple informa solo de las filas cuya pertenencia
+cambió. Si cambian más de 8 filas (&lt;code&gt;SelectAll&lt;/code&gt;, un rango largo), se repinta
+toda la lista.&lt;/li&gt;
+&lt;li&gt;Un movimiento que desplaza, un cambio de foco y el indicador de arrastrar y
+soltar siguen dañando el widget entero.&lt;/li&gt;
+&lt;li&gt;Los rectángulos de fila se calculan a partir de los &lt;code&gt;Items&lt;/code&gt; actuales. Un host
+que edita &lt;code&gt;Items&lt;/code&gt; en el sitio debe llamar él mismo a &lt;code&gt;MarkDirty()&lt;/code&gt; (o a&lt;code&gt;Scene.Invalidate&lt;/code&gt;): un cambio de selección posterior ya no repinta las filas
+que no tocó.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor: movimientos del cursor&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
 &lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.433.0, un movimiento del cursor sin desplazamiento daña solo
 las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del

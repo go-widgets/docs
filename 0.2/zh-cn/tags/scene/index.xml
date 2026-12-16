@@ -86,7 +86,7 @@ data-copied-label="已复制！"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;选择、滚动、焦点、拖放指示&lt;/td&gt;
+&lt;td&gt;选择、滚动、焦点、拖放指示。不滚动的选择移动只损坏旧行和新行（toolkit v0.433.1；200x400 的列表由 80000 px 降为 7200 px），见下文&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
@@ -110,6 +110,13 @@ data-copied-label="已复制！"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="listbox-selection-moves"&gt;ListBox：选择移动&lt;span class="hx:absolute hx:-mt-20" id="listbox-selection-moves"&gt;&lt;/span&gt;
+&lt;a href="#listbox-selection-moves" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;自 toolkit v0.433.1 起，不滚动的选择移动只损坏高亮发生变化的行，即旧行和新行。在 200x400 px、20 行的列表上，一次不滚动的 ArrowDown 只重绘 7200 px（两行200x18，9 %），而不是整个控件的 80000 px。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;多选编辑只报告归属发生变化的行。变化的行超过 8 行（&lt;code&gt;SelectAll&lt;/code&gt;、长范围）时，整个列表重绘。&lt;/li&gt;
+&lt;li&gt;发生滚动的移动、焦点变化和拖放指示仍会损坏整个控件。&lt;/li&gt;
+&lt;li&gt;行矩形由当前的 &lt;code&gt;Items&lt;/code&gt; 计算。就地修改 &lt;code&gt;Items&lt;/code&gt; 的宿主必须自己调用&lt;code&gt;MarkDirty()&lt;/code&gt;（或 &lt;code&gt;Scene.Invalidate&lt;/code&gt;）：之后的选择变化不再重绘它未触及的行。&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor：光标移动&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
 &lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;自 toolkit v0.433.0 起，不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格：在 517x457 px 的视图上，由 236269 px 降为 11330 px（约 5 %），而不是整个视图。该数字对应移动到相邻行；跨越多行的跳转会报告两个相距很远的色带，场景会把它们合并为一个矩形（见&lt;a href="#known-limits"&gt;已知限制&lt;/a&gt;）。&lt;/p&gt;
 &lt;p&gt;以下情况仍会损坏整个视图：&lt;/p&gt;

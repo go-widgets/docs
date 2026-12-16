@@ -111,7 +111,7 @@ data-copied-label="복사됨!"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;ListBox&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;선택, 스크롤, 포커스, 드래그 앤 드롭 표시&lt;/td&gt;
+&lt;td&gt;선택, 스크롤, 포커스, 드래그 앤 드롭 표시. 스크롤 없는 선택 이동은 이전 행과 새 행만 손상 영역으로 보고합니다(toolkit v0.433.1, 200x400 목록에서 80000 px 대신 7200 px). 아래 참고&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
@@ -135,12 +135,24 @@ data-copied-label="복사됨!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;h2 data-hextra-search-id="listbox-selection-moves"&gt;ListBox: 선택 이동&lt;span class="hx:absolute hx:-mt-20" id="listbox-selection-moves"&gt;&lt;/span&gt;
+&lt;a href="#listbox-selection-moves" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.433.1부터 스크롤 없는 선택 이동은 강조가 바뀐 행, 곧 이전 행과 새
+행만 손상 영역으로 보고합니다. 200x400 px, 20행 목록에서 스크롤 없는 ArrowDown
+한 번은 위젯 전체인 80000 px 대신 7200 px(200x18 두 행, 9 %)를 다시 그립니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;다중 선택 편집은 소속이 바뀐 행만 보고합니다. 바뀐 행이 8개를 넘으면(&lt;code&gt;SelectAll&lt;/code&gt;, 긴 범위) 목록 전체를 다시 그립니다.&lt;/li&gt;
+&lt;li&gt;스크롤하는 이동, 포커스 변경, 드래그 앤 드롭 표시는 여전히 위젯 전체를
+손상시킵니다.&lt;/li&gt;
+&lt;li&gt;행 사각형은 현재 &lt;code&gt;Items&lt;/code&gt;에서 계산됩니다. &lt;code&gt;Items&lt;/code&gt;를 제자리에서 편집하는
+호스트는 직접 &lt;code&gt;MarkDirty()&lt;/code&gt;(또는 &lt;code&gt;Scene.Invalidate&lt;/code&gt;)를 호출해야 합니다. 이후의
+선택 변경은 건드리지 않은 행을 더 이상 다시 그리지 않습니다.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="codeeditor-caret-moves"&gt;CodeEditor: 캐럿 이동&lt;span class="hx:absolute hx:-mt-20" id="codeeditor-caret-moves"&gt;&lt;/span&gt;
 &lt;a href="#codeeditor-caret-moves" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.433.0부터 스크롤하지 않는 캐럿 이동은 이전과 새 현재 줄 띠, 그리고
 이전과 새 캐럿 셀만 손상 영역으로 보고합니다. 517x457 px 뷰에서는 236269 px가
 11330 px(약 5 %)로 줄며, 뷰 전체가 아닙니다. 이 수치는 인접한 줄로 이동할 때의
 값입니다. 많은 줄을 건너뛰는 이동은 멀리 떨어진 두 띠를 보고하고, 씬이 이를
-하나의 사각형으로 합칩니다(&lt;a href="#known-limits"&gt;알려진 제한&lt;/a&gt; 참고).&lt;/p&gt;
+하나의 사각형으로 합칩니다(&lt;a href="#known-limits"&gt;알려진 한계&lt;/a&gt; 참고).&lt;/p&gt;
 &lt;p&gt;다음 경우에는 여전히 뷰 전체가 손상됩니다.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;IME 미리보기가 보류 중인 경우.&lt;/li&gt;
