@@ -101,12 +101,24 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | 控件 | 报告的内容 |
 |---|---|
 | `Entry` | 输入、光标键、焦点、`SetText`、绑定的 `Text()`、输入法预编辑。光标移动或闪烁只报告光标线条（toolkit v0.432.0），见下文 |
-| `ListBox` | 选择、滚动、焦点、拖放指示 |
+| `ListBox` | 选择、滚动、焦点、拖放指示。不滚动的选择移动只损坏旧行和新行（toolkit v0.433.1；200x400 的列表由 80000 px 降为 7200 px），见下文 |
 | `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图） |
 | `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格（toolkit v0.433.0；517x457 px 视图下由 236269 px 降为 11330 px），见下文 |
 | `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化 |
 | `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` 和滚轮滚动，以及其模型的每一次变化。替换一个条目只损坏它自己的单元格；插入、删除、移动或重置会重绘整个网格。`MarkCellDirty(i)` 为应用程序自己保存的状态（选择、悬停）报告一个单元格 |
 | `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
+
+## ListBox：选择移动 {#listbox-selection-moves}
+
+自 toolkit v0.433.1 起，不滚动的选择移动只损坏高亮发生变化的行，即旧行和新行。
+在 200x400 px、20 行的列表上，一次不滚动的 ArrowDown 只重绘 7200 px（两行
+200x18，9 %），而不是整个控件的 80000 px。
+
+- 多选编辑只报告归属发生变化的行。变化的行超过 8 行（`SelectAll`、长范围）时，
+  整个列表重绘。
+- 发生滚动的移动、焦点变化和拖放指示仍会损坏整个控件。
+- 行矩形由当前的 `Items` 计算。就地修改 `Items` 的宿主必须自己调用
+  `MarkDirty()`（或 `Scene.Invalidate`）：之后的选择变化不再重绘它未触及的行。
 
 ## CodeEditor：光标移动 {#codeeditor-caret-moves}
 
