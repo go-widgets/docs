@@ -114,18 +114,33 @@ pixels at that step.
 | Widget | Reports |
 |---|---|
 | `Entry` | typing, caret keys, focus, `SetText`, a bound `Text()`, an IME preedit. A caret move or blink damages only the caret strokes (toolkit v0.432.0), see below |
-| `ListBox` | selection, scroll, focus, the drag-and-drop indicator |
+| `ListBox` | selection, scroll, focus, the drag-and-drop indicator. A selection move that does not scroll damages only the old and new rows (toolkit v0.433.1; 7200 px instead of 80000 px on a 200x400 list), see below |
 | `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
 | `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move that does not scroll damages only the old and new current-line bands and the old and new caret cells (toolkit v0.433.0; 11330 px instead of 236269 px on a 517x457 px view), see below |
 | `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` and the wheel, and every change to its model. Replacing one item damages only its cell; an insert, a removal, a move or a reset repaints the whole grid. `MarkCellDirty(i)` reports one cell for state the application keeps (selection, hover) |
 | `TerminalView` | one cell per write; each glyph is clipped to its cell |
 
+## ListBox: selection moves {#listbox-selection-moves}
+
+Since toolkit v0.433.1, a selection move that does not scroll damages only the
+rows whose highlight changed, the old one and the new one. Measured on a 200x400
+px list of 20 rows, one ArrowDown that does not scroll repaints 7200 px (two rows
+of 200x18, 9 %) instead of 80000 px, the whole widget.
+
+- A multi-select edit reports only the rows whose membership changed. When more
+  than 8 rows change (`SelectAll`, a long range), the whole list repaints.
+- A move that scrolls, a focus change and the drag-and-drop indicator still
+  damage the whole widget.
+- Row rectangles are computed from the current `Items`. A host that edits `Items`
+  in place must call `MarkDirty()` (or `Scene.Invalidate`) itself: a later
+  selection change no longer repaints rows it did not touch.
+
 ## CodeEditor: caret moves {#codeeditor-caret-moves}
 
 Since toolkit v0.433.0, a caret move that does not scroll damages only the old
-and new current-line bands and the old and new caret cells: on a 517x457 px view, 11330 px instead of 236269 px (about 5 %) instead
-of the whole view. That figure is for a move to the adjacent line; a jump over
+and new current-line bands and the old and new caret cells: on a 517x457 px
+view, 11330 px instead of 236269 px (about 5 %), not the whole view. That figure is for a move to the adjacent line; a jump over
 many lines reports two distant bands, which the scene joins into one rectangle
 (see [Known limits](#known-limits)).
 

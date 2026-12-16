@@ -120,12 +120,29 @@ como un número de píxeles distintos en ese paso.
 | Widget | Notifica |
 |---|---|
 | `Entry` | escritura, teclas de cursor, foco, `SetText`, un `Text()` enlazado, una preedición IME. Mover o hacer parpadear el cursor notifica solo los trazos del cursor (toolkit v0.432.0), véase más abajo |
-| `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar |
+| `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar. Un movimiento de la selección sin desplazamiento daña solo la fila antigua y la nueva (toolkit v0.433.1; 7200 px en lugar de 80000 px en una lista de 200x400), véase más abajo |
 | `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`) |
 | `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor sin desplazamiento daña solo las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del cursor (toolkit v0.433.0; 11330 px en lugar de 236269 px en una vista de 517x457 px), véase más abajo |
 | `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` y la rueda, y cada cambio de su modelo. Reemplazar un elemento daña solo su celda; una inserción, una eliminación, un movimiento o un reinicio repinta toda la cuadrícula. `MarkCellDirty(i)` notifica una celda por estado que guarda la aplicación (selección, hover) |
 | `TerminalView` | una celda por escritura; cada glifo se recorta a su celda |
+
+## ListBox: movimientos de la selección {#listbox-selection-moves}
+
+Desde toolkit v0.433.1, un movimiento de la selección sin desplazamiento daña
+solo las filas cuyo resaltado cambió, la antigua y la nueva. Medido en una lista
+de 200x400 px y 20 filas, un ArrowDown sin desplazamiento repinta 7200 px (dos
+filas de 200x18, 9 %) en lugar de 80000 px, el widget entero.
+
+- Una edición de selección múltiple informa solo de las filas cuya pertenencia
+  cambió. Si cambian más de 8 filas (`SelectAll`, un rango largo), se repinta
+  toda la lista.
+- Un movimiento que desplaza, un cambio de foco y el indicador de arrastrar y
+  soltar siguen dañando el widget entero.
+- Los rectángulos de fila se calculan a partir de los `Items` actuales. Un host
+  que edita `Items` en el sitio debe llamar él mismo a `MarkDirty()` (o a
+  `Scene.Invalidate`): un cambio de selección posterior ya no repinta las filas
+  que no tocó.
 
 ## CodeEditor: movimientos del cursor {#codeeditor-caret-moves}
 

@@ -121,12 +121,29 @@ abweichender Pixel in diesem Schritt.
 | Widget | Meldet |
 |---|---|
 | `Entry` | Tippen, Cursortasten, Fokus, `SetText`, ein gebundenes `Text()`, eine IME-Vorbearbeitung. Ein Cursor-Schritt oder -Blinken meldet nur die Cursorstriche (toolkit v0.432.0), siehe unten |
-| `ListBox` | Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige |
+| `ListBox` | Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige. Eine Auswahlbewegung ohne Scrollen beschädigt nur die alte und die neue Zeile (toolkit v0.433.1; 7200 px statt 80000 px bei einer Liste von 200x400), siehe unten |
 | `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist) |
 | `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung ohne Scrollen beschädigt nur die alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen (toolkit v0.433.0; 11330 px statt 236269 px bei einer Ansicht von 517x457 px), siehe unten |
 | `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` und das Rad sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags beschädigt nur dessen Zelle; Einfügen, Entfernen, Verschieben oder Zurücksetzen zeichnet das ganze Gitter neu. `MarkCellDirty(i)` meldet eine einzelne Zelle für Zustand, den die Anwendung hält (Auswahl, Hover) |
 | `TerminalView` | eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten |
+
+## ListBox: Auswahlbewegungen {#listbox-selection-moves}
+
+Seit toolkit v0.433.1 beschädigt eine Auswahlbewegung ohne Scrollen nur die
+Zeilen, deren Hervorhebung sich geändert hat, die alte und die neue. Gemessen an
+einer Liste von 200x400 px mit 20 Zeilen: ein ArrowDown ohne Scrollen malt
+7200 px neu (zwei Zeilen zu 200x18, 9 %) statt 80000 px, dem ganzen Widget.
+
+- Eine Mehrfachauswahl-Änderung meldet nur die Zeilen, deren Zugehörigkeit sich
+  geändert hat. Ändern sich mehr als 8 Zeilen (`SelectAll`, ein langer Bereich),
+  wird die ganze Liste neu gemalt.
+- Eine Bewegung mit Scrollen, ein Fokuswechsel und die Drag-and-drop-Anzeige
+  beschädigen weiterhin das ganze Widget.
+- Die Zeilenrechtecke werden aus den aktuellen `Items` berechnet. Ein Host, der
+  `Items` an Ort und Stelle ändert, muss selbst `MarkDirty()` (oder
+  `Scene.Invalidate`) aufrufen: eine spätere Auswahländerung malt Zeilen, die sie
+  nicht berührt hat, nicht mehr neu.
 
 ## CodeEditor: Cursorbewegungen {#codeeditor-caret-moves}
 

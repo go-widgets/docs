@@ -121,12 +121,30 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 | Widget | Signale |
 |---|---|
 | `Entry` | frappe, touches de curseur, focus, `SetText`, un `Text()` lié, une préédition IME. Un déplacement ou un clignotement du curseur ne signale que les traits du curseur (toolkit v0.432.0), voir plus bas |
-| `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer |
+| `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer. Un déplacement de la sélection sans défilement n'endommage que l'ancienne et la nouvelle ligne (toolkit v0.433.1 ; 7200 px au lieu de 80000 px sur une liste de 200x400), voir plus bas |
 | `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé) |
 | `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur sans défilement n'endommage que les anciennes et nouvelles bandes de ligne courante et les anciennes et nouvelles cellules du curseur (toolkit v0.433.0 ; 11330 px au lieu de 236269 px sur une vue de 517x457 px), voir plus bas |
 | `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` et la molette, et chaque changement de son modèle. Remplacer un élément n'endommage que sa cellule ; une insertion, un retrait, un déplacement ou une réinitialisation repeint toute la grille. `MarkCellDirty(i)` signale une cellule pour un état que garde l'application (sélection, survol) |
 | `TerminalView` | une cellule par écriture ; chaque glyphe est rogné à sa cellule |
+
+## ListBox : déplacements de la sélection {#listbox-selection-moves}
+
+Depuis toolkit v0.433.1, un déplacement de la sélection sans défilement
+n'endommage que les lignes dont la surbrillance a changé, l'ancienne et la
+nouvelle. Mesuré sur une liste de 200x400 px et 20 lignes, un ArrowDown sans
+défilement repeint 7200 px (deux lignes de 200x18, 9 %) au lieu de 80000 px, le
+widget entier.
+
+- Une édition de sélection multiple ne signale que les lignes dont
+  l'appartenance a changé. Au-delà de 8 lignes modifiées (`SelectAll`, une longue
+  plage), toute la liste est repeinte.
+- Un déplacement qui défile, un changement de focus et l'indicateur de
+  glisser-déposer endommagent toujours le widget entier.
+- Les rectangles de lignes sont calculés à partir des `Items` courants. Un hôte
+  qui modifie `Items` sur place doit appeler lui-même `MarkDirty()` (ou
+  `Scene.Invalidate`) : un changement de sélection ultérieur ne repeint plus les
+  lignes qu'il n'a pas touchées.
 
 ## CodeEditor : déplacements du curseur {#codeeditor-caret-moves}
 
