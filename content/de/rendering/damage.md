@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.432.1 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.437.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -124,7 +124,11 @@ abweichender Pixel in diesem Schritt.
 | `ListBox` | Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige. Eine Auswahlbewegung ohne Scrollen beschädigt nur die alte und die neue Zeile (toolkit v0.433.1; 7200 px statt 80000 px bei einer Liste von 200x400), siehe unten |
 | `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist) |
 | `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung ohne Scrollen beschädigt nur die alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen (toolkit v0.433.0; 11330 px statt 236269 px bei einer Ansicht von 517x457 px), siehe unten |
-| `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells |
+| `Table`, `TreeView`, `TreeTable` | Auswahl, Zellbearbeitung, Scrollen, Sortieren, Spaltengröße ändern, Auf- und Zuklappen, Entfernen oder Umordnen von Zeilen, Fokus, die Drop-Anzeige. Eine Auswahlbewegung beschädigt nur die alte und die neue Zeile (toolkit v0.436.0), siehe unten |
+| `LogView` | angehängte Zeilen, Scrollen, Verdrängung, Größenänderung. Ein Anhängen ohne Scrollen beschädigt nur die neuen Zeilen und den Streifen der Bildlaufleiste (toolkit v0.437.0), siehe unten |
+| `Terminal` | Schreibvorgänge, Scrollen, Größenänderung, Auswahl. Ein Schreibvorgang beschädigt ein Band pro geänderter Zeile (toolkit v0.437.0), siehe unten |
+| `Spreadsheet` | `SetCell`, Auswahl, der Inline-Editor, Scrollen, Fokus, Größenänderung. `SetCell` beschädigt nur die sichtbaren Zellen, deren Wert sich geändert hat (toolkit v0.437.0), siehe unten |
+| `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags mit `mvvm.ListReplace` beschädigt nur dessen Zeile, wenn ihre Höhe unverändert bleibt (toolkit v0.435.0), siehe unten |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` und das Rad sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags beschädigt nur dessen Zelle; Einfügen, Entfernen, Verschieben oder Zurücksetzen zeichnet das ganze Gitter neu. `MarkCellDirty(i)` meldet eine einzelne Zelle für Zustand, den die Anwendung hält (Auswahl, Hover) |
 | `TerminalView` | eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten |
 
@@ -212,6 +216,84 @@ Ein verborgener Cursor bleibt über Fokuswechsel hinweg verborgen: der Host ruft
 // bei jedem Timer-Takt, solange der Entry den Fokus hat
 e.SetCaretVisible(!e.CaretVisible())
 ```
+
+## Table, TreeView und TreeTable: zeilengenaue Beschädigung {#table-tree-row-damage}
+
+Seit toolkit v0.436.0 melden `Table`, `TreeView` und `TreeTable` ihre eigene
+Beschädigung wie `ListBox`:
+
+- Eine Auswahlbewegung (Pfeiltaste, Klick, `Selected().Set`, eine
+  Mehrfachauswahl-Änderung) beschädigt nur die alte und die neue Zeile. Ändern
+  sich mehr als 8 Zeilen, wird das ganze Widget neu gemalt.
+- Eine Zellbearbeitung beschädigt ihre Zeile.
+- Scrollen, Sortieren, Spaltengröße ändern, Auf- und Zuklappen, Entfernen oder
+  Umordnen von Zeilen, Fokus und die Drop-Anzeige malen das ganze Widget neu.
+- Zeilen außerhalb des Fensters melden nichts, und Rechtecke werden auf das
+  Widget zugeschnitten.
+- Ein Host, der `Rows`, `Columns` oder `Cells`, `Label` oder `Children` eines
+  Knotens an Ort und Stelle ändert, muss selbst `MarkDirty()` (oder
+  `Scene.Invalidate`) aufrufen.
+
+## LogView, Terminal und Spreadsheet {#logview-terminal-spreadsheet}
+
+Seit toolkit v0.437.0 melden diese drei ihre eigene Beschädigung:
+
+- **`LogView`**: Ein Anhängen ohne Scrollen beschädigt nur die neuen Zeilen, dazu
+  den Streifen der Bildlaufleiste, wenn sie wächst. Ein Scrollen, eine
+  Verdrängung oder eine Größenänderung beschädigt die ganze Ansicht.
+- **`Terminal`**: Ein Schreibvorgang beschädigt ein Band pro geänderter Zeile,
+  von der ersten bis zur letzten geänderten Zelle, Cursorzellen eingeschlossen.
+  Ein Scrollen oder eine Größenänderung beschädigt die ganze Ansicht, eine
+  Auswahländerung die Zellen, deren Hervorhebung gewechselt hat. Jedes Glyph wird
+  wie bei `TerminalView` auf seine Zelle beschnitten, sodass ein breites oder
+  proportionales Glyph die beschädigte Zelle nicht verlassen kann. Ein Host, der
+  direkt in `Screen()` schreibt oder `Palette` ändert, muss selbst `MarkDirty()`
+  aufrufen.
+- **`Spreadsheet`**: `SetCell` beschädigt die sichtbaren Zellen, deren Wert sich
+  geändert hat, Abhängige eingeschlossen, und das ganze Blatt, wenn mehr als 8
+  geändert wurden. Eine Auswahlbewegung beschädigt die alte und die neue Zelle
+  und ihre Kopfzellen, ein Tastendruck im Editor die bearbeitete Zelle; Scrollen,
+  ein Fokuswechsel oder eine Größenänderung beschädigt das ganze Blatt. Der
+  Inline-Editor wird beim Öffnen auf seine Zelle zugeschnitten, und seine eigene
+  Beschädigung (ein Tastendruck, ein Cursorblinken) wird über `SetDamageSink` in
+  den Koordinaten des Blatts an den Host weitergeleitet.
+
+## VirtualList: einen Eintrag ersetzen {#virtuallist-replace}
+
+Seit toolkit v0.435.0 beschädigt das Ersetzen eines Eintrags im Modell einer
+`virtual.VirtualList` (`mvvm.ListReplace`), dessen Zeilenhöhe unverändert bleibt,
+nur diese Zeile. Der Höhenindex und der Scroll-Offset bleiben unberührt. Eine
+geänderte Höhe baut den Höhenindex neu auf und beschädigt wie zuvor die ganze
+Liste. Gemessen mit `SelfDamageVirtualList` (Mediane über 10 Läufe): der
+Szenenpfad sinkt von 222,1 us auf 107,1 us (2,06x) und von 104 B/op und 2
+allocs/op auf 8 B/op und 1 alloc/op.
+
+`RowRect(i)` liefert das lokale Rechteck der Zeile `i`, auf den Viewport
+zugeschnitten, und `MarkRowDirty(i)` beschädigt nur diese Zeile, wie
+`VirtualGrid.CellRect` und `MarkCellDirty`. Eine Liste hat keine eigene Auswahl
+und kein eigenes Hover: Ein Host, der eines davon hält, ruft `MarkRowDirty(i)`
+für die verlassene und die erreichte Zeile auf.
+
+`RowHeight` wird beim Ersetzen nur für die ersetzte Zeile neu gelesen. Hängt sie
+von Zustand außerhalb des Eintrags ab, rufen Sie `InvalidateHeights()` auf,
+nachdem sich dieser Zustand geändert hat. Es liest alle Zeilenhöhen neu, behält
+dieselbe oberste Zeile, begrenzt den Offset in dieser Zeile auf ihre neue Höhe
+und beschädigt die ganze Liste.
+
+## Komposita leiten die Beschädigung ihrer Kinder weiter {#composite-forwarding}
+
+Seit toolkit v0.434.0 leiten Komposita, die ein selbst meldendes Widget als
+privates Feld halten, das über `Children()` kein Szenenknoten ist, dessen
+Beschädigung über `OffsetSink` in den Koordinaten des Elternteils an die Szene
+weiter. Zuvor ging sie verloren: Das Kind meldete an eine Senke, die niemand
+angeschlossen hatte. Diese Widgets tun es jetzt: `FileChooser` (Liste,
+Pfadeingabe), `ColumnBrowser` (jede Spaltenliste), `FileTree` (der Editor zum
+Umbenennen oder Anlegen), `Agenda` und `AgendaSidebar` (die Inline-Editoren),
+`Spreadsheet` (der Zelleneditor), `Table` (der Inline-Zelleneditor) und
+`MarkdownEditor` (seine `Source`-Ansicht; die Vorschau wird beschädigt, wenn sich
+die Quelle ändert). `Inspector`, `DatabaseEditor` und `ForgePane` brauchten
+nichts, weil ihre Kinder über `Children()` Szenenknoten sind. Die Regel für Ihre
+eigenen Komposita steht unter [Was ein Widget tun muss](#what-a-widget-must-do).
 
 ## Auswahl und Hover in einem VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 

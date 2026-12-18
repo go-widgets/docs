@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.432.1 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.437.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -124,7 +124,11 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 | `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer. Un déplacement de la sélection sans défilement n'endommage que l'ancienne et la nouvelle ligne (toolkit v0.433.1 ; 7200 px au lieu de 80000 px sur une liste de 200x400), voir plus bas |
 | `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé) |
 | `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur sans défilement n'endommage que les anciennes et nouvelles bandes de ligne courante et les anciennes et nouvelles cellules du curseur (toolkit v0.433.0 ; 11330 px au lieu de 236269 px sur une vue de 517x457 px), voir plus bas |
-| `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle |
+| `Table`, `TreeView`, `TreeTable` | sélection, édition de cellule, défilement, tri, redimensionnement de colonne, dépliage et repliage, retrait ou réordonnancement de lignes, focus, l'indicateur de dépôt. Un déplacement de la sélection n'endommage que l'ancienne et la nouvelle ligne (toolkit v0.436.0), voir plus bas |
+| `LogView` | lignes ajoutées, défilement, éviction, redimensionnement. Un ajout sans défilement n'endommage que les nouvelles lignes et la bande de la barre de défilement (toolkit v0.437.0), voir plus bas |
+| `Terminal` | écritures, défilement, redimensionnement, sélection. Une écriture endommage une bande par ligne modifiée (toolkit v0.437.0), voir plus bas |
+| `Spreadsheet` | `SetCell`, sélection, l'éditeur en ligne, défilement, focus, redimensionnement. `SetCell` n'endommage que les cellules visibles dont la valeur a changé (toolkit v0.437.0), voir plus bas |
+| `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle. Remplacer un élément avec `mvvm.ListReplace` n'endommage que sa ligne quand sa hauteur ne change pas (toolkit v0.435.0), voir plus bas |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` et la molette, et chaque changement de son modèle. Remplacer un élément n'endommage que sa cellule ; une insertion, un retrait, un déplacement ou une réinitialisation repeint toute la grille. `MarkCellDirty(i)` signale une cellule pour un état que garde l'application (sélection, survol) |
 | `TerminalView` | une cellule par écriture ; chaque glyphe est rogné à sa cellule |
 
@@ -211,6 +215,84 @@ Un curseur masqué le reste à travers les changements de focus : l'hôte appell
 // à chaque tic d'un minuteur, tant que l'entry a le focus
 e.SetCaretVisible(!e.CaretVisible())
 ```
+
+## Table, TreeView et TreeTable : dommage précis par ligne {#table-tree-row-damage}
+
+Depuis toolkit v0.436.0, `Table`, `TreeView` et `TreeTable` signalent leur propre
+dommage comme `ListBox` :
+
+- Un déplacement de la sélection (touche fléchée, clic, `Selected().Set`, une
+  édition de sélection multiple) n'endommage que l'ancienne et la nouvelle ligne.
+  Au-delà de 8 lignes modifiées, tout le widget est repeint.
+- Une édition de cellule endommage sa ligne.
+- Le défilement, le tri, le redimensionnement de colonne, le dépliage et le
+  repliage, le retrait ou le réordonnancement de lignes, le focus et
+  l'indicateur de dépôt repeignent tout le widget.
+- Les lignes hors de la fenêtre ne signalent rien, et les rectangles sont rognés
+  au widget.
+- Un hôte qui modifie `Rows`, `Columns` ou les `Cells`, `Label` ou `Children`
+  d'un nœud sur place doit appeler lui-même `MarkDirty()` (ou `Scene.Invalidate`).
+
+## LogView, Terminal et Spreadsheet {#logview-terminal-spreadsheet}
+
+Depuis toolkit v0.437.0, ces trois widgets signalent leur propre dommage :
+
+- **`LogView`** : un ajout sans défilement n'endommage que les nouvelles lignes,
+  plus la bande de la barre de défilement quand elle grandit. Un défilement, une
+  éviction ou un redimensionnement endommage toute la vue.
+- **`Terminal`** : une écriture endommage une bande par ligne modifiée, de la
+  première à la dernière cellule modifiée, cellules du curseur comprises. Un
+  défilement ou un redimensionnement endommage toute la vue, et un changement de
+  sélection les cellules dont la surbrillance a basculé. Chaque glyphe est rogné
+  à sa cellule, comme dans `TerminalView`, si bien qu'un glyphe large ou
+  proportionnel ne peut pas sortir de la cellule endommagée. Un hôte qui écrit
+  directement dans `Screen()` ou change `Palette` doit appeler lui-même
+  `MarkDirty()`.
+- **`Spreadsheet`** : `SetCell` endommage les cellules visibles dont la valeur a
+  changé, dépendantes comprises, et toute la feuille au-delà de 8. Un
+  déplacement de la sélection endommage l'ancienne et la nouvelle cellule et
+  leurs en-têtes, une frappe dans l'éditeur la cellule éditée ; un défilement, un
+  changement de focus ou un redimensionnement endommage toute la feuille.
+  L'éditeur en ligne est dimensionné sur sa cellule à l'ouverture, et son propre
+  dommage (une frappe, un clignotement du curseur) est transmis à l'hôte par
+  `SetDamageSink`, dans les coordonnées de la feuille.
+
+## VirtualList : remplacer un élément {#virtuallist-replace}
+
+Depuis toolkit v0.435.0, remplacer un élément du modèle d'une
+`virtual.VirtualList` (`mvvm.ListReplace`) dont la hauteur de ligne ne change pas
+n'endommage que cette ligne. L'index des hauteurs et le décalage de défilement
+restent intacts. Une hauteur modifiée reconstruit l'index des hauteurs et
+endommage toute la liste, comme avant. Mesuré avec `SelfDamageVirtualList`
+(médianes de 10 exécutions) : le chemin de la scène passe de 222,1 us à 107,1 us
+(2,06x), et de 104 B/op et 2 allocs/op à 8 B/op et 1 alloc/op.
+
+`RowRect(i)` donne le rectangle local de la ligne `i`, rogné au viewport, et
+`MarkRowDirty(i)` n'endommage que cette ligne, comme `VirtualGrid.CellRect` et
+`MarkCellDirty`. Une liste n'a ni sélection ni survol propres : un hôte qui en
+garde un appelle `MarkRowDirty(i)` pour la ligne quittée et la ligne atteinte.
+
+`RowHeight` n'est relue lors d'un remplacement que pour la ligne remplacée. Si
+elle dépend d'un état extérieur à l'élément, appelez `InvalidateHeights()` après
+que cet état a changé. Elle relit toutes les hauteurs de ligne, garde la même
+ligne du haut, borne le décalage dans cette ligne à sa nouvelle hauteur et
+endommage toute la liste.
+
+## Les composites transmettent le dommage de leurs enfants {#composite-forwarding}
+
+Depuis toolkit v0.434.0, les composites qui détiennent un widget se signalant
+lui-même comme champ privé, qui n'est pas un nœud de la scène via `Children()`,
+transmettent le dommage de cet enfant à la scène par `OffsetSink`, dans les
+coordonnées du parent. Ils le perdaient avant : l'enfant signalait à un puits que
+personne n'avait branché. Ces widgets le font désormais : `FileChooser` (la liste
+et le champ de chemin), `ColumnBrowser` (chaque liste de colonne), `FileTree`
+(l'éditeur de renommage ou de création), `Agenda` et `AgendaSidebar` (les
+éditeurs en ligne), `Spreadsheet` (l'éditeur de cellule), `Table` (l'éditeur de
+cellule en ligne) et `MarkdownEditor` (sa vue `Source` ; l'aperçu est endommagé
+quand la source change). `Inspector`, `DatabaseEditor` et `ForgePane` n'avaient
+besoin de rien, car leurs enfants sont des nœuds de la scène via `Children()`.
+La règle pour vos propres composites est celle de
+[Ce que doit faire un widget](#what-a-widget-must-do).
 
 ## Sélection et survol dans une VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 

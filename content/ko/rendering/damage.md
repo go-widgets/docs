@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.432.1까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.437.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -113,7 +113,11 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `ListBox` | 선택, 스크롤, 포커스, 드래그 앤 드롭 표시. 스크롤 없는 선택 이동은 이전 행과 새 행만 손상 영역으로 보고합니다(toolkit v0.433.1, 200x400 목록에서 80000 px 대신 7200 px). 아래 참고 |
 | `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체) |
 | `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 스크롤하지 않는 커서 이동은 이전과 새 현재 줄 띠, 그리고 이전과 새 커서 셀만 손상 영역으로 보고합니다(toolkit v0.433.0, 517x457 px 뷰에서 236269 px 대신 11330 px). 아래 참고 |
-| `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경 |
+| `Table`, `TreeView`, `TreeTable` | 선택, 셀 편집, 스크롤, 정렬, 열 크기 조절, 펼치기와 접기, 행 제거나 재정렬, 포커스, 드롭 표시. 선택 이동은 이전 행과 새 행만 손상 영역으로 보고합니다(toolkit v0.436.0). 아래 참고 |
+| `LogView` | 추가된 행, 스크롤, 밀려남, 크기 조절. 스크롤 없는 추가는 새 행과 스크롤바 띠만 손상 영역으로 보고합니다(toolkit v0.437.0). 아래 참고 |
+| `Terminal` | 쓰기, 스크롤, 크기 조절, 선택. 쓰기는 바뀐 행마다 띠 하나를 손상 영역으로 보고합니다(toolkit v0.437.0). 아래 참고 |
+| `Spreadsheet` | `SetCell`, 선택, 인라인 편집기, 스크롤, 포커스, 크기 조절. `SetCell`은 값이 바뀐 보이는 셀만 손상 영역으로 보고합니다(toolkit v0.437.0). 아래 참고 |
+| `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경. `mvvm.ListReplace`로 항목 하나를 바꾸면 행 높이가 그대로일 때 그 행만 손상시킵니다(toolkit v0.435.0). 아래 참고 |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows`와 휠에 의한 스크롤, 그리고 모델의 모든 변경. 항목 하나를 바꾸면 그 셀만 손상시키고, 삽입, 제거, 이동, 초기화는 그리드 전체를 다시 그립니다. `MarkCellDirty(i)`는 애플리케이션이 가진 상태(선택, 호버) 때문에 셀 하나를 보고합니다 |
 | `TerminalView` | 쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다 |
 
@@ -190,6 +194,70 @@ toolkit v0.432.0부터 캐럿만 바뀔 때 `Entry`는 필드 전체 대신 캐�
 // 필드에 포커스가 있는 동안 타이머 틱마다
 e.SetCaretVisible(!e.CaretVisible())
 ```
+
+## Table, TreeView, TreeTable: 행 단위 손상 {#table-tree-row-damage}
+
+toolkit v0.436.0부터 `Table`, `TreeView`, `TreeTable`은 `ListBox`와 같은 방식으로
+자신의 손상을 보고합니다.
+
+- 선택 이동(화살표 키, 클릭, `Selected().Set`, 다중 선택 편집)은 이전 행과 새 행만
+  손상시킵니다. 바뀐 행이 8개를 넘으면 위젯 전체를 다시 그립니다.
+- 셀 편집은 그 행을 손상시킵니다.
+- 스크롤, 정렬, 열 크기 조절, 펼치기와 접기, 행 제거나 재정렬, 포커스, 드롭 표시는
+  위젯 전체를 다시 그립니다.
+- 창 밖의 행은 아무것도 보고하지 않으며, 사각형은 위젯 범위로 잘립니다.
+- `Rows`, `Columns` 또는 노드의 `Cells`, `Label`, `Children`을 제자리에서 편집하는
+  호스트는 직접 `MarkDirty()`(또는 `Scene.Invalidate`)를 호출해야 합니다.
+
+## LogView, Terminal, Spreadsheet {#logview-terminal-spreadsheet}
+
+toolkit v0.437.0부터 이 셋은 자신의 손상을 보고합니다.
+
+- **`LogView`**: 스크롤 없는 추가는 새 행만 손상시키며, 스크롤바가 길어지면 그
+  띠도 보고합니다. 스크롤, 밀려남, 크기 조절은 뷰 전체를 손상시킵니다.
+- **`Terminal`**: 쓰기는 바뀐 행마다 첫 번째부터 마지막으로 바뀐 셀(커서 셀 포함)까지의
+  띠 하나를 손상시킵니다. 스크롤과 크기 조절은 뷰 전체를, 선택 변경은 강조가
+  바뀐 셀을 손상시킵니다. 각 글리프는 `TerminalView`와 같이 자기 셀로 클리핑되므로
+  폭이 넓거나 비례 폭인 글리프가 손상된 셀 밖에 남지 않습니다. `Screen()`에 직접
+  쓰거나 `Palette`를 바꾸는 호스트는 직접 `MarkDirty()`를 호출합니다.
+- **`Spreadsheet`**: `SetCell`은 값이 바뀐 보이는 셀(의존하는 셀 포함)을 손상시키고,
+  8개를 넘게 바뀌면 시트 전체를 손상시킵니다. 선택 이동은 이전 셀과 새 셀 및 그
+  머리글을, 편집기의 키 입력은 편집 중인 셀을 손상시키며, 스크롤, 포커스 변경,
+  크기 조절은 시트 전체를 손상시킵니다. 인라인 편집기는 열릴 때 셀 크기에 맞춰지고,
+  편집기 자신의 손상(키 입력, 캐럿 깜박임)은 `SetDamageSink`를 통해 시트의
+  좌표로 호스트에 전달됩니다.
+
+## VirtualList: 항목 하나 바꾸기 {#virtuallist-replace}
+
+toolkit v0.435.0부터 `virtual.VirtualList` 모델의 항목 하나를 바꾸면
+(`mvvm.ListReplace`) 행 높이가 그대로일 때 그 행만 손상됩니다. 높이 인덱스와
+스크롤 오프셋은 그대로입니다. 높이가 바뀌면 예전처럼 높이 인덱스를 다시 만들고
+목록 전체를 손상시킵니다. `SelfDamageVirtualList`로 측정한 결과(10회 실행의
+중앙값), 씬 경로는 222.1 us에서 107.1 us(2.06배)로, 104 B/op·2 allocs/op에서
+8 B/op·1 alloc/op로 줄었습니다.
+
+`RowRect(i)`는 행 `i`의 로컬 사각형(뷰포트로 클리핑됨)을 돌려주고,
+`MarkRowDirty(i)`는 그 행만 손상시킵니다. `VirtualGrid.CellRect`와
+`MarkCellDirty`에 대응합니다. 목록에는 자체 선택이나 호버가 없으므로, 둘 중 하나를
+유지하는 호스트는 떠난 행과 도달한 행에 대해 `MarkRowDirty(i)`를 호출합니다.
+
+`RowHeight`는 바꾸기에서 바뀐 행에 대해서만 다시 읽힙니다. 항목 밖의 상태에
+의존한다면 그 상태가 바뀐 뒤 `InvalidateHeights()`를 호출하세요. 모든 행 높이를 다시
+읽고, 맨 위 행을 그대로 유지하며, 그 행 안의 오프셋을 새 높이로 제한하고, 목록
+전체를 손상시킵니다.
+
+## 컴포지트는 자식의 손상을 전달한다 {#composite-forwarding}
+
+toolkit v0.434.0부터, 스스로 손상을 보고하는 위젯을 `Children()`을 통한 씬 노드가
+아닌 비공개 필드로 가진 컴포지트는 그 자식의 손상을 `OffsetSink`를 통해 부모의
+좌표로 씬에 전달합니다. 이전에는 자식이 아무도 연결하지 않은 싱크에 보고했기
+때문에 이 손상이 사라졌습니다. 이제 다음 위젯이 전달합니다. `FileChooser`(목록과
+경로 입력), `ColumnBrowser`(모든 열 목록), `FileTree`(이름 바꾸기와 만들기 편집기),
+`Agenda`와 `AgendaSidebar`(인라인 편집기), `Spreadsheet`(셀 편집기), `Table`(인라인
+셀 편집기), `MarkdownEditor`(`Source` 뷰이며, 소스가 바뀌면 미리보기도 손상됩니다).
+`Inspector`, `DatabaseEditor`, `ForgePane`은 자식이 `Children()`을 통한 씬 노드이므로
+아무것도 필요하지 않았습니다. 직접 만든 컴포지트의 규칙은
+[위젯이 해야 할 일](#what-a-widget-must-do)에 있습니다.
 
 ## VirtualGrid의 선택과 호버 {#selection-and-hover-in-a-virtualgrid}
 

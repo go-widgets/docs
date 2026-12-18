@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.432.1 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.437.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -123,7 +123,11 @@ como un número de píxeles distintos en ese paso.
 | `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar. Un movimiento de la selección sin desplazamiento daña solo la fila antigua y la nueva (toolkit v0.433.1; 7200 px en lugar de 80000 px en una lista de 200x400), véase más abajo |
 | `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`) |
 | `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor sin desplazamiento daña solo las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del cursor (toolkit v0.433.0; 11330 px en lugar de 236269 px en una vista de 517x457 px), véase más abajo |
-| `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo |
+| `Table`, `TreeView`, `TreeTable` | selección, edición de celdas, desplazamiento, ordenación, cambio de tamaño de columnas, expandir y contraer, eliminación o reordenación de filas, foco, el indicador de soltar. Un movimiento de la selección daña solo la fila antigua y la nueva (toolkit v0.436.0), véase más abajo |
+| `LogView` | filas añadidas, desplazamiento, expulsión, cambio de tamaño. Una adición sin desplazamiento daña solo las filas nuevas y la franja de la barra de desplazamiento (toolkit v0.437.0), véase más abajo |
+| `Terminal` | escrituras, desplazamiento, cambio de tamaño, selección. Una escritura daña una banda por fila modificada (toolkit v0.437.0), véase más abajo |
+| `Spreadsheet` | `SetCell`, selección, el editor en línea, desplazamiento, foco, cambio de tamaño. `SetCell` daña solo las celdas visibles cuyo valor cambió (toolkit v0.437.0), véase más abajo |
+| `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo. Reemplazar un elemento con `mvvm.ListReplace` daña solo su fila si su altura no cambia (toolkit v0.435.0), véase más abajo |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` y la rueda, y cada cambio de su modelo. Reemplazar un elemento daña solo su celda; una inserción, una eliminación, un movimiento o un reinicio repinta toda la cuadrícula. `MarkCellDirty(i)` notifica una celda por estado que guarda la aplicación (selección, hover) |
 | `TerminalView` | una celda por escritura; cada glifo se recorta a su celda |
 
@@ -209,6 +213,81 @@ a `SetCaretVisible(true)` cuando el foco vuelve.
 // en cada tic de un temporizador, mientras el entry tiene el foco
 e.SetCaretVisible(!e.CaretVisible())
 ```
+
+## Table, TreeView y TreeTable: daño por filas {#table-tree-row-damage}
+
+Desde toolkit v0.436.0, `Table`, `TreeView` y `TreeTable` notifican su propio
+daño igual que `ListBox`:
+
+- Un movimiento de la selección (tecla de flecha, clic, `Selected().Set`, una
+  edición de selección múltiple) daña solo la fila antigua y la nueva. Si
+  cambian más de 8 filas, se repinta todo el widget.
+- Una edición de celda daña su fila.
+- El desplazamiento, la ordenación, el cambio de tamaño de columnas, expandir y
+  contraer, la eliminación o reordenación de filas, el foco y el indicador de
+  soltar repintan todo el widget.
+- Las filas fuera de la ventana no notifican nada, y los rectángulos se recortan
+  al widget.
+- Un host que edita `Rows`, `Columns` o los `Cells`, `Label` o `Children` de un
+  nodo en el sitio debe llamar él mismo a `MarkDirty()` (o a `Scene.Invalidate`).
+
+## LogView, Terminal y Spreadsheet {#logview-terminal-spreadsheet}
+
+Desde toolkit v0.437.0, estos tres notifican su propio daño:
+
+- **`LogView`**: una adición sin desplazamiento daña solo las filas nuevas, más
+  la franja de la barra de desplazamiento cuando crece. Un desplazamiento, una
+  expulsión o un cambio de tamaño daña toda la vista.
+- **`Terminal`**: una escritura daña una banda por fila modificada, de la primera
+  a la última celda modificada, incluidas las celdas del cursor. Un
+  desplazamiento o un cambio de tamaño daña toda la vista, y un cambio de
+  selección las celdas cuyo resaltado cambió. Cada glifo se recorta a su celda,
+  como en `TerminalView`, de modo que un glifo ancho o proporcional no puede salir
+  de la celda dañada. Un host que escribe directamente en `Screen()` o cambia
+  `Palette` debe llamar él mismo a `MarkDirty()`.
+- **`Spreadsheet`**: `SetCell` daña las celdas visibles cuyo valor cambió,
+  dependientes incluidas, y toda la hoja si cambian más de 8. Un movimiento de la
+  selección daña la celda antigua y la nueva y sus cabeceras, una pulsación en el
+  editor la celda editada; un desplazamiento, un cambio de foco o un cambio de
+  tamaño daña toda la hoja. El editor en línea se dimensiona a su celda al abrirse
+  y su propio daño (una pulsación, un parpadeo del cursor) se reenvía al host
+  mediante `SetDamageSink`, en las coordenadas de la hoja.
+
+## VirtualList: reemplazar un elemento {#virtuallist-replace}
+
+Desde toolkit v0.435.0, reemplazar un elemento del modelo de una
+`virtual.VirtualList` (`mvvm.ListReplace`) cuya altura de fila no cambia daña solo
+esa fila. El índice de alturas y el desplazamiento quedan intactos. Una altura
+distinta reconstruye el índice de alturas y daña toda la lista, como antes.
+Medido con `SelfDamageVirtualList` (medianas de 10 ejecuciones): la ruta de la
+escena pasa de 222,1 us a 107,1 us (2,06x), y de 104 B/op y 2 allocs/op a 8 B/op
+y 1 alloc/op.
+
+`RowRect(i)` da el rectángulo local de la fila `i`, recortado al viewport, y
+`MarkRowDirty(i)` daña solo esa fila, como `VirtualGrid.CellRect` y
+`MarkCellDirty`. Una lista no tiene selección ni hover propios: un host que
+guarda alguno de los dos llama a `MarkRowDirty(i)` para la fila que dejó y la que
+alcanzó.
+
+`RowHeight` se vuelve a leer en un reemplazo solo para la fila reemplazada. Si
+depende de un estado ajeno al elemento, llame a `InvalidateHeights()` cuando ese
+estado cambie. Relee todas las alturas de fila, conserva la misma fila superior,
+limita el desplazamiento dentro de ella a su nueva altura y daña toda la lista.
+
+## Los compuestos reenvían el daño de sus hijos {#composite-forwarding}
+
+Desde toolkit v0.434.0, los compuestos que guardan un widget que notifica por sí
+mismo como campo privado, que no es un nodo de la escena mediante `Children()`,
+reenvían el daño de ese hijo a la escena a través de `OffsetSink`, en las
+coordenadas del padre. Antes lo perdían: el hijo notificaba a un destino que
+nadie había conectado. Ahora lo hacen estos widgets: `FileChooser` (la lista y la
+entrada de ruta), `ColumnBrowser` (cada lista de columna), `FileTree` (el editor
+de renombrar o crear), `Agenda` y `AgendaSidebar` (los editores en línea),
+`Spreadsheet` (el editor de celda), `Table` (el editor de celda en línea) y
+`MarkdownEditor` (su vista `Source`; la vista previa se daña cuando cambia el
+origen). `Inspector`, `DatabaseEditor` y `ForgePane` no necesitaron nada, porque
+sus hijos son nodos de la escena mediante `Children()`. La regla para sus propios
+compuestos es la de [Lo que debe hacer un widget](#what-a-widget-must-do).
 
 ## Selección y hover en una VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 

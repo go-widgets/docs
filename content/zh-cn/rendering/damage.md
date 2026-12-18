@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.432.1 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.437.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -104,7 +104,11 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `ListBox` | 选择、滚动、焦点、拖放指示。不滚动的选择移动只损坏旧行和新行（toolkit v0.433.1；200x400 的列表由 80000 px 降为 7200 px），见下文 |
 | `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图） |
 | `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格（toolkit v0.433.0；517x457 px 视图下由 236269 px 降为 11330 px），见下文 |
-| `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化 |
+| `Table`、`TreeView`、`TreeTable` | 选择、单元格编辑、滚动、排序、列宽调整、展开与折叠、行的删除或重排、焦点、放置指示。选择移动只损坏旧行和新行（toolkit v0.436.0），见下文 |
+| `LogView` | 追加的行、滚动、淘汰、调整大小。不滚动的追加只损坏新行和滚动条区域（toolkit v0.437.0），见下文 |
+| `Terminal` | 写入、滚动、调整大小、选择。一次写入为每个发生变化的行损坏一条色带（toolkit v0.437.0），见下文 |
+| `Spreadsheet` | `SetCell`、选择、行内编辑器、滚动、焦点、调整大小。`SetCell` 只损坏值发生变化的可见单元格（toolkit v0.437.0），见下文 |
+| `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化。用 `mvvm.ListReplace` 替换一个条目时，若行高不变，只损坏该行（toolkit v0.435.0），见下文 |
 | `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` 和滚轮滚动，以及其模型的每一次变化。替换一个条目只损坏它自己的单元格；插入、删除、移动或重置会重绘整个网格。`MarkCellDirty(i)` 为应用程序自己保存的状态（选择、悬停）报告一个单元格 |
 | `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
 
@@ -170,6 +174,63 @@ v0.433.0 的行为变更：`CodeEditor.RowBackground` 默认为 nil（色带使�
 // 输入框有焦点时，每个定时器节拍
 e.SetCaretVisible(!e.CaretVisible())
 ```
+
+## Table、TreeView 和 TreeTable：按行损坏 {#table-tree-row-damage}
+
+自 toolkit v0.436.0 起，`Table`、`TreeView` 和 `TreeTable` 与 `ListBox` 一样报告自己的损坏：
+
+- 选择移动（方向键、点击、`Selected().Set`、多选编辑）只损坏旧行和新行。变化的行
+  超过 8 行时，整个控件重绘。
+- 单元格编辑损坏它所在的行。
+- 滚动、排序、列宽调整、展开与折叠、行的删除或重排、焦点和放置指示会重绘整个控件。
+- 窗口之外的行不报告任何内容，矩形会被裁剪到控件范围内。
+- 就地修改 `Rows`、`Columns`，或节点的 `Cells`、`Label`、`Children` 的宿主，必须自己调用
+  `MarkDirty()`（或 `Scene.Invalidate`）。
+
+## LogView、Terminal 和 Spreadsheet {#logview-terminal-spreadsheet}
+
+自 toolkit v0.437.0 起，这三个控件报告自己的损坏：
+
+- **`LogView`**：不滚动的追加只损坏新行，滚动条变长时再加上滚动条区域。滚动、
+  淘汰或调整大小会损坏整个视图。
+- **`Terminal`**：一次写入为每个发生变化的行损坏一条色带，范围从第一个到最后一个
+  变化的单元格，包括光标单元格。滚动或调整大小会损坏整个视图，选择变化则损坏高亮
+  发生翻转的单元格。与 `TerminalView` 一样，每个字形都被裁剪到其单元格，所以宽字形或
+  比例字体的字形不会越出被损坏的单元格。直接写入 `Screen()` 或修改 `Palette` 的宿主，
+  必须自己调用 `MarkDirty()`。
+- **`Spreadsheet`**：`SetCell` 损坏值发生变化的可见单元格（包括依赖它的单元格），
+  超过 8 个时损坏整张表。选择移动损坏旧单元格和新单元格及其表头，编辑器中的一次
+  按键损坏被编辑的单元格；滚动、焦点变化或调整大小会损坏整张表。行内编辑器在打开时
+  按其单元格调整大小，它自己的损坏（一次按键、一次光标闪烁）通过 `SetDamageSink`
+  以表格的坐标转发给宿主。
+
+## VirtualList：替换一个条目 {#virtuallist-replace}
+
+自 toolkit v0.435.0 起，替换 `virtual.VirtualList` 模型中的一个条目
+（`mvvm.ListReplace`），若其行高不变，则只损坏该行。高度索引和滚动偏移保持不变。
+行高变化时，与以前一样重建高度索引并损坏整个列表。用 `SelfDamageVirtualList`
+测得（10 次运行的中位数）：场景路径由 222.1 us 降为 107.1 us（2.06 倍），
+由 104 B/op、2 allocs/op 降为 8 B/op、1 alloc/op。
+
+`RowRect(i)` 返回第 `i` 行的本地矩形（已裁剪到视口），`MarkRowDirty(i)` 只损坏该行，
+对应于 `VirtualGrid.CellRect` 和 `MarkCellDirty`。列表自身没有选择和悬停：保存其中
+任何一种状态的宿主，要为离开的行和到达的行调用 `MarkRowDirty(i)`。
+
+替换时，`RowHeight` 只为被替换的行重新读取。如果它依赖条目之外的状态，请在该状态
+变化后调用 `InvalidateHeights()`。它会重新读取所有行高，保持同一个顶行，把该行内的
+偏移限制在它的新高度内，并损坏整个列表。
+
+## 组合控件转发其子控件的损坏 {#composite-forwarding}
+
+自 toolkit v0.434.0 起，把一个自行报告损坏的控件作为私有字段持有、且它并不是通过
+`Children()` 暴露的场景节点的组合控件，会通过 `OffsetSink` 以父控件的坐标把该子控件
+的损坏转发给场景。此前这些损坏会丢失：子控件向一个无人连接的接收器报告。现在以下
+控件会转发：`FileChooser`（列表、路径输入框）、`ColumnBrowser`（每一列的列表）、
+`FileTree`（重命名或新建的编辑器）、`Agenda` 和 `AgendaSidebar`（行内编辑器）、
+`Spreadsheet`（单元格编辑器）、`Table`（行内单元格编辑器）以及 `MarkdownEditor`
+（其 `Source` 视图；源码变化时预览也会被损坏）。`Inspector`、`DatabaseEditor` 和
+`ForgePane` 不需要任何改动，因为它们的子控件通过 `Children()` 就是场景节点。自己的
+组合控件应遵循的规则见[控件必须做什么](#what-a-widget-must-do)。
 
 ## VirtualGrid 中的选择与悬停 {#selection-and-hover-in-a-virtualgrid}
 

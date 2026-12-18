@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.432.1 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.437.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -117,7 +117,11 @@ pixels at that step.
 | `ListBox` | selection, scroll, focus, the drag-and-drop indicator. A selection move that does not scroll damages only the old and new rows (toolkit v0.433.1; 7200 px instead of 80000 px on a 200x400 list), see below |
 | `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
 | `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move that does not scroll damages only the old and new current-line bands and the old and new caret cells (toolkit v0.433.0; 11330 px instead of 236269 px on a 517x457 px view), see below |
-| `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model |
+| `Table`, `TreeView`, `TreeTable` | selection, cell edits, scroll, sort, column resize, expand and collapse, row removal or reorder, focus, the drop indicator. A selection move damages only the old and new row (toolkit v0.436.0), see below |
+| `LogView` | appended rows, scroll, eviction, resize. An append that does not scroll damages only the new rows and the scrollbar strip (toolkit v0.437.0), see below |
+| `Terminal` | writes, scroll, resize, selection. A write damages one band per changed row (toolkit v0.437.0), see below |
+| `Spreadsheet` | `SetCell`, selection, the inline editor, scroll, focus, resize. `SetCell` damages only the visible cells whose value changed (toolkit v0.437.0), see below |
+| `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model. Replacing one item with `mvvm.ListReplace` damages only that row when its height is unchanged (toolkit v0.435.0), see below |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` and the wheel, and every change to its model. Replacing one item damages only its cell; an insert, a removal, a move or a reset repaints the whole grid. `MarkCellDirty(i)` reports one cell for state the application keeps (selection, hover) |
 | `TerminalView` | one cell per write; each glyph is clipped to its cell |
 
@@ -196,6 +200,76 @@ A hidden caret stays hidden across focus changes: the host calls
 // on a timer tick, while the entry is focused
 e.SetCaretVisible(!e.CaretVisible())
 ```
+
+## Table, TreeView and TreeTable: row-precise damage {#table-tree-row-damage}
+
+Since toolkit v0.436.0, `Table`, `TreeView` and `TreeTable` report their own
+damage the same way `ListBox` does:
+
+- A selection move (arrow key, click, `Selected().Set`, a multi-select edit)
+  damages only the old and the new row. When more than 8 rows change, the whole
+  widget repaints.
+- A cell edit damages its row.
+- Scroll, sort, column resize, expand and collapse, row removal or reorder,
+  focus and the drop indicator repaint the whole widget.
+- Rows outside the window report nothing, and rectangles are cut to the widget.
+- A host that edits `Rows`, `Columns` or a node's `Cells`, `Label` or `Children`
+  in place must call `MarkDirty()` (or `Scene.Invalidate`) itself.
+
+## LogView, Terminal and Spreadsheet {#logview-terminal-spreadsheet}
+
+Since toolkit v0.437.0 these three report their own damage:
+
+- **`LogView`**: an append that does not scroll damages only the new rows, plus
+  the scrollbar strip when it grows. A scroll, an eviction or a resize damages
+  the whole view.
+- **`Terminal`**: a write damages one band per changed row, from the first to the
+  last changed cell, cursor cells included. A scroll or a resize damages the
+  whole view, and a selection change the cells whose highlight flipped. Each
+  glyph is clipped to its cell, as in `TerminalView`, so a wide or proportional
+  glyph cannot leave the cell that is damaged. A host that writes to `Screen()`
+  directly, or changes `Palette`, must call `MarkDirty()` itself.
+- **`Spreadsheet`**: `SetCell` damages the visible cells whose value changed,
+  dependents included, and the whole sheet when more than 8 changed. A selection
+  move damages the old and new cell and their headers, an editor keystroke the
+  edited cell; a scroll, a focus change or a resize damages the whole sheet. The
+  inline editor is sized to its cell when it opens, and its own damage (a
+  keystroke, a caret blink) is forwarded to the host through `SetDamageSink`, in
+  the sheet's coordinates.
+
+## VirtualList: replacing one item {#virtuallist-replace}
+
+Since toolkit v0.435.0, replacing one item of a `virtual.VirtualList` model
+(`mvvm.ListReplace`) whose row height is unchanged damages only that row. The
+height index and the scroll offset are untouched. A changed height rebuilds the
+height index and damages the whole list, as before. Measured with
+`SelfDamageVirtualList` (medians of 10 runs): the scene path goes from 222.1 us
+to 107.1 us (2.06x), and from 104 B/op and 2 allocs/op to 8 B/op and 1 alloc/op.
+
+`RowRect(i)` gives the local rectangle of row `i`, clipped to the viewport, and
+`MarkRowDirty(i)` damages only that row, like `VirtualGrid.CellRect` and
+`MarkCellDirty`. A list has no selection or hover of its own: a host that keeps
+either calls `MarkRowDirty(i)` for the row it left and the row it reached.
+
+`RowHeight` is re-read on a replace for the replaced row only. If it depends on
+state outside the item, call `InvalidateHeights()` after that state changes. It
+re-reads every row height, keeps the same top row, clamps the offset inside that
+row to its new height, and damages the whole list.
+
+## Composites forward their children's damage {#composite-forwarding}
+
+Since toolkit v0.434.0, composites that hold a self-reporting widget as a
+private field, one that is not a scene node through `Children()`, forward that
+child's damage to the scene through `OffsetSink`, in the parent's coordinates.
+They had lost it before: the child reported to a sink nobody had attached.
+These widgets now do it: `FileChooser` (list, path entry), `ColumnBrowser` (every
+column list), `FileTree` (the rename or create editor), `Agenda` and
+`AgendaSidebar` (the inline editors), `Spreadsheet` (the cell editor), `Table`
+(the inline cell editor) and `MarkdownEditor` (its `Source` view, and the
+preview is damaged when the source changes). `Inspector`, `DatabaseEditor` and
+`ForgePane` needed nothing, because their children are scene nodes through
+`Children()`. The rule for your own composites is the one in
+[What a widget must do](#what-a-widget-must-do).
 
 ## Selection and hover in a VirtualGrid
 
