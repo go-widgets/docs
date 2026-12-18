@@ -71,9 +71,10 @@ sechs 64-Bit-Linux-Architekturen, und alle neunzehn hatten eine Schranke bei 100
 Anweisungsabdeckung. Die fünf seither hinzugekommenen (`gpupainter`, `lineedit`,
 `shellterm`, 2026-11-09, `vcs`, 2026-11-10, und `vt`, 2026-11-11) tun dasselbe: ein `cross`-Job prüft jede Architektur,
 Tests eingeschlossen. Heute sind es dreiundzwanzig Bibliotheken und Werkzeuge und
-fünfundzwanzig Module.
+sechsundzwanzig Module.
 
-`notch` v0.1.0 wird für linux amd64, arm64 und riscv64, darwin amd64 und arm64 sowie windows amd64 gebaut (12 vet-Konfigurationen); sein Live-Test läuft nur unter macOS, gegen das installierte notchd.
+`notch` v0.1.0 wird für linux amd64, arm64 und riscv64, darwin amd64 und arm64 sowie windows amd64 gebaut (sechs OS/Architektur-Ziele); sein Live-Test läuft nur unter macOS, gegen das installierte notchd.
+
 `app-template` und `gallery` sind Browser-Anwendungen und bauen für `js/wasm`,
 ihr einziges Ziel.
 

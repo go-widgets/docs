@@ -53,9 +53,9 @@ tags: [status]
 | `mvvmlint` | 没有交叉构建 | Linux 覆盖全部六种架构，另有 macOS 和 Windows |
 | `bricolint` | 一个“6 种架构”的步骤实际只构建五种 | 加入 loong64 |
 
-因此，当时全部十七个库和工具都交叉构建到六种 64 位 Linux 架构，全部十九个模块都以 100% 语句覆盖率为门禁。此后新增的五个模块（`gpupainter`、`lineedit`、`shellterm`，2026-11-09，`vcs`，2026-11-10，以及 `vt`，2026-11-11）也一样：`cross` 作业逐个架构检查，包括测试。如今共有二十三个库和工具、二十五个模块。`app-template` 和 `gallery` 是浏览器应用，构建到 `js/wasm`，这是它们唯一的目标。
+因此，当时全部十七个库和工具都交叉构建到六种 64 位 Linux 架构，全部十九个模块都以 100% 语句覆盖率为门禁。此后新增的五个模块（`gpupainter`、`lineedit`、`shellterm`，2026-11-09，`vcs`，2026-11-10，以及 `vt`，2026-11-11）也一样：`cross` 作业逐个架构检查，包括测试。如今共有二十三个库和工具、二十六个模块。`app-template` 和 `gallery` 是浏览器应用，构建到 `js/wasm`，这是它们唯一的目标。
 
-`notch` v0.1.0 构建到 linux amd64、arm64、riscv64，darwin amd64、arm64 和 windows amd64（12 种 vet 配置）；它的实机测试只在 macOS 上运行，针对已安装的 notchd。
+`notch` v0.1.0 构建到 linux amd64、arm64、riscv64，darwin amd64、arm64 和 windows amd64（共六个操作系统/架构目标）；它的实机测试只在 macOS 上运行，针对已安装的 notchd。
 
 ## 安全 {#security}
 
