@@ -67,6 +67,12 @@ de escribir; la autoridad es la lista de etiquetas del propio repositorio.&lt;/p
 &lt;td&gt;&lt;a href="https://pkg.go.dev/github.com/go-widgets/mvvmtk" target="_blank" rel="noopener"&gt;pkg.go.dev&lt;/a&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;a href="https://github.com/go-widgets/notch" target="_blank" rel="noopener"&gt;&lt;code&gt;notch&lt;/code&gt;&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;v0.1.0&lt;/td&gt;
+&lt;td&gt;&lt;a href="https://go-widgets.github.io/docs/0.2/es/surfaces/application/#the-notch"&gt;un cliente del demonio notchd: orejas, notificaciones y menús en el notch del MacBook&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;&lt;a href="https://pkg.go.dev/github.com/go-widgets/notch" target="_blank" rel="noopener"&gt;pkg.go.dev&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;a href="https://github.com/go-widgets/lineedit" target="_blank" rel="noopener"&gt;&lt;code&gt;lineedit&lt;/code&gt;&lt;/a&gt;&lt;/td&gt;
 &lt;td&gt;v0.1.1&lt;/td&gt;
 &lt;td&gt;un editor de línea como modelo puro: historial, búsqueda inversa, completado con Tab; solo la biblioteca estándar&lt;/td&gt;
@@ -168,8 +174,8 @@ de escribir; la autoridad es la lista de etiquetas del propio repositorio.&lt;/p
 &lt;a href="#what-every-module-is-held-to" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ul&gt;
 &lt;li&gt;&lt;code&gt;CGO_ENABLED=0&lt;/code&gt;: nada de cgo, ni de invocar una herramienta de línea de
 comandos en lugar de una biblioteca.&lt;/li&gt;
-&lt;li&gt;Compilación cruzada para amd64, arm64, riscv64, loong64, ppc64le y s390x—esta última big-endian, lo que mantiene honesta cada codificación binaria— y,cuando procede, &lt;code&gt;js/wasm&lt;/code&gt;. Las veintidós bibliotecas y herramientas lo hacen,cada una desde que se añadió o desde el 2026-10-10, lo que sea más reciente; los otros dos son aplicaciones de navegador (&lt;a href="https://go-widgets.github.io/docs/0.2/es/status/#what-ci-does-not-cover-yet"&gt;Estado&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;Una barrera de cobertura de sentencias en la CI: 100 %, en los veinticuatro.Cuando un archivo no puede ejecutarse en una prueba (un bucle de
+&lt;li&gt;Compilación cruzada para amd64, arm64, riscv64, loong64, ppc64le y s390x—esta última big-endian, lo que mantiene honesta cada codificación binaria— y,cuando procede, &lt;code&gt;js/wasm&lt;/code&gt;. Veintidós de las veintitrés bibliotecas y herramientas lo hacen,cada una desde que se añadió o desde el 2026-10-10, lo que sea más reciente; &lt;code&gt;notch&lt;/code&gt; solo se compila para seis destinos de SO/arquitectura, y los otros dos son aplicaciones de navegador en &lt;code&gt;js/wasm&lt;/code&gt; (&lt;a href="https://go-widgets.github.io/docs/0.2/es/status/#what-ci-does-not-cover-yet"&gt;Estado&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;Una barrera de cobertura de sentencias en la CI: 100 % del código que cubre cada barrera, en los veintiséis (&lt;code&gt;desktop&lt;/code&gt; solo protege su paquete &lt;code&gt;./shell&lt;/code&gt;; &lt;code&gt;notch&lt;/code&gt; deja fuera sus archivos específicos de plataforma).Cuando un archivo no puede ejecutarse en una prueba (un bucle de
 navegador, un bucle de ejecución nativo), el módulo indica qué archivo queda
 fuera y por qué. Consulte &lt;a href="https://go-widgets.github.io/docs/0.2/es/status/"&gt;Estado&lt;/a&gt; para las
 excepciones.&lt;/li&gt;

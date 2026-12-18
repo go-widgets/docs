@@ -65,6 +65,12 @@
 &lt;td&gt;&lt;a href="https://pkg.go.dev/github.com/go-widgets/mvvmtk" target="_blank" rel="noopener"&gt;pkg.go.dev&lt;/a&gt;&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;a href="https://github.com/go-widgets/notch" target="_blank" rel="noopener"&gt;&lt;code&gt;notch&lt;/code&gt;&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;v0.1.0&lt;/td&gt;
+&lt;td&gt;&lt;a href="https://go-widgets.github.io/docs/0.2/zh-cn/surfaces/application/#the-notch"&gt;notchd 守护进程的客户端：MacBook 刘海上的耳朵、通知和菜单&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;&lt;a href="https://pkg.go.dev/github.com/go-widgets/notch" target="_blank" rel="noopener"&gt;pkg.go.dev&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;a href="https://github.com/go-widgets/lineedit" target="_blank" rel="noopener"&gt;&lt;code&gt;lineedit&lt;/code&gt;&lt;/a&gt;&lt;/td&gt;
 &lt;td&gt;v0.1.1&lt;/td&gt;
 &lt;td&gt;纯模型的行编辑器：历史记录、反向搜索、Tab 补全；只用标准库&lt;/td&gt;
@@ -165,7 +171,7 @@
 &lt;h2 data-hextra-search-id="what-every-module-is-held-to"&gt;每个模块都必须遵守的约束&lt;span class="hx:absolute hx:-mt-20" id="what-every-module-is-held-to"&gt;&lt;/span&gt;
 &lt;a href="#what-every-module-is-held-to" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ul&gt;
 &lt;li&gt;&lt;code&gt;CGO_ENABLED=0&lt;/code&gt;：不使用 cgo，也不通过调用命令行工具来代替库。&lt;/li&gt;
-&lt;li&gt;交叉编译到 amd64、arm64、riscv64、loong64、ppc64le 和 s390x——最后一个是大端架构，可确保所有线上编码都经得起检验——并在适用时编译到 &lt;code&gt;js/wasm&lt;/code&gt;。全部二十二个库和工具都做到了，各自自加入之日或自 2026-10-10 起，以较晚者为准；另外两个是浏览器应用（&lt;a href="https://go-widgets.github.io/docs/0.2/zh-cn/status/#what-ci-does-not-cover-yet"&gt;状态&lt;/a&gt;）。&lt;/li&gt;
-&lt;li&gt;CI 中的语句覆盖率门禁：二十四个模块全部为 100%。若某个文件无法在测试中运行（浏览器循环、原生运行循环），该模块会说明排除了哪个文件以及原因。例外情况见&lt;a href="https://go-widgets.github.io/docs/0.2/zh-cn/status/"&gt;状态&lt;/a&gt;。&lt;/li&gt;
+&lt;li&gt;交叉编译到 amd64、arm64、riscv64、loong64、ppc64le 和 s390x——最后一个是大端架构，可确保所有线上编码都经得起检验——并在适用时编译到 &lt;code&gt;js/wasm&lt;/code&gt;。二十三个库和工具中有二十二个做到了，各自自加入之日或自 2026-10-10 起，以较晚者为准；&lt;code&gt;notch&lt;/code&gt; 只构建到六个操作系统/架构目标，另外两个是面向 &lt;code&gt;js/wasm&lt;/code&gt; 的浏览器应用（&lt;a href="https://go-widgets.github.io/docs/0.2/zh-cn/status/#what-ci-does-not-cover-yet"&gt;状态&lt;/a&gt;）。&lt;/li&gt;
+&lt;li&gt;CI 中的语句覆盖率门禁：二十六个模块中，各门禁所覆盖的代码全部为 100%（&lt;code&gt;desktop&lt;/code&gt; 的门禁只覆盖 &lt;code&gt;./shell&lt;/code&gt; 包，&lt;code&gt;notch&lt;/code&gt; 排除了平台专用文件）。若某个文件无法在测试中运行（浏览器循环、原生运行循环），该模块会说明排除了哪个文件以及原因。例外情况见&lt;a href="https://go-widgets.github.io/docs/0.2/zh-cn/status/"&gt;状态&lt;/a&gt;。&lt;/li&gt;
 &lt;li&gt;BSD-3-Clause。&lt;/li&gt;
 &lt;/ul&gt;</description></item></channel></rss>

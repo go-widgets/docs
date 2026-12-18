@@ -15,7 +15,7 @@
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;带托盘图标和系统外观的&lt;a href="https://go-widgets.github.io/docs/0.2/zh-cn/surfaces/application/"&gt;应用程序&lt;/a&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;application&lt;/code&gt;、&lt;code&gt;tray&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;application&lt;/code&gt;、&lt;code&gt;tray&lt;/code&gt;、&lt;code&gt;notch&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;像素&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;

@@ -15,7 +15,7 @@
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;트레이 아이콘과 시스템 모양을 갖춘 &lt;a href="https://go-widgets.github.io/docs/0.2/ko/surfaces/application/"&gt;애플리케이션&lt;/a&gt;&lt;/td&gt;
-&lt;td&gt;&lt;code&gt;application&lt;/code&gt;, &lt;code&gt;tray&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;application&lt;/code&gt;, &lt;code&gt;tray&lt;/code&gt;, &lt;code&gt;notch&lt;/code&gt;&lt;/td&gt;
 &lt;td&gt;픽셀&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
