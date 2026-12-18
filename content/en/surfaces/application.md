@@ -196,6 +196,28 @@ hangs and nothing panics. Text and icon sizes are checked against notchd's limit
 anything is sent. Tests use a fake notchd over a temporary Unix socket; a
 `-tags live` test talks to the installed daemon.
 
+## notchterm, an application on the notch {#notchterm}
+
+[`go-widgets/notchterm`](https://github.com/go-widgets/notchterm) is a
+Quake-style drop-down terminal tied to the MacBook notch: a global hot key
+(`ctrl+grave` by default) slides a panel down from under the notch, a login
+shell runs in it on a pty, and the same key slides it away. It is an
+application, not a library of this organisation's module list: the emulation is
+[`vt`](https://github.com/go-widgets/vt) (bytes in, cells out), and the window,
+the hot key and the notch ear are AppKit reached from Go alone through purego,
+with no cgo.
+
+Install it from the `.dmg` attached to each
+[release](https://github.com/go-widgets/notchterm/releases/latest) (one per
+architecture, with a SHA-256). The app is **signed ad hoc**, with no Apple
+Developer ID and no notarization, so on first launch macOS asks you to confirm
+it under System Settings, Privacy & Security, **Open Anyway**; the README has
+the steps. There is no `.pkg` installer yet.
+
+Its flags: `--hotkey`, `--width` and `--height` (fractions of the screen),
+`--shell`, `--font`, `--font-size`, `--no-ear` and `--no-motion`. The input and
+parse path is fuzzed (`FuzzStream`, `FuzzKeys`) with a committed corpus.
+
 ## Native dialogs
 
 `application.OpenFile`, `SaveFile`, `Alert` and `Confirm` show the platform's own
