@@ -9,7 +9,7 @@ tags: [surfaces, back-ends]
 | 서피스 | 모듈 | 페인터 |
 |---|---|---|
 | X11, Wayland, macOS, Windows의 [네이티브 창]({{< relref "/surfaces/native-window.md" >}}) | `window` | 픽셀 |
-| 트레이 아이콘과 시스템 모양을 갖춘 [애플리케이션]({{< relref "/surfaces/application.md" >}}) | `application`, `tray` | 픽셀 |
+| 트레이 아이콘과 시스템 모양을 갖춘 [애플리케이션]({{< relref "/surfaces/application.md" >}}) | `application`, `tray`, `notch` | 픽셀 |
 | [브라우저 탭]({{< relref "/surfaces/browser.md" >}}): 일반 `<canvas>` | `webcanvas` 또는 `window` | 픽셀 |
 | [브라우저 데스크톱]({{< relref "/surfaces/browser.md#a-window-on-the-wasmdesk-desktop" >}}): wasmdesk 컴포지터의 창 | `window` (wasmbox) | 픽셀 |
 | [터미널]({{< relref "/surfaces/terminal.md" >}}) | `tui` | 셀 |

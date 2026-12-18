@@ -72,8 +72,10 @@ Así, las diecisiete bibliotecas y herramientas se compilaban entonces de forma 
 para las seis arquitecturas Linux de 64 bits, y los diecinueve módulos tenían
 una barrera del 100 % de cobertura de sentencias. Los cinco añadidos desde entonces
 (`gpupainter`, `lineedit`, `shellterm`, 2026-11-09, `vcs`, 2026-11-10, y `vt`, 2026-11-11) hacen lo mismo: un job `cross`
-comprueba cada arquitectura, pruebas incluidas. Hoy son veintidós bibliotecas y
-herramientas y veinticuatro módulos.
+comprueba cada arquitectura, pruebas incluidas. Hoy son veintitrés bibliotecas y
+herramientas y veinticinco módulos.
+
+`notch` v0.1.0 se compila para linux amd64, arm64 y riscv64, darwin amd64 y arm64, y windows amd64 (12 configuraciones de vet); su prueba en vivo solo se ejecuta en macOS, contra el notchd instalado.
 `app-template` y `gallery` son aplicaciones de navegador y se compilan para
 `js/wasm`, que es su único destino.
 

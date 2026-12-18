@@ -1,7 +1,7 @@
 ---
 title: "Modules"
 weight: 50
-description: "Les vingt-quatre modules de go-widgets, le rôle de chacun, et où se trouvent sa source et sa référence d'API."
+description: "Les vingt-cinq modules de go-widgets, le rôle de chacun, et où se trouvent sa source et sa référence d'API."
 tags: [modules]
 ---
 
@@ -21,6 +21,7 @@ rédaction — la liste des étiquettes du dépôt lui-même fait foi.
 | [`isoicons`](https://github.com/go-widgets/isoicons) | v0.4.0 | jeux d'icônes isométriques (cloud-native, AWS) pour les diagrammes isométriques de la boîte à outils | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/isoicons) |
 | [`mvvm`](https://github.com/go-widgets/mvvm) | v0.15.0 | [observables, commandes, binders, annulation]({{< relref "/state/mvvm.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvm) |
 | [`mvvmtk`](https://github.com/go-widgets/mvvmtk) | v0.15.0 | [des binders en un appel pour les widgets de la boîte à outils]({{< relref "/state/mvvm.md#mvvmtk-one-call-per-widget" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvmtk) |
+| [`notch`](https://github.com/go-widgets/notch) | v0.1.0 | [un client du démon notchd : oreilles, notifications et menus sur l'encoche du MacBook]({{< relref "/surfaces/application.md#the-notch" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/notch) |
 | [`lineedit`](https://github.com/go-widgets/lineedit) | v0.1.1 | un éditeur de ligne en pur modèle : historique, recherche inversée, complétion par Tab ; bibliothèque standard seule | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/lineedit) |
 | [`vt`](https://github.com/go-widgets/vt) | v0.1.0 | un émulateur de terminal en pur modèle : ECMA-48 et le sous-ensemble xterm, des octets en entrée, des cellules en sortie ; ne répond à rien ; bibliothèque standard seule | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vt) |
 | [`vcs`](https://github.com/go-widgets/vcs) | v0.1.0 | l'état de chaque fichier d'une arborescence de travail, et un registre de pilotes ; bibliothèque standard seule. Le pilote git est le module imbriqué `vcs/git` (`git/v0.1.0`) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vcs) |
@@ -44,9 +45,9 @@ rédaction — la liste des étiquettes du dépôt lui-même fait foi.
   d'une bibliothèque.
 - Compilé de manière croisée pour amd64, arm64, riscv64, loong64, ppc64le et s390x — ce dernier
   en gros-boutiste, ce qui garde chaque encodage binaire honnête — et, quand cela
-  s'applique, `js/wasm`. Les vingt-deux bibliothèques et outils le font tous, chacun depuis son ajout ou depuis le 2026-10-10, selon la date la plus récente ;
+  s'applique, `js/wasm`. Les vingt-trois bibliothèques et outils le font tous, chacun depuis son ajout ou depuis le 2026-10-10, selon la date la plus récente ;
   les deux autres sont des applications de navigateur ([État]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
-- Une barrière de couverture des instructions dans la CI : 100 %, dans les vingt-quatre. Quand un
+- Une barrière de couverture des instructions dans la CI : 100 %, dans les vingt-cinq. Quand un
   fichier ne peut pas s'exécuter dans un test (une boucle de navigateur, une boucle d'exécution native), le module
   indique quel fichier est laissé de côté et pourquoi. Voir [État]({{< relref "/status.md" >}})
   pour les exceptions.

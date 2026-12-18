@@ -1,7 +1,7 @@
 ---
 title: "モジュール"
 weight: 50
-description: "go-widgets の 24 個のモジュールについて、それぞれの用途と、ソースおよび API リファレンスの場所を示します。"
+description: "go-widgets の 25 個のモジュールについて、それぞれの用途と、ソースおよび API リファレンスの場所を示します。"
 tags: [modules]
 ---
 
@@ -18,6 +18,7 @@ API リファレンスは [pkg.go.dev](https://pkg.go.dev/) がソースから�
 | [`isoicons`](https://github.com/go-widgets/isoicons) | v0.4.0 | ツールキットのアイソメトリック図のための、アイソメトリックアイコンパック（クラウドネイティブ、AWS） | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/isoicons) |
 | [`mvvm`](https://github.com/go-widgets/mvvm) | v0.15.0 | [オブザーバブル、コマンド、バインダ、undo]({{< relref "/state/mvvm.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvm) |
 | [`mvvmtk`](https://github.com/go-widgets/mvvmtk) | v0.15.0 | [ツールキットのウィジェット向けの 1 呼び出しバインダ]({{< relref "/state/mvvm.md#mvvmtk-one-call-per-widget" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvmtk) |
+| [`notch`](https://github.com/go-widgets/notch) | v0.1.0 | [notchd デーモンのクライアント: MacBook のノッチ上のイヤー、通知、メニュー]({{< relref "/surfaces/application.md#the-notch" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/notch) |
 | [`lineedit`](https://github.com/go-widgets/lineedit) | v0.1.1 | 純粋なモデルとしての行エディタ。履歴、逆方向検索、Tab 補完。標準ライブラリのみ | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/lineedit) |
 | [`vt`](https://github.com/go-widgets/vt) | v0.1.0 | 純粋なモデルとしての端末エミュレータ。ECMA-48 と xterm のサブセット、バイト列を入力しセルを出力。何も応答しない。標準ライブラリのみ | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vt) |
 | [`vcs`](https://github.com/go-widgets/vcs) | v0.1.0 | 作業ツリーの各ファイルがどの状態にあるかと、ドライバのレジストリ。標準ライブラリのみ。git ドライバはネストされたモジュール `vcs/git`（`git/v0.1.0`） | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vcs) |
@@ -38,6 +39,6 @@ API リファレンスは [pkg.go.dev](https://pkg.go.dev/) がソースから�
 ## すべてのモジュールが守る条件 {#what-every-module-is-held-to}
 
 - `CGO_ENABLED=0`: cgo は使わず、ライブラリの代わりにコマンドラインツールを呼び出すこともしません。
-- amd64、arm64、riscv64、loong64、ppc64le、s390x にクロスコンパイルします。最後のものはビッグエンディアンで、あらゆるワイヤエンコーディングの正しさを保つ助けになります。該当する場合は `js/wasm` にも対応します。22 個のライブラリとツールすべてが、追加された日か 2026-10-10 のいずれか遅い方以降これを満たしています。残りの 2 つはブラウザアプリケーションです（[状況]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})）。
-- CI でのステートメントカバレッジのゲート: 24 個すべてで 100% です。テストで実行できないファイル（ブラウザのループ、ネイティブの実行ループ）がある場合、モジュール側でどのファイルを除外しているか、およびその理由を明記しています。例外については [状況]({{< relref "/status.md" >}}) を参照してください。
+- amd64、arm64、riscv64、loong64、ppc64le、s390x にクロスコンパイルします。最後のものはビッグエンディアンで、あらゆるワイヤエンコーディングの正しさを保つ助けになります。該当する場合は `js/wasm` にも対応します。23 個のライブラリとツールすべてが、追加された日か 2026-10-10 のいずれか遅い方以降これを満たしています。残りの 2 つはブラウザアプリケーションです（[状況]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})）。
+- CI でのステートメントカバレッジのゲート: 25 個すべてで 100% です。テストで実行できないファイル（ブラウザのループ、ネイティブの実行ループ）がある場合、モジュール側でどのファイルを除外しているか、およびその理由を明記しています。例外については [状況]({{< relref "/status.md" >}}) を参照してください。
 - BSD-3-Clause。

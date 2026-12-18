@@ -132,6 +132,32 @@ t.Run() // blocks on the platform's loop until Quit
 
 `(*Tray).Notify(tray.Notification{Title, Body, OnClick})`는 네이티브 시스템 알림을 띄웁니다. macOS에서는 UNUserNotificationCenter, Linux에서는 `org.freedesktop.Notifications`, Windows에서는 Shell_NotifyIcon 풍선입니다. 제목은 최대 63룬, 본문은 최대 255룬입니다(`MaxNotificationTitle`, `MaxNotificationBody`). 제목이 비어 있으면 `ErrEmptyTitle`입니다. 오류는 원인을 알려 줍니다. `ErrNoNotifier`(백엔드 없음), `ErrNotRunning`, `ErrNotBundled`(macOS는 앱 번들에만 전달함), `ErrNotAuthorized`(사용자가 거부함). `tray.NewHeadless()`는 보낸 내용을 테스트용으로 `Headless.Notified`에 기록합니다.
 
+## 노치 {#the-notch}
+
+노치가 있는 MacBook에서는 여러 애플리케이션이 [notchd](https://github.com/go-macos/notchd) 데몬을 통해 노치를 공유할 수 있습니다. 각 애플리케이션은 양쪽에 *이어*(아이콘과 짧은 텍스트)를 표시하거나, 알림을 띄우거나, 사용자에게 메뉴에서 고르도록 요청합니다. [`go-widgets/notch`](https://github.com/go-widgets/notch)는 go-widgets 쪽 구성 요소로, 그리기 표면이 아니라 이 데몬의 클라이언트이며 뷰모델로 제공됩니다. `tray`에 넣지 않고 별도 모듈로 둔 이유는 connect-go와 protobuf가 필요한데, OS별 트레이 백엔드가 이를 끌어안아서는 안 되기 때문입니다.
+
+```go
+q := mvvm.NewQueue(wake) // wake: ask the UI loop for a frame
+m, _ := notch.New(notch.Config{App: "My App", Queue: q})
+m.OnMenu(func(path []string) { /* the user's choice, on the UI goroutine */ })
+_ = m.SetEar(notch.Left, notch.Ear{Icon: notch.Symbol("bolt.fill"), Text: "42%"})
+_ = m.Start() // never blocks: dials, registers, reconnects when notchd restarts
+defer m.Close()
+
+if err := m.Notify(notch.Notification{Text: "Build finished", Duration: 3 * time.Second}, nil); errors.Is(err, notch.ErrUnavailable) {
+	// not attached yet: retry when Status becomes Attached
+}
+
+// each frame, on the UI goroutine:
+q.Drain()
+```
+
+`Start`는 세션이 연결되기 전에 반환하므로, 곧바로 호출한 `Notify`는 `ErrUnavailable`을 돌려줍니다. `Status`가 `Attached`가 되면 다시 보내세요.
+
+`Status`, `Reason`, `Left`, `Right`, `Evicted`, `LastError`는 바인딩할 수 있는 옵저버블입니다. UI 고루틴 밖에서 일어난 일은 전달한 `mvvm.Queue`를 통해 돌아오며 프레임마다 비워지므로, 핸들러는 위젯이 있는 곳에서 실행됩니다.
+
+노치가 없거나(소켓을 설정하지 않은 다른 모든 OS) notchd가 실행 중이지 않으면 상태는 이유와 함께 `Unavailable`이 됩니다. `Notify`와 `ShowMenu`는 오류를 반환하고, 설정한 이어는 notchd가 나타날 때까지 기억되며, 멈추거나 패닉하는 일은 없습니다. 텍스트와 아이콘 크기는 무엇이든 보내기 전에 notchd의 한도에 맞춰 검사됩니다. 테스트는 임시 Unix 소켓 위의 가짜 notchd를 사용하며, `-tags live` 테스트는 설치된 데몬과 통신합니다.
+
 ## 네이티브 대화상자
 
 `application.OpenFile`, `SaveFile`, `Alert`, `Confirm`은 플랫폼 고유의 대화상자를 표시합니다. macOS에서는 NSOpenPanel, NSSavePanel, NSAlert, GTK에서는 GtkFileDialog와 GtkAlertDialog(GTK 4.10 이상), Windows에서는 IFileDialog와 TaskDialog를 사용합니다.

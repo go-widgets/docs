@@ -152,6 +152,50 @@ ou un service headless passe `WithBackend(tray.NewHeadless())`.
 
 `(*Tray).Notify(tray.Notification{Title, Body, OnClick})` émet une notification système native : UNUserNotificationCenter sous macOS, `org.freedesktop.Notifications` sous Linux, une bulle Shell_NotifyIcon sous Windows. Le titre fait au plus 63 runes et le corps 255 (`MaxNotificationTitle`, `MaxNotificationBody`) ; un titre vide donne `ErrEmptyTitle`. Les erreurs nomment la cause : `ErrNoNotifier` (aucun back-end), `ErrNotRunning`, `ErrNotBundled` (macOS ne délivre que pour un paquet d'application) et `ErrNotAuthorized` (l'utilisateur a refusé). `tray.NewHeadless()` enregistre ce qui a été envoyé dans `Headless.Notified`, pour les tests.
 
+## L'encoche {#the-notch}
+
+Sur un MacBook doté d'une encoche, plusieurs applications peuvent la partager
+grâce au démon [notchd](https://github.com/go-macos/notchd) : chacune affiche
+une *oreille* (une icône et un court texte) de chaque côté, lève une
+notification, ou demande à l'utilisateur de choisir dans un menu.
+[`go-widgets/notch`](https://github.com/go-widgets/notch) est le côté
+go-widgets : un client de ce démon plutôt qu'une surface de dessin, sous forme
+de view-model. C'est un module à part, hors de `tray`, parce qu'il a besoin de
+connect-go et de protobuf, qu'un back-end de zone de notification propre à
+chaque OS ne doit pas embarquer.
+
+```go
+q := mvvm.NewQueue(wake) // wake: ask the UI loop for a frame
+m, _ := notch.New(notch.Config{App: "My App", Queue: q})
+m.OnMenu(func(path []string) { /* the user's choice, on the UI goroutine */ })
+_ = m.SetEar(notch.Left, notch.Ear{Icon: notch.Symbol("bolt.fill"), Text: "42%"})
+_ = m.Start() // never blocks: dials, registers, reconnects when notchd restarts
+defer m.Close()
+
+if err := m.Notify(notch.Notification{Text: "Build finished", Duration: 3 * time.Second}, nil); errors.Is(err, notch.ErrUnavailable) {
+	// not attached yet: retry when Status becomes Attached
+}
+
+// each frame, on the UI goroutine:
+q.Drain()
+```
+
+`Start` rend la main avant que la session soit attachée : un `Notify` juste
+après répond `ErrUnavailable` ; renvoyez-le quand `Status` devient `Attached`.
+
+`Status`, `Reason`, `Left`, `Right`, `Evicted` et `LastError` sont des
+observables auxquelles se lier. Ce qui se passe hors de la goroutine de
+l'interface revient par la `mvvm.Queue` que vous fournissez, vidée à chaque
+image : un gestionnaire s'exécute donc là où vivent les widgets.
+
+Sans encoche (tout autre OS, sauf si un socket est configuré) ou sans notchd en
+cours d'exécution, le statut est `Unavailable` avec une raison : `Notify` et
+`ShowMenu` renvoient une erreur, les oreilles définies sont conservées jusqu'à
+l'apparition de notchd, rien ne se bloque et rien ne panique. Les tailles de
+texte et d'icône sont vérifiées par rapport aux limites de notchd avant tout
+envoi. Les tests utilisent un faux notchd sur un socket Unix temporaire ; un
+test `-tags live` parle au démon installé.
+
 ## Boîtes de dialogue natives
 
 `application.OpenFile`, `SaveFile`, `Alert` et `Confirm` affichent les boîtes de dialogue propres à la plateforme : NSOpenPanel, NSSavePanel et NSAlert sous macOS, GtkFileDialog et GtkAlertDialog (GTK 4.10 ou plus) sous GTK, IFileDialog et TaskDialog sous Windows.

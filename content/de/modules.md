@@ -1,7 +1,7 @@
 ---
 title: "Module"
 weight: 50
-description: "Die vierundzwanzig Module von go-widgets, wofür jedes da ist und wo seine Quellen und seine API-Referenz liegen."
+description: "Die fünfundzwanzig Module von go-widgets, wofür jedes da ist und wo seine Quellen und seine API-Referenz liegen."
 tags: [module]
 ---
 
@@ -21,6 +21,7 @@ Schreibens – maßgeblich ist die Tag-Liste des jeweiligen Repositorys.
 | [`isoicons`](https://github.com/go-widgets/isoicons) | v0.4.0 | isometrische Icon-Pakete (Cloud-native, AWS) für die isometrischen Diagramme des Toolkits | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/isoicons) |
 | [`mvvm`](https://github.com/go-widgets/mvvm) | v0.15.0 | [Observables, Commands, Binder, Rückgängig]({{< relref "/state/mvvm.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvm) |
 | [`mvvmtk`](https://github.com/go-widgets/mvvmtk) | v0.15.0 | [Binder mit einem Aufruf für Toolkit-Widgets]({{< relref "/state/mvvm.md#mvvmtk-one-call-per-widget" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvmtk) |
+| [`notch`](https://github.com/go-widgets/notch) | v0.1.0 | [ein Client des Daemons notchd: Ohren, Benachrichtigungen und Menüs auf der Notch des MacBooks]({{< relref "/surfaces/application.md#the-notch" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/notch) |
 | [`lineedit`](https://github.com/go-widgets/lineedit) | v0.1.1 | ein Zeileneditor als reines Modell: Verlauf, Rückwärtssuche, Tab-Vervollständigung; nur die Standardbibliothek | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/lineedit) |
 | [`vt`](https://github.com/go-widgets/vt) | v0.1.0 | ein Terminalemulator als reines Modell: ECMA-48 und die xterm-Teilmenge, Bytes hinein, Zellen heraus; antwortet auf nichts; nur die Standardbibliothek | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vt) |
 | [`vcs`](https://github.com/go-widgets/vcs) | v0.1.0 | welchen Zustand jede Datei eines Arbeitsverzeichnisses hat, und eine Registry für Treiber; nur die Standardbibliothek. Der Git-Treiber ist das verschachtelte Modul `vcs/git` (`git/v0.1.0`) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vcs) |
@@ -44,9 +45,9 @@ Schreibens – maßgeblich ist die Tag-Liste des jeweiligen Repositorys.
   einer Bibliothek.
 - Cross-kompiliert für amd64, arm64, riscv64, loong64, ppc64le und s390x – letzteres
   Big-Endian, was jede Wire-Kodierung ehrlich hält – und, wo es zutrifft,
-  `js/wasm`. Alle zweiundzwanzig Bibliotheken und Werkzeuge tun das, jedes seit seiner Aufnahme oder seit dem 2026-10-10, je nachdem, was später liegt;
+  `js/wasm`. Alle dreiundzwanzig Bibliotheken und Werkzeuge tun das, jedes seit seiner Aufnahme oder seit dem 2026-10-10, je nachdem, was später liegt;
   die übrigen zwei sind Browser-Anwendungen ([Stand]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
-- Eine Schranke für die Anweisungsabdeckung in der CI: 100 %, bei allen vierundzwanzig. Wo eine
+- Eine Schranke für die Anweisungsabdeckung in der CI: 100 %, bei allen fünfundzwanzig. Wo eine
   Datei nicht in einem Test laufen kann (eine Browser-Schleife, eine native Run-Loop), sagt das Modul,
   welche Datei ausgenommen ist und warum. Die Ausnahmen stehen unter [Stand]({{< relref "/status.md" >}}).
 - BSD-3-Clause.
