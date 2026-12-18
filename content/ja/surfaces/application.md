@@ -130,6 +130,32 @@ t.Run() // blocks on the platform's loop until Quit
 
 `(*Tray).Notify(tray.Notification{Title, Body, OnClick})` はネイティブのシステム通知を出します。macOS では UNUserNotificationCenter、Linux では `org.freedesktop.Notifications`、Windows では Shell_NotifyIcon のバルーンです。タイトルは最大 63 ルーン、本文は最大 255 ルーンです（`MaxNotificationTitle`、`MaxNotificationBody`）。タイトルが空だと `ErrEmptyTitle` になります。エラーは原因を示します。`ErrNoNotifier`（バックエンドなし）、`ErrNotRunning`、`ErrNotBundled`（macOS はアプリバンドルにだけ配信します）、`ErrNotAuthorized`（ユーザーが拒否）。`tray.NewHeadless()` は送られた内容をテスト用に `Headless.Notified` に記録します。
 
+## ノッチ {#the-notch}
+
+ノッチのある MacBook では、複数のアプリケーションが [notchd](https://github.com/go-macos/notchd) デーモンを介してノッチを共有できます。各アプリケーションは両側に*イヤー*（アイコンと短いテキスト）を表示したり、通知を出したり、メニューからの選択をユーザーに求めたりします。[`go-widgets/notch`](https://github.com/go-widgets/notch) は go-widgets 側で、描画サーフェスではなくこのデーモンのクライアントであり、ビューモデルとして提供されます。`tray` には含めず独立したモジュールにしているのは、connect-go と protobuf を必要とするためで、OS ごとのトレイバックエンドにそれらを持たせるべきではないからです。
+
+```go
+q := mvvm.NewQueue(wake) // wake: ask the UI loop for a frame
+m, _ := notch.New(notch.Config{App: "My App", Queue: q})
+m.OnMenu(func(path []string) { /* the user's choice, on the UI goroutine */ })
+_ = m.SetEar(notch.Left, notch.Ear{Icon: notch.Symbol("bolt.fill"), Text: "42%"})
+_ = m.Start() // never blocks: dials, registers, reconnects when notchd restarts
+defer m.Close()
+
+if err := m.Notify(notch.Notification{Text: "Build finished", Duration: 3 * time.Second}, nil); errors.Is(err, notch.ErrUnavailable) {
+	// not attached yet: retry when Status becomes Attached
+}
+
+// each frame, on the UI goroutine:
+q.Drain()
+```
+
+`Start` はセッションが接続される前に戻るため、直後の `Notify` は `ErrUnavailable` を返します。`Status` が `Attached` になったら再度送ってください。
+
+`Status`、`Reason`、`Left`、`Right`、`Evicted`、`LastError` はバインドできるオブザーバブルです。UI ゴルーチン以外で起きたことは、渡した `mvvm.Queue` を通って戻り、フレームごとに処理されるので、ハンドラはウィジェットのある場所で実行されます。
+
+ノッチがない場合（ソケットを設定していない限り、ほかのすべての OS）や notchd が動いていない場合、ステータスは理由付きの `Unavailable` になります。`Notify` と `ShowMenu` はエラーを返し、設定したイヤーは notchd が現れるまで保持され、ハングもパニックも起きません。テキストとアイコンのサイズは、送信前に notchd の上限に照らして検査されます。テストは一時的な Unix ソケット上の偽の notchd を使い、`-tags live` のテストはインストール済みのデーモンと通信します。
+
 ## ネイティブダイアログ
 
 `application.OpenFile`、`SaveFile`、`Alert`、`Confirm` は、プラットフォーム固有のダイアログを表示します。macOS では NSOpenPanel、NSSavePanel、NSAlert、GTK では GtkFileDialog と GtkAlertDialog（GTK 4.10 以降）、Windows では IFileDialog と TaskDialog を使います。

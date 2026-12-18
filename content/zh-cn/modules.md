@@ -1,7 +1,7 @@
 ---
 title: "模块"
 weight: 50
-description: "go-widgets 的二十四个模块，各自的用途，以及源码和 API 参考文档所在的位置。"
+description: "go-widgets 的二十六个模块，各自的用途，以及源码和 API 参考文档所在的位置。"
 tags: [modules]
 ---
 
@@ -18,6 +18,7 @@ API 参考文档由 [pkg.go.dev](https://pkg.go.dev/) 根据源码生成，并�
 | [`isoicons`](https://github.com/go-widgets/isoicons) | v0.4.0 | 等距图标包（云原生、AWS），供工具包的等距图使用 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/isoicons) |
 | [`mvvm`](https://github.com/go-widgets/mvvm) | v0.15.0 | [可观察对象、命令、绑定器、撤销]({{< relref "/state/mvvm.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvm) |
 | [`mvvmtk`](https://github.com/go-widgets/mvvmtk) | v0.15.0 | [面向工具包控件的一行式绑定器]({{< relref "/state/mvvm.md#mvvmtk-one-call-per-widget" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvmtk) |
+| [`notch`](https://github.com/go-widgets/notch) | v0.1.0 | [notchd 守护进程的客户端：MacBook 刘海上的耳朵、通知和菜单]({{< relref "/surfaces/application.md#the-notch" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/notch) |
 | [`lineedit`](https://github.com/go-widgets/lineedit) | v0.1.1 | 纯模型的行编辑器：历史记录、反向搜索、Tab 补全；只用标准库 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/lineedit) |
 | [`vt`](https://github.com/go-widgets/vt) | v0.1.0 | 纯模型的终端模拟器：ECMA-48 与 xterm 子集，输入字节、输出单元格；不回应任何内容；只用标准库 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vt) |
 | [`vcs`](https://github.com/go-widgets/vcs) | v0.1.0 | 工作树中每个文件处于什么状态，以及驱动注册表；只用标准库。git 驱动是嵌套模块 `vcs/git`（`git/v0.1.0`） | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vcs) |
@@ -38,6 +39,6 @@ API 参考文档由 [pkg.go.dev](https://pkg.go.dev/) 根据源码生成，并�
 ## 每个模块都必须遵守的约束 {#what-every-module-is-held-to}
 
 - `CGO_ENABLED=0`：不使用 cgo，也不通过调用命令行工具来代替库。
-- 交叉编译到 amd64、arm64、riscv64、loong64、ppc64le 和 s390x——最后一个是大端架构，可确保所有线上编码都经得起检验——并在适用时编译到 `js/wasm`。全部二十二个库和工具都做到了，各自自加入之日或自 2026-10-10 起，以较晚者为准；另外两个是浏览器应用（[状态]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})）。
-- CI 中的语句覆盖率门禁：二十四个模块全部为 100%。若某个文件无法在测试中运行（浏览器循环、原生运行循环），该模块会说明排除了哪个文件以及原因。例外情况见[状态]({{< relref "/status.md" >}})。
+- 交叉编译到 amd64、arm64、riscv64、loong64、ppc64le 和 s390x——最后一个是大端架构，可确保所有线上编码都经得起检验——并在适用时编译到 `js/wasm`。二十三个库和工具中有二十二个做到了，各自自加入之日或自 2026-10-10 起，以较晚者为准；`notch` 只构建到六个操作系统/架构目标，另外两个是面向 `js/wasm` 的浏览器应用（[状态]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})）。
+- CI 中的语句覆盖率门禁：二十六个模块中，各门禁所覆盖的代码全部为 100%（`desktop` 的门禁只覆盖 `./shell` 包，`notch` 排除了平台专用文件）。若某个文件无法在测试中运行（浏览器循环、原生运行循环），该模块会说明排除了哪个文件以及原因。例外情况见[状态]({{< relref "/status.md" >}})。
 - BSD-3-Clause。

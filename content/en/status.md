@@ -70,9 +70,13 @@ So all seventeen libraries and tools then cross-built for the six 64-bit
 Linux architectures, and all nineteen gated at 100% statement coverage. The
 five added since (`gpupainter`, `lineedit`, `shellterm`, 2026-11-09, `vcs`,
 2026-11-10, and `vt`, 2026-11-11) do the same: a `cross` job vets each architecture, tests included,
-so it is twenty-two libraries and tools and twenty-four modules today.
+so it is twenty-three libraries and tools and twenty-six modules today.
 `app-template` and `gallery` are browser applications and build for `js/wasm`,
 which is their only target.
+
+`notch` v0.1.0 is built for linux amd64, arm64 and riscv64, darwin amd64 and
+arm64, and windows amd64 (six OS/arch targets); its live test runs on macOS
+only, against the installed notchd.
 
 ## Security {#security}
 

@@ -9,7 +9,7 @@ tags: [surfaces, back-ends]
 | サーフェス | モジュール | ペインタ |
 |---|---|---|
 | X11、Wayland、macOS、Windows の[ネイティブウィンドウ]({{< relref "/surfaces/native-window.md" >}}) | `window` | ピクセル |
-| トレイアイコンとシステムの外観を備えた[アプリケーション]({{< relref "/surfaces/application.md" >}}) | `application`, `tray` | ピクセル |
+| トレイアイコンとシステムの外観を備えた[アプリケーション]({{< relref "/surfaces/application.md" >}}) | `application`, `tray`, `notch` | ピクセル |
 | [ブラウザのタブ]({{< relref "/surfaces/browser.md" >}})：素の `<canvas>` | `webcanvas`、または `window` | ピクセル |
 | [ブラウザ上のデスクトップ]({{< relref "/surfaces/browser.md#a-window-on-the-wasmdesk-desktop" >}})：wasmdesk コンポジターのウィンドウ | `window`（wasmbox） | ピクセル |
 | [ターミナル]({{< relref "/surfaces/terminal.md" >}}) | `tui` | セル |

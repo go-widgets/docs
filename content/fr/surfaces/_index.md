@@ -9,7 +9,7 @@ tags: [surfaces, back-ends]
 | Surface | Module | Painter |
 |---|---|---|
 | [Une fenêtre native]({{< relref "/surfaces/native-window.md" >}}) sur X11, Wayland, macOS, Windows | `window` | pixels |
-| [Une application]({{< relref "/surfaces/application.md" >}}) avec une icône de zone de notification et l'apparence du système | `application`, `tray` | pixels |
+| [Une application]({{< relref "/surfaces/application.md" >}}) avec une icône de zone de notification et l'apparence du système | `application`, `tray`, `notch` | pixels |
 | [Un onglet de navigateur]({{< relref "/surfaces/browser.md" >}}) : un simple `<canvas>` | `webcanvas`, ou `window` | pixels |
 | [Un bureau dans le navigateur]({{< relref "/surfaces/browser.md#a-window-on-the-wasmdesk-desktop" >}}) : une fenêtre du compositeur wasmdesk | `window` (wasmbox) | pixels |
 | [Un terminal]({{< relref "/surfaces/terminal.md" >}}) | `tui` | cellules |

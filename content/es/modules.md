@@ -1,7 +1,7 @@
 ---
 title: "Módulos"
 weight: 50
-description: "Los veinticuatro módulos de go-widgets, para qué sirve cada uno y dónde están su código fuente y su referencia de API."
+description: "Los veintiséis módulos de go-widgets, para qué sirve cada uno y dónde están su código fuente y su referencia de API."
 tags: [módulos]
 ---
 
@@ -21,6 +21,7 @@ de escribir; la autoridad es la lista de etiquetas del propio repositorio.
 | [`isoicons`](https://github.com/go-widgets/isoicons) | v0.4.0 | paquetes de iconos isométricos (cloud-native, AWS) para los diagramas isométricos del toolkit | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/isoicons) |
 | [`mvvm`](https://github.com/go-widgets/mvvm) | v0.15.0 | [observables, comandos, binders, deshacer]({{< relref "/state/mvvm.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvm) |
 | [`mvvmtk`](https://github.com/go-widgets/mvvmtk) | v0.15.0 | [binders de una sola llamada para los widgets del toolkit]({{< relref "/state/mvvm.md#mvvmtk-one-call-per-widget" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvmtk) |
+| [`notch`](https://github.com/go-widgets/notch) | v0.1.0 | [un cliente del demonio notchd: orejas, notificaciones y menús en el notch del MacBook]({{< relref "/surfaces/application.md#the-notch" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/notch) |
 | [`lineedit`](https://github.com/go-widgets/lineedit) | v0.1.1 | un editor de línea como modelo puro: historial, búsqueda inversa, completado con Tab; solo la biblioteca estándar | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/lineedit) |
 | [`vt`](https://github.com/go-widgets/vt) | v0.1.0 | un emulador de terminal como modelo puro: ECMA-48 y el subconjunto de xterm, bytes de entrada, celdas de salida; no responde a nada; solo la biblioteca estándar | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vt) |
 | [`vcs`](https://github.com/go-widgets/vcs) | v0.1.0 | en qué estado está cada archivo de un árbol de trabajo, y un registro de controladores; solo la biblioteca estándar. El controlador de git es el módulo anidado `vcs/git` (`git/v0.1.0`) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vcs) |
@@ -44,9 +45,9 @@ de escribir; la autoridad es la lista de etiquetas del propio repositorio.
   comandos en lugar de una biblioteca.
 - Compilación cruzada para amd64, arm64, riscv64, loong64, ppc64le y s390x
   —esta última big-endian, lo que mantiene honesta cada codificación binaria— y,
-  cuando procede, `js/wasm`. Las veintidós bibliotecas y herramientas lo hacen,
-  cada una desde que se añadió o desde el 2026-10-10, lo que sea más reciente; los otros dos son aplicaciones de navegador ([Estado]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
-- Una barrera de cobertura de sentencias en la CI: 100 %, en los veinticuatro.
+  cuando procede, `js/wasm`. Veintidós de las veintitrés bibliotecas y herramientas lo hacen,
+  cada una desde que se añadió o desde el 2026-10-10, lo que sea más reciente; `notch` solo se compila para seis destinos de SO/arquitectura, y los otros dos son aplicaciones de navegador en `js/wasm` ([Estado]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
+- Una barrera de cobertura de sentencias en la CI: 100 % del código que cubre cada barrera, en los veintiséis (`desktop` solo protege su paquete `./shell`; `notch` deja fuera sus archivos específicos de plataforma).
   Cuando un archivo no puede ejecutarse en una prueba (un bucle de
   navegador, un bucle de ejecución nativo), el módulo indica qué archivo queda
   fuera y por qué. Consulte [Estado]({{< relref "/status.md" >}}) para las

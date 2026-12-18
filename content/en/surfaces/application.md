@@ -174,11 +174,16 @@ _ = m.SetEar(notch.Left, notch.Ear{Icon: notch.Symbol("bolt.fill"), Text: "42%"}
 _ = m.Start() // never blocks: dials, registers, reconnects when notchd restarts
 defer m.Close()
 
-m.Notify(notch.Notification{Text: "Build finished", Duration: 3 * time.Second}, nil)
+if err := m.Notify(notch.Notification{Text: "Build finished", Duration: 3 * time.Second}, nil); errors.Is(err, notch.ErrUnavailable) {
+	// not attached yet: retry when Status becomes Attached
+}
 
 // each frame, on the UI goroutine:
 q.Drain()
 ```
+
+`Start` returns before the session is attached, so a `Notify` right after it
+answers `ErrUnavailable`; send it again when `Status` becomes `Attached`.
 
 `Status`, `Reason`, `Left`, `Right`, `Evicted` and `LastError` are observables
 to bind to. What happens off the UI goroutine returns through the `mvvm.Queue`

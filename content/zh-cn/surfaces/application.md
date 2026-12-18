@@ -119,6 +119,32 @@ t.Run() // blocks on the platform's loop until Quit
 
 `(*Tray).Notify(tray.Notification{Title, Body, OnClick})` 发出一条原生系统通知：macOS 上是 UNUserNotificationCenter，Linux 上是 `org.freedesktop.Notifications`，Windows 上是 Shell_NotifyIcon 气泡。标题最多 63 个 rune，正文最多 255 个（`MaxNotificationTitle`、`MaxNotificationBody`）；标题为空则返回 `ErrEmptyTitle`。这些错误会指明原因：`ErrNoNotifier`（没有后端）、`ErrNotRunning`、`ErrNotBundled`（macOS 只为应用包投递）以及 `ErrNotAuthorized`（用户拒绝）。`tray.NewHeadless()` 会把发出的内容记录在 `Headless.Notified` 中，供测试使用。
 
+## 刘海 {#the-notch}
+
+在带刘海的 MacBook 上，多个应用程序可以通过 [notchd](https://github.com/go-macos/notchd) 守护进程共享它：每个应用在两侧各显示一只*耳朵*（一个图标和一小段文字），发出通知，或请用户从菜单中选择。[`go-widgets/notch`](https://github.com/go-widgets/notch) 是 go-widgets 这一侧，它是该守护进程的客户端而不是绘制表面，以视图模型的形式提供。它是独立的模块，不属于 `tray`，因为它需要 connect-go 和 protobuf，而各操作系统的托盘后端不应带上它们。
+
+```go
+q := mvvm.NewQueue(wake) // wake: ask the UI loop for a frame
+m, _ := notch.New(notch.Config{App: "My App", Queue: q})
+m.OnMenu(func(path []string) { /* the user's choice, on the UI goroutine */ })
+_ = m.SetEar(notch.Left, notch.Ear{Icon: notch.Symbol("bolt.fill"), Text: "42%"})
+_ = m.Start() // never blocks: dials, registers, reconnects when notchd restarts
+defer m.Close()
+
+if err := m.Notify(notch.Notification{Text: "Build finished", Duration: 3 * time.Second}, nil); errors.Is(err, notch.ErrUnavailable) {
+	// not attached yet: retry when Status becomes Attached
+}
+
+// each frame, on the UI goroutine:
+q.Drain()
+```
+
+`Start` 在会话连上之前就返回，因此紧接着调用的 `Notify` 会返回 `ErrUnavailable`；等 `Status` 变为 `Attached` 后再发送一次。
+
+`Status`、`Reason`、`Left`、`Right`、`Evicted` 和 `LastError` 是可以绑定的 observable。发生在 UI goroutine 之外的事情会通过你传入的 `mvvm.Queue` 返回，并在每一帧清空，因此处理函数在控件所在的地方运行。
+
+没有刘海（任何其他操作系统，除非配置了套接字）或 notchd 没有运行时，状态为带原因的 `Unavailable`：`Notify` 和 `ShowMenu` 返回错误，你设置的耳朵会被记住，直到 notchd 出现，不会卡住，也不会 panic。文字和图标的大小在发送任何内容之前，会先对照 notchd 的限制检查。测试使用临时 Unix 套接字上的假 notchd；`-tags live` 测试则与已安装的守护进程通信。
+
 ## 原生对话框
 
 `application.OpenFile`、`SaveFile`、`Alert` 和 `Confirm` 显示平台自带的对话框：macOS 上是 NSOpenPanel、NSSavePanel 和 NSAlert，GTK 上是 GtkFileDialog 和 GtkAlertDialog（GTK 4.10 或更高），Windows 上是 IFileDialog 和 TaskDialog。

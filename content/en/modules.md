@@ -1,7 +1,7 @@
 ---
 title: "Modules"
 weight: 50
-description: "The twenty-four modules of go-widgets, what each one is for, and where its source and API reference live."
+description: "The twenty-six modules of go-widgets, what each one is for, and where its source and API reference live."
 tags: [modules]
 ---
 
@@ -21,6 +21,7 @@ writing — the repository's own tag list is the authority.
 | [`isoicons`](https://github.com/go-widgets/isoicons) | v0.4.0 | isometric icon packs (cloud-native, AWS) for the toolkit's isometric diagrams | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/isoicons) |
 | [`mvvm`](https://github.com/go-widgets/mvvm) | v0.15.0 | [observables, commands, binders, undo]({{< relref "/state/mvvm.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvm) |
 | [`mvvmtk`](https://github.com/go-widgets/mvvmtk) | v0.15.0 | [one-call binders for toolkit widgets]({{< relref "/state/mvvm.md#mvvmtk-one-call-per-widget" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/mvvmtk) |
+| [`notch`](https://github.com/go-widgets/notch) | v0.1.0 | [a client of the notchd daemon: ears, notifications and menus on the MacBook notch]({{< relref "/surfaces/application.md#the-notch" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/notch) |
 | [`lineedit`](https://github.com/go-widgets/lineedit) | v0.1.1 | a line editor as a pure model: history, reverse search, Tab completion; standard library only | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/lineedit) |
 | [`vt`](https://github.com/go-widgets/vt) | v0.1.0 | a terminal emulator as a pure model: ECMA-48 and the xterm subset, bytes in, cells out; answers nothing; standard library only | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vt) |
 | [`vcs`](https://github.com/go-widgets/vcs) | v0.1.0 | what state each file of a working tree is in, and a registry of drivers; standard library only. The git driver is the nested module `vcs/git` (`git/v0.1.0`) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/vcs) |
@@ -44,9 +45,9 @@ writing — the repository's own tag list is the authority.
   of a library.
 - Cross-compiled for amd64, arm64, riscv64, loong64, ppc64le and s390x — the
   last big-endian, which keeps every wire encoding honest — and, where it
-  applies, `js/wasm`. All twenty-two libraries and tools do, each since it was added or since 2026-10-10, whichever is later;
-  the other two are browser applications ([Status]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
-- A statement-coverage gate in CI: 100%, in all twenty-four. Where a
+  applies, `js/wasm`. Twenty-two of the twenty-three libraries and tools do, each since it was added or since 2026-10-10, whichever is later;
+  `notch` is built for six OS/arch targets only, and the other two are browser applications `js/wasm` ([Status]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
+- A statement-coverage gate in CI: 100% of the code each gate covers, in all twenty-six (`desktop` gates only its `./shell` package; `notch` leaves its platform-specific files out). Where a
   file cannot run in a test (a browser loop, a native run loop), the module
   says which file is left out and why. See [Status]({{< relref "/status.md" >}})
   for the exceptions.

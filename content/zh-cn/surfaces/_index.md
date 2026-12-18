@@ -9,7 +9,7 @@ tags: [surfaces, back-ends]
 | 绘制表面 | 模块 | 绘制器 |
 |---|---|---|
 | X11、Wayland、macOS、Windows 上的[原生窗口]({{< relref "/surfaces/native-window.md" >}}) | `window` | 像素 |
-| 带托盘图标和系统外观的[应用程序]({{< relref "/surfaces/application.md" >}}) | `application`、`tray` | 像素 |
+| 带托盘图标和系统外观的[应用程序]({{< relref "/surfaces/application.md" >}}) | `application`、`tray`、`notch` | 像素 |
 | [浏览器标签页]({{< relref "/surfaces/browser.md" >}})：一个普通的 `<canvas>` | `webcanvas` 或 `window` | 像素 |
 | [浏览器桌面]({{< relref "/surfaces/browser.md#a-window-on-the-wasmdesk-desktop" >}})：wasmdesk 合成器的一个窗口 | `window`（wasmbox） | 像素 |
 | [终端]({{< relref "/surfaces/terminal.md" >}}) | `tui` | 单元格 |
