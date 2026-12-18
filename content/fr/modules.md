@@ -47,7 +47,7 @@ rédaction — la liste des étiquettes du dépôt lui-même fait foi.
   en gros-boutiste, ce qui garde chaque encodage binaire honnête — et, quand cela
   s'applique, `js/wasm`. Vingt-deux des vingt-trois bibliothèques et outils le font, chacun depuis son ajout ou depuis le 2026-10-10, selon la date la plus récente ;
   `notch` n'est construit que pour six cibles OS/architecture, et les deux autres sont des applications de navigateur en `js/wasm` ([État]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
-- Une barrière de couverture des instructions dans la CI : 100 %, dans les vingt-six. Quand un
+- Une barrière de couverture des instructions dans la CI : 100 % du code que chaque barrière couvre, dans les vingt-six (`desktop` ne garde que son paquet `./shell` ; `notch` laisse de côté ses fichiers propres à une plateforme). Quand un
   fichier ne peut pas s'exécuter dans un test (une boucle de navigateur, une boucle d'exécution native), le module
   indique quel fichier est laissé de côté et pourquoi. Voir [État]({{< relref "/status.md" >}})
   pour les exceptions.

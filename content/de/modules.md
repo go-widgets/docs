@@ -47,7 +47,7 @@ Schreibens – maßgeblich ist die Tag-Liste des jeweiligen Repositorys.
   Big-Endian, was jede Wire-Kodierung ehrlich hält – und, wo es zutrifft,
   `js/wasm`. Zweiundzwanzig der dreiundzwanzig Bibliotheken und Werkzeuge tun das, jedes seit seiner Aufnahme oder seit dem 2026-10-10, je nachdem, was später liegt;
   `notch` wird nur für sechs OS/Architektur-Ziele gebaut, und die übrigen zwei sind Browser-Anwendungen für `js/wasm` ([Stand]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
-- Eine Schranke für die Anweisungsabdeckung in der CI: 100 %, bei allen sechsundzwanzig. Wo eine
+- Eine Schranke für die Anweisungsabdeckung in der CI: 100 % des jeweils erfassten Codes, bei allen sechsundzwanzig (`desktop` sichert nur das Paket `./shell` ab; `notch` lässt seine plattformspezifischen Dateien aus). Wo eine
   Datei nicht in einem Test laufen kann (eine Browser-Schleife, eine native Run-Loop), sagt das Modul,
   welche Datei ausgenommen ist und warum. Die Ausnahmen stehen unter [Stand]({{< relref "/status.md" >}}).
 - BSD-3-Clause.

@@ -47,7 +47,7 @@ writing — the repository's own tag list is the authority.
   last big-endian, which keeps every wire encoding honest — and, where it
   applies, `js/wasm`. Twenty-two of the twenty-three libraries and tools do, each since it was added or since 2026-10-10, whichever is later;
   `notch` is built for six OS/arch targets only, and the other two are browser applications `js/wasm` ([Status]({{< relref "/status.md#what-ci-does-not-cover-yet" >}})).
-- A statement-coverage gate in CI: 100%, in all twenty-six. Where a
+- A statement-coverage gate in CI: 100% of the code each gate covers, in all twenty-six (`desktop` gates only its `./shell` package; `notch` leaves its platform-specific files out). Where a
   file cannot run in a test (a browser loop, a native run loop), the module
   says which file is left out and why. See [Status]({{< relref "/status.md" >}})
   for the exceptions.
