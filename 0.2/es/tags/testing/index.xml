@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/es/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>es</language><atom:link href="https://go-widgets.github.io/docs/0.2/es/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>Daño autodeclarado</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</guid><description>
 &lt;p&gt;Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.432.1 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
+v0.437.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
@@ -137,8 +137,24 @@ como un número de píxeles distintos en ese paso.&lt;/p&gt;
 &lt;td&gt;el conjunto de &lt;code&gt;TextView&lt;/code&gt;, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor sin desplazamiento daña solo las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del cursor (toolkit v0.433.0; 11330 px en lugar de 236269 px en una vista de 517x457 px), véase más abajo&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Table&lt;/code&gt;, &lt;code&gt;TreeView&lt;/code&gt;, &lt;code&gt;TreeTable&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;selección, edición de celdas, desplazamiento, ordenación, cambio de tamaño de columnas, expandir y contraer, eliminación o reordenación de filas, foco, el indicador de soltar. Un movimiento de la selección daña solo la fila antigua y la nueva (toolkit v0.436.0), véase más abajo&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;LogView&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;filas añadidas, desplazamiento, expulsión, cambio de tamaño. Una adición sin desplazamiento daña solo las filas nuevas y la franja de la barra de desplazamiento (toolkit v0.437.0), véase más abajo&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;escrituras, desplazamiento, cambio de tamaño, selección. Una escritura daña una banda por fila modificada (toolkit v0.437.0), véase más abajo&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;SetCell&lt;/code&gt;, selección, el editor en línea, desplazamiento, foco, cambio de tamaño. &lt;code&gt;SetCell&lt;/code&gt; daña solo las celdas visibles cuyo valor cambió (toolkit v0.437.0), véase más abajo&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualList&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;desplazamiento con rueda y por programa, y cada cambio de su modelo&lt;/td&gt;
+&lt;td&gt;desplazamiento con rueda y por programa, y cada cambio de su modelo. Reemplazar un elemento con &lt;code&gt;mvvm.ListReplace&lt;/code&gt; daña solo su fila si su altura no cambia (toolkit v0.435.0), véase más abajo&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;&lt;/td&gt;
@@ -229,6 +245,62 @@ data-copied-label="¡Copiado!"
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;/div&gt;
+&lt;h2 data-hextra-search-id="table-tree-row-damage"&gt;Table, TreeView y TreeTable: daño por filas&lt;span class="hx:absolute hx:-mt-20" id="table-tree-row-damage"&gt;&lt;/span&gt;
+&lt;a href="#table-tree-row-damage" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.436.0, &lt;code&gt;Table&lt;/code&gt;, &lt;code&gt;TreeView&lt;/code&gt; y &lt;code&gt;TreeTable&lt;/code&gt; notifican su propio
+daño igual que &lt;code&gt;ListBox&lt;/code&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Un movimiento de la selección (tecla de flecha, clic, &lt;code&gt;Selected().Set&lt;/code&gt;, una
+edición de selección múltiple) daña solo la fila antigua y la nueva. Si
+cambian más de 8 filas, se repinta todo el widget.&lt;/li&gt;
+&lt;li&gt;Una edición de celda daña su fila.&lt;/li&gt;
+&lt;li&gt;El desplazamiento, la ordenación, el cambio de tamaño de columnas, expandir y
+contraer, la eliminación o reordenación de filas, el foco y el indicador de
+soltar repintan todo el widget.&lt;/li&gt;
+&lt;li&gt;Las filas fuera de la ventana no notifican nada, y los rectángulos se recortan
+al widget.&lt;/li&gt;
+&lt;li&gt;Un host que edita &lt;code&gt;Rows&lt;/code&gt;, &lt;code&gt;Columns&lt;/code&gt; o los &lt;code&gt;Cells&lt;/code&gt;, &lt;code&gt;Label&lt;/code&gt; o &lt;code&gt;Children&lt;/code&gt; de un
+nodo en el sitio debe llamar él mismo a &lt;code&gt;MarkDirty()&lt;/code&gt; (o a &lt;code&gt;Scene.Invalidate&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 data-hextra-search-id="logview-terminal-spreadsheet"&gt;LogView, Terminal y Spreadsheet&lt;span class="hx:absolute hx:-mt-20" id="logview-terminal-spreadsheet"&gt;&lt;/span&gt;
+&lt;a href="#logview-terminal-spreadsheet" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.437.0, estos tres notifican su propio daño:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;LogView&lt;/code&gt;&lt;/strong&gt;: una adición sin desplazamiento daña solo las filas nuevas, más
+la franja de la barra de desplazamiento cuando crece. Un desplazamiento, una
+expulsión o un cambio de tamaño daña toda la vista.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/strong&gt;: una escritura daña una banda por fila modificada, de la primera
+a la última celda modificada, incluidas las celdas del cursor. Un
+desplazamiento o un cambio de tamaño daña toda la vista, y un cambio de
+selección las celdas cuyo resaltado cambió. Cada glifo se recorta a su celda,como en &lt;code&gt;TerminalView&lt;/code&gt;, de modo que un glifo ancho o proporcional no puede salir
+de la celda dañada. Un host que escribe directamente en &lt;code&gt;Screen()&lt;/code&gt; o cambia&lt;code&gt;Palette&lt;/code&gt; debe llamar él mismo a &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt; daña las celdas visibles cuyo valor cambió,dependientes incluidas, y toda la hoja si cambian más de 8. Un movimiento de la
+selección daña la celda antigua y la nueva y sus cabeceras, una pulsación en el
+editor la celda editada; un desplazamiento, un cambio de foco o un cambio de
+tamaño daña toda la hoja. El editor en línea se dimensiona a su celda al abrirse
+y su propio daño (una pulsación, un parpadeo del cursor) se reenvía al host
+mediante &lt;code&gt;SetDamageSink&lt;/code&gt;, en las coordenadas de la hoja.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 data-hextra-search-id="virtuallist-replace"&gt;VirtualList: reemplazar un elemento&lt;span class="hx:absolute hx:-mt-20" id="virtuallist-replace"&gt;&lt;/span&gt;
+&lt;a href="#virtuallist-replace" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.435.0, reemplazar un elemento del modelo de una&lt;code&gt;virtual.VirtualList&lt;/code&gt; (&lt;code&gt;mvvm.ListReplace&lt;/code&gt;) cuya altura de fila no cambia daña solo
+esa fila. El índice de alturas y el desplazamiento quedan intactos. Una altura
+distinta reconstruye el índice de alturas y daña toda la lista, como antes.Medido con &lt;code&gt;SelfDamageVirtualList&lt;/code&gt; (medianas de 10 ejecuciones): la ruta de la
+escena pasa de 222,1 us a 107,1 us (2,06x), y de 104 B/op y 2 allocs/op a 8 B/op
+y 1 alloc/op.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;RowRect(i)&lt;/code&gt; da el rectángulo local de la fila &lt;code&gt;i&lt;/code&gt;, recortado al viewport, y&lt;code&gt;MarkRowDirty(i)&lt;/code&gt; daña solo esa fila, como &lt;code&gt;VirtualGrid.CellRect&lt;/code&gt; y&lt;code&gt;MarkCellDirty&lt;/code&gt;. Una lista no tiene selección ni hover propios: un host que
+guarda alguno de los dos llama a &lt;code&gt;MarkRowDirty(i)&lt;/code&gt; para la fila que dejó y la que
+alcanzó.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;RowHeight&lt;/code&gt; se vuelve a leer en un reemplazo solo para la fila reemplazada. Si
+depende de un estado ajeno al elemento, llame a &lt;code&gt;InvalidateHeights()&lt;/code&gt; cuando ese
+estado cambie. Relee todas las alturas de fila, conserva la misma fila superior,limita el desplazamiento dentro de ella a su nueva altura y daña toda la lista.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="composite-forwarding"&gt;Los compuestos reenvían el daño de sus hijos&lt;span class="hx:absolute hx:-mt-20" id="composite-forwarding"&gt;&lt;/span&gt;
+&lt;a href="#composite-forwarding" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.434.0, los compuestos que guardan un widget que notifica por sí
+mismo como campo privado, que no es un nodo de la escena mediante &lt;code&gt;Children()&lt;/code&gt;,reenvían el daño de ese hijo a la escena a través de &lt;code&gt;OffsetSink&lt;/code&gt;, en las
+coordenadas del padre. Antes lo perdían: el hijo notificaba a un destino que
+nadie había conectado. Ahora lo hacen estos widgets: &lt;code&gt;FileChooser&lt;/code&gt; (la lista y la
+entrada de ruta), &lt;code&gt;ColumnBrowser&lt;/code&gt; (cada lista de columna), &lt;code&gt;FileTree&lt;/code&gt; (el editor
+de renombrar o crear), &lt;code&gt;Agenda&lt;/code&gt; y &lt;code&gt;AgendaSidebar&lt;/code&gt; (los editores en línea),&lt;code&gt;Spreadsheet&lt;/code&gt; (el editor de celda), &lt;code&gt;Table&lt;/code&gt; (el editor de celda en línea) y&lt;code&gt;MarkdownEditor&lt;/code&gt; (su vista &lt;code&gt;Source&lt;/code&gt;; la vista previa se daña cuando cambia el
+origen). &lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt; y &lt;code&gt;ForgePane&lt;/code&gt; no necesitaron nada, porque
+sus hijos son nodos de la escena mediante &lt;code&gt;Children()&lt;/code&gt;. La regla para sus propios
+compuestos es la de &lt;a href="#what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;/a&gt;.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Selección y hover en una VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) notifica por sí misma el desplazamiento
 y los cambios de modelo, pero no tiene selección ni hover propios: ese estado
