@@ -167,22 +167,27 @@ as a view-model. It is a module of its own, not part of `tray`, because it
 needs connect-go and protobuf, which a per-OS tray back-end should not carry.
 
 ```go
-m, _ := notch.New(notch.Config{App: "My App"})
-m.Start() // never blocks: dials, registers, reconnects when notchd restarts
+q := mvvm.NewQueue(wake) // wake: ask the UI loop for a frame
+m, _ := notch.New(notch.Config{App: "My App", Queue: q})
+m.OnMenu(func(path []string) { /* the user's choice, on the UI goroutine */ })
+_ = m.SetEar(notch.Left, notch.Ear{Icon: notch.Symbol("bolt.fill"), Text: "42%"})
+_ = m.Start() // never blocks: dials, registers, reconnects when notchd restarts
 defer m.Close()
 
-m.SetEar(notch.Left, notch.Ear{Icon: notch.Symbol("bolt.fill"), Text: "42%"})
 m.Notify(notch.Notification{Text: "Build finished", Duration: 3 * time.Second}, nil)
-m.OnMenu(func(path []string) { /* the user's choice */ })
+
+// each frame, on the UI goroutine:
+q.Drain()
 ```
 
 `Status`, `Reason`, `Left`, `Right`, `Evicted` and `LastError` are observables
-to bind to. What happens off the UI goroutine returns through an `mvvm.Queue`,
-so a handler runs where the widgets live.
+to bind to. What happens off the UI goroutine returns through the `mvvm.Queue`
+you pass in, drained each frame, so a handler runs where the widgets live.
 
-Without a notch (any other OS) or without notchd running, the status is
-`Unavailable` with a reason: a request returns an error, nothing hangs and
-nothing panics. Text and icon sizes are checked against notchd's limits before
+Without a notch (any other OS, unless a socket is configured) or without notchd
+running, the status is `Unavailable` with a reason: `Notify` and `ShowMenu`
+return an error, ears you set are remembered until notchd appears, nothing
+hangs and nothing panics. Text and icon sizes are checked against notchd's limits before
 anything is sent. Tests use a fake notchd over a temporary Unix socket; a
 `-tags live` test talks to the installed daemon.
 
