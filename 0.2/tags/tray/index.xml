@@ -208,6 +208,18 @@ running, the status is &lt;code&gt;Unavailable&lt;/code&gt; with a reason: &lt;c
 return an error, ears you set are remembered until notchd appears, nothing
 hangs and nothing panics. Text and icon sizes are checked against notchd&amp;rsquo;s limits before
 anything is sent. Tests use a fake notchd over a temporary Unix socket; a&lt;code&gt;-tags live&lt;/code&gt; test talks to the installed daemon.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="notchterm"&gt;notchterm, an application on the notch&lt;span class="hx:absolute hx:-mt-20" id="notchterm"&gt;&lt;/span&gt;
+&lt;a href="#notchterm" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;a href="https://github.com/go-widgets/notchterm" target="_blank" rel="noopener"&gt;&lt;code&gt;go-widgets/notchterm&lt;/code&gt;&lt;/a&gt; is a
+Quake-style drop-down terminal tied to the MacBook notch: a global hot key(&lt;code&gt;ctrl+grave&lt;/code&gt; by default) slides a panel down from under the notch, a login
+shell runs in it on a pty, and the same key slides it away. It is an
+application, not a library of this organisation&amp;rsquo;s module list: the emulation is&lt;a href="https://github.com/go-widgets/vt" target="_blank" rel="noopener"&gt;&lt;code&gt;vt&lt;/code&gt;&lt;/a&gt; (bytes in, cells out), and the window,the hot key and the notch ear are AppKit reached from Go alone through purego,with no cgo.&lt;/p&gt;
+&lt;p&gt;Install it from the &lt;code&gt;.dmg&lt;/code&gt; attached to each&lt;a href="https://github.com/go-widgets/notchterm/releases/latest" target="_blank" rel="noopener"&gt;release&lt;/a&gt; (one per
+architecture, with a SHA-256). The app is &lt;strong&gt;signed ad hoc&lt;/strong&gt;, with no Apple
+Developer ID and no notarization, so on first launch macOS asks you to confirm
+it under System Settings, Privacy &amp;amp; Security, &lt;strong&gt;Open Anyway&lt;/strong&gt;; the README has
+the steps. There is no &lt;code&gt;.pkg&lt;/code&gt; installer yet.&lt;/p&gt;
+&lt;p&gt;Its flags: &lt;code&gt;--hotkey&lt;/code&gt;, &lt;code&gt;--width&lt;/code&gt; and &lt;code&gt;--height&lt;/code&gt; (fractions of the screen),&lt;code&gt;--shell&lt;/code&gt;, &lt;code&gt;--font&lt;/code&gt;, &lt;code&gt;--font-size&lt;/code&gt;, &lt;code&gt;--no-ear&lt;/code&gt; and &lt;code&gt;--no-motion&lt;/code&gt;. The input and
+parse path is fuzzed (&lt;code&gt;FuzzStream&lt;/code&gt;, &lt;code&gt;FuzzKeys&lt;/code&gt;) with a committed corpus.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="native-dialogs"&gt;Native dialogs&lt;span class="hx:absolute hx:-mt-20" id="native-dialogs"&gt;&lt;/span&gt;
 &lt;a href="#native-dialogs" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;application.OpenFile&lt;/code&gt;, &lt;code&gt;SaveFile&lt;/code&gt;, &lt;code&gt;Alert&lt;/code&gt; and &lt;code&gt;Confirm&lt;/code&gt; show the platform&amp;rsquo;s own
 dialogs: NSOpenPanel, NSSavePanel and NSAlert on macOS, GtkFileDialog and
