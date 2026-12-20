@@ -684,7 +684,7 @@ Kanten, 32 Anschlüsse pro Seite, Koordinaten innerhalb von ±1e6 (&lt;code&gt;N
 Knoten und ein Listenelement pro sichtbarer Kante.&lt;/p&gt;</description></item><item><title>Selbstgemeldete Schäden</title><link>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</guid><description>
 &lt;p&gt;Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung &lt;code&gt;Scene.Invalidate&lt;/code&gt; aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.438.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
+toolkit v0.424.0 bis v0.439.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Was ein Widget tun muss&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt; genau einmal einbetten und nach jeder Änderung an dem, was das
@@ -1014,12 +1014,17 @@ Schreiben eines Elements an Ort und Stelle nicht, ebensowenig das Neubefüllen
 mit gleicher Länge über demselben Array (&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;).Ein Funktionsfeld (&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;) wird nur gegen nil
 verglichen: Setzen oder Löschen wird bemerkt, der Austausch einer Funktion
 gegen eine andere nicht. &lt;code&gt;Font&lt;/code&gt; wird nicht verglichen. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt;
-ebenfalls nicht: rufen Sie &lt;code&gt;InvalidateHeights()&lt;/code&gt; auf. &lt;code&gt;virtual.CardList&lt;/code&gt; erbt
-die Prüfung nur für die Felder von &lt;code&gt;VirtualList&lt;/code&gt;; weisen Sie seine eigenen&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt;, &lt;code&gt;CardRender&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;/&lt;code&gt;FetchingBottom&lt;/code&gt; und&lt;code&gt;TopLabel&lt;/code&gt;/&lt;code&gt;BottomLabel&lt;/code&gt; zu und rufen Sie dann &lt;code&gt;MarkDirty()&lt;/code&gt; auf. Ist&lt;code&gt;CacheKey&lt;/code&gt; gesetzt, muss der Schlüssel auch &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; und alles
-abdecken, was &lt;code&gt;CardRender&lt;/code&gt; zeichnet; sonst kann &lt;code&gt;MarkDirty()&lt;/code&gt; die alte
-zwischengespeicherte Kachel neu zeichnen.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Kosten.&lt;/strong&gt; Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet etwa
-4 bis 6 ns pro abgefragtem Widget.&lt;/li&gt;
+ebenfalls nicht: rufen Sie &lt;code&gt;InvalidateHeights()&lt;/code&gt; auf. &lt;code&gt;virtual.CardList&lt;/code&gt; prüft
+ab v0.439.0 auch seine eigenen Felder: &lt;code&gt;Selected&lt;/code&gt;,&lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt; sowie ob &lt;code&gt;Dimmed&lt;/code&gt;
+und &lt;code&gt;CardRender&lt;/code&gt; nil sind. Der Austausch einer Funktion gegen eine andere
+braucht weiterhin &lt;code&gt;MarkDirty()&lt;/code&gt;. Ist &lt;code&gt;CacheKey&lt;/code&gt; gesetzt, muss der Schlüssel
+auch &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; und alles abdecken, was &lt;code&gt;CardRender&lt;/code&gt; zeichnet: ein
+zugewiesenes Feld wird ohne &lt;code&gt;MarkDirty()&lt;/code&gt; gemeldet, aber eine Zeile, deren
+Schlüssel sich nicht geändert hat, kommt aus ihrer zwischengespeicherten
+Kachel. &lt;code&gt;CardList.Tick&lt;/code&gt; meldet nur den Spinner jedes aktiven Streifens, dessen
+Phase sich bewegt hat.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Kosten.&lt;/strong&gt; Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet
+etwa 4-6 ns pro abgefragtem Widget.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Auswahl und Hover in einem VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) meldet Scrollen und Modelländerungen

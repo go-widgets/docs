@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Scene</title><link>https://go-widgets.github.io/docs/0.2/ko/tags/scene/</link><description>Recent content in Scene on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>ko</language><atom:link href="https://go-widgets.github.io/docs/0.2/ko/tags/scene/index.xml" rel="self" type="application/rss+xml"/><item><title>자체 보고 손상</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</guid><description>
 &lt;p&gt;위젯은 변경할 때마다 애플리케이션이 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.438.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
+v0.439.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt;를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다&lt;code&gt;MarkDirty()&lt;/code&gt;(위젯 전체) 또는 &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;를 호출합니다. &lt;code&gt;r&lt;/code&gt;은 위젯의
@@ -299,10 +299,13 @@ data-copied-label="복사됨!"
 비교됩니다. 교체, 확장, 비우기는 감지되지만 요소를 그 자리에서 쓰는 것은
 감지되지 않고, 같은 길이로 같은 배열에 다시 채우는 것(&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;)도 감지되지 않습니다. func 필드(&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;)는 nil과만 비교됩니다. 설정하거나 지우는
 것은 감지되지만 한 func를 다른 func로 바꾸는 것은 감지되지 않습니다. &lt;code&gt;Font&lt;/code&gt;는
-비교되지 않습니다. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt;도 비교되지 않으므로&lt;code&gt;InvalidateHeights()&lt;/code&gt;를 호출하세요. &lt;code&gt;virtual.CardList&lt;/code&gt;가 물려받는 것은&lt;code&gt;VirtualList&lt;/code&gt; 필드에 대한 검사뿐입니다. 자체 &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt;,&lt;code&gt;CardRender&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;/&lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;/&lt;code&gt;BottomLabel&lt;/code&gt;은 대입한
-뒤 &lt;code&gt;MarkDirty()&lt;/code&gt;를 호출하세요. &lt;code&gt;CacheKey&lt;/code&gt;를 설정했다면 키가 &lt;code&gt;Selected&lt;/code&gt;,&lt;code&gt;Dimmed&lt;/code&gt;, &lt;code&gt;CardRender&lt;/code&gt;가 그리는 모든 것을 포함해야 합니다. 그렇지 않으면&lt;code&gt;MarkDirty()&lt;/code&gt;가 캐시된 이전 타일을 다시 그릴 수 있습니다.&lt;/li&gt;
+비교되지 않습니다. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt;도 비교되지 않으므로&lt;code&gt;InvalidateHeights()&lt;/code&gt;를 호출하세요. &lt;code&gt;virtual.CardList&lt;/code&gt;는 v0.439.0부터
+자체 필드도 검사합니다. 대상은 &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;,&lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt;, 그리고 &lt;code&gt;Dimmed&lt;/code&gt;와 &lt;code&gt;CardRender&lt;/code&gt;가 nil인지 여부입니다.한 func를 다른 func로 바꾸는 경우에는 여전히 &lt;code&gt;MarkDirty()&lt;/code&gt;가 필요합니다.&lt;code&gt;CacheKey&lt;/code&gt;를 설정했다면 키가 &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt;, &lt;code&gt;CardRender&lt;/code&gt;가 그리는 모든
+것을 포함해야 합니다. 대입한 필드는 &lt;code&gt;MarkDirty()&lt;/code&gt; 없이도 보고되지만, 키가
+바뀌지 않은 행은 캐시된 타일에서 그려집니다. &lt;code&gt;CardList.Tick&lt;/code&gt;은 위상이 움직인
+각 활성 띠의 스피너만 보고합니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;비용.&lt;/strong&gt; 바뀐 것이 없으면 아무것도 할당하지 않습니다. 유휴 프레임은 확인하는
-위젯 하나당 약 4~6 ns가 듭니다.&lt;/li&gt;
+위젯 하나당 약 4-6 ns가 듭니다.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;VirtualGrid의 선택과 호버&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;(toolkit v0.429.0)는 스크롤과 모델 변경을 스스로

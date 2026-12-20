@@ -226,7 +226,7 @@ aristas, 32 puertos por lado, coordenadas dentro de ±1e6 (&lt;code&gt;NaN&lt;/c
 elemento de lista por arista visible.&lt;/p&gt;</description></item><item><title>Daño autodeclarado</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</guid><description>
 &lt;p&gt;Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.438.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
+v0.439.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
@@ -554,10 +554,12 @@ dirección del primer elemento: reemplazarlo, hacerlo crecer o vaciarlo se
 detecta, pero escribir un elemento en su sitio no, ni tampoco rellenarlo con la
 misma longitud sobre el mismo array (&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;). Un
 campo func (&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;) solo se compara con nil:asignarlo o borrarlo se detecta, cambiar una func por otra no. &lt;code&gt;Font&lt;/code&gt; no se
-compara. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; tampoco: llame a &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; hereda la comprobación solo para los campos de&lt;code&gt;VirtualList&lt;/code&gt;; asigne sus propios &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt;, &lt;code&gt;CardRender&lt;/code&gt;,&lt;code&gt;FetchingTop&lt;/code&gt;/&lt;code&gt;FetchingBottom&lt;/code&gt; y &lt;code&gt;TopLabel&lt;/code&gt;/&lt;code&gt;BottomLabel&lt;/code&gt; y llame después a&lt;code&gt;MarkDirty()&lt;/code&gt;. Si &lt;code&gt;CacheKey&lt;/code&gt; está definido, la clave debe cubrir también&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; y todo lo que pinte &lt;code&gt;CardRender&lt;/code&gt;; si no, &lt;code&gt;MarkDirty()&lt;/code&gt;
-puede volver a dibujar la tarjeta antigua guardada en caché.&lt;/li&gt;
+compara. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; tampoco: llame a &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; comprueba también sus propios campos, desde v0.439.0:&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt; y si&lt;code&gt;Dimmed&lt;/code&gt; y &lt;code&gt;CardRender&lt;/code&gt; son nil. Cambiar una func por otra sigue requiriendo&lt;code&gt;MarkDirty()&lt;/code&gt;. Si &lt;code&gt;CacheKey&lt;/code&gt; está definido, la clave debe cubrir también&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; y todo lo que pinte &lt;code&gt;CardRender&lt;/code&gt;: un campo asignado se
+notifica sin &lt;code&gt;MarkDirty()&lt;/code&gt;, pero una fila cuya clave no cambió se sirve desde
+su tesela en caché. &lt;code&gt;CardList.Tick&lt;/code&gt; señala solo el indicador de carga de cada banda
+activa cuya fase avanzó.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Coste.&lt;/strong&gt; No se reserva memoria si nada cambió; un fotograma en reposo cuesta
-unos 4 a 6 ns por widget consultado.&lt;/li&gt;
+aproximadamente 4-6 ns por widget consultado.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Selección y hover en una VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) notifica por sí misma el desplazamiento
