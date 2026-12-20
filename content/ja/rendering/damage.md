@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 ウィジェットは、変更のたびにアプリケーションが `Scene.Invalidate` を呼ぶ代わりに、
 自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0
-から v0.438.0 で提供されました(設計: go-widgets/toolkit#662)。次の
+から v0.439.0 で提供されました(設計: go-widgets/toolkit#662)。次の
 `Scene.Render` は報告された領域だけを再描画し、1 フレーム内の複数の報告は
 まとめられます。
 
@@ -297,15 +297,17 @@ list.Items = newItems        // これも同様
   (`ItemRenderer`、`Render`、`CacheKey`) は nil との比較だけです。設定や解除は
   検知されますが、ある func を別の func に差し替えても検知されません。`Font` は
   比較されません。`VirtualList.RowHeight` も比較されないため、
-  `InvalidateHeights()` を呼んでください。`virtual.CardList` が継承するのは
-  `VirtualList` のフィールドの検査だけです。固有の `Selected`、`Dimmed`、
-  `CardRender`、`FetchingTop`/`FetchingBottom`、`TopLabel`/`BottomLabel` は
-  代入してから `MarkDirty()` を呼んでください。`CacheKey` を設定している場合、
-  キーは `Selected`、`Dimmed`、`CardRender` が描くすべてを含む必要があります。
-  含まないと、`MarkDirty()` が古いキャッシュ済みタイルを再描画することが
-  あります。
+  `InvalidateHeights()` を呼んでください。`virtual.CardList` は v0.439.0 から
+  固有のフィールドも検査します。対象は `Selected`、`FetchingTop`、
+  `FetchingBottom`、`TopLabel`、`BottomLabel`、そして `Dimmed` と `CardRender`
+  が nil かどうかです。ある func を別の func に差し替える場合は、引き続き
+  `MarkDirty()` が必要です。`CacheKey` を設定している場合、キーは `Selected`、
+  `Dimmed`、`CardRender` が描くすべてを含む必要があります。代入したフィールドは
+  `MarkDirty()` なしで報告されますが、キーが変わらなかった行はキャッシュ済みの
+  タイルから描かれます。`CardList.Tick` が報告するのは、位相が動いた各アクティブ
+  な帯のスピナーだけです。
 - **コスト。** 変更がなければ何も確保しません。アイドルフレームのコストは、
-  確認するウィジェット 1 つあたり約 4〜6 ns です。
+  確認するウィジェット 1 つあたり約 4-6 ns です。
 
 ## VirtualGrid の選択とホバー {#selection-and-hover-in-a-virtualgrid}
 

@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.438.0 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.439.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -320,14 +320,16 @@ list.Items = newItems        // de même
   func (`ItemRenderer`, `Render`, `CacheKey`) n'est comparé qu'à nil : le poser ou
   l'effacer est vu, remplacer une func par une autre ne l'est pas. `Font` n'est
   pas comparé. `VirtualList.RowHeight` non plus : appelez `InvalidateHeights()`.
-  `virtual.CardList` n'hérite de la vérification que pour les champs de
-  `VirtualList` ; affectez ses propres `Selected`, `Dimmed`, `CardRender`,
-  `FetchingTop`/`FetchingBottom` et `TopLabel`/`BottomLabel`, puis appelez
-  `MarkDirty()`. Quand `CacheKey` est défini, la clé doit aussi couvrir
-  `Selected`, `Dimmed` et tout ce que peint `CardRender` ; sinon `MarkDirty()`
-  peut redessiner l'ancienne tuile en cache.
+  `virtual.CardList` vérifie aussi ses propres champs, depuis v0.439.0 :
+  `Selected`, `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel`, et si
+  `Dimmed` et `CardRender` sont nil. Remplacer une func par une autre exige
+  toujours `MarkDirty()`. Quand `CacheKey` est défini, la clé doit aussi couvrir
+  `Selected`, `Dimmed` et tout ce que peint `CardRender` : un champ affecté est
+  signalé sans `MarkDirty()`, mais une ligne dont la clé n'a pas changé est
+  servie depuis sa tuile en cache. `CardList.Tick` ne signale que l'indicateur
+  de chargement de chaque bande active dont la phase a bougé.
 - **Coût.** Rien n'est alloué si rien n'a changé ; une image au repos coûte
-  environ 4 à 6 ns par widget interrogé.
+  environ 4-6 ns par widget interrogé.
 
 ## Sélection et survol dans une VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 

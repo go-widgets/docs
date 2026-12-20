@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.438.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.439.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -296,13 +296,16 @@ list.Items = newItems        // so is this
   `Render`, `CacheKey`) is compared only against nil: setting or clearing it is
   seen, replacing one func by another is not. `Font` is not compared.
   `VirtualList.RowHeight` is not compared either: call `InvalidateHeights()`.
-  `virtual.CardList` inherits the check for the `VirtualList` fields only; assign
-  its own `Selected`, `Dimmed`, `CardRender`, `FetchingTop`/`FetchingBottom` and
-  `TopLabel`/`BottomLabel`, then call `MarkDirty()`. When `CacheKey` is set, the
-  key must also cover `Selected`, `Dimmed` and whatever `CardRender` paints,
-  otherwise `MarkDirty()` can redraw the old cached tile.
-- **Cost.** Nothing is allocated when nothing changed; an idle frame costs about
-  4 to 6 ns per polled widget.
+  `virtual.CardList` checks its own fields too, from v0.439.0: `Selected`,
+  `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel`, and whether
+  `Dimmed` and `CardRender` are nil. Swapping one func for another still needs
+  `MarkDirty()`. With `CacheKey` set, the key must also cover `Selected`,
+  `Dimmed` and whatever `CardRender` paints: an assigned field is reported
+  without `MarkDirty()`, but a row whose key did not change is served from its
+  cached tile. `CardList.Tick` reports only the spinner of each active strip
+  whose phase moved.
+- **Cost.** Nothing is allocated when nothing changed; an idle frame costs roughly
+  4-6 ns per polled widget.
 
 ## Selection and hover in a VirtualGrid
 
