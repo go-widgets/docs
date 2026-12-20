@@ -305,7 +305,8 @@ list.Items = newItems        // igual aquí
   fotograma, antes de pintar, y solo en los widgets que son `DamageReporter`.
   Compare los campos que cambian el aspecto del widget con la copia guardada en la
   llamada anterior y llame a `MarkDirty()` si alguno difiere; la primera llamada
-  solo registra la copia. En régimen estable no debe reservar memoria.
+  solo registra la copia. En régimen estable no debe reservar memoria. La escena
+  no consulta a un hijo que su composite no expone mediante `Children()`.
 - **Sigue necesitando `MarkDirty()`.** Un slice se compara por longitud y
   dirección del primer elemento: reemplazarlo, hacerlo crecer o vaciarlo se
   detecta, pero escribir un elemento en su sitio no, ni tampoco rellenarlo con la
@@ -316,7 +317,9 @@ list.Items = newItems        // igual aquí
   `virtual.CardList` hereda la comprobación solo para los campos de
   `VirtualList`; asigne sus propios `Selected`, `Dimmed`, `CardRender`,
   `FetchingTop`/`FetchingBottom` y `TopLabel`/`BottomLabel` y llame después a
-  `MarkDirty()`.
+  `MarkDirty()`. Si `CacheKey` está definido, la clave debe cubrir también
+  `Selected`, `Dimmed` y todo lo que pinte `CardRender`; si no, `MarkDirty()`
+  puede volver a dibujar la tarjeta antigua guardada en caché.
 - **Coste.** No se reserva memoria si nada cambió; un fotograma en reposo cuesta
   unos 4 a 6 ns por widget consultado.
 
@@ -391,8 +394,7 @@ Todos se siguen en go-widgets/toolkit#672.
   [Asignar un campo público](#assigning-a-public-field)). Asignar directamente un
   campo de otro widget, como `TextView.ShowLineNumbers` o `CodeEditor.Language`,
   no repinta nada; llame a `MarkDirty()` o a `Scene.Invalidate`, o use el setter
-  cuando exista. La
-  lista de #672 nombra cada campo por widget.
+  cuando exista. La lista de #672 nombra cada campo por widget.
 - **Las notificaciones de un mismo widget en un fotograma se unen en un único
   rectángulo.** La escena guarda el daño de widgets distintos como rectángulos
   separados y repinta cada uno por su cuenta, pero dos notificaciones lejanas

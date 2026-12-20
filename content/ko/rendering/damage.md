@@ -273,7 +273,8 @@ list.Items = newItems        // 이것도 마찬가지
   구현하세요. 씬은 그리기 전에 프레임마다 한 번, `DamageReporter`인 위젯에 대해서만
   이를 호출합니다. 모양을 바꾸는 필드를 이전 호출에서 보관한 사본과 비교하고,
   다르면 `MarkDirty()`를 호출하세요. 첫 호출은 사본만 기록합니다. 정상 상태에서
-  메모리를 할당해서는 안 됩니다.
+  메모리를 할당해서는 안 됩니다. 컴포지트가 `Children()`으로 노출하지 않는
+  자식은 씬이 확인하지 않습니다.
 - **여전히 `MarkDirty()`가 필요한 경우.** 슬라이스는 길이와 첫 요소의 주소로
   비교됩니다. 교체, 확장, 비우기는 감지되지만 요소를 그 자리에서 쓰는 것은
   감지되지 않고, 같은 길이로 같은 배열에 다시 채우는 것
@@ -284,7 +285,9 @@ list.Items = newItems        // 이것도 마찬가지
   `InvalidateHeights()`를 호출하세요. `virtual.CardList`가 물려받는 것은
   `VirtualList` 필드에 대한 검사뿐입니다. 자체 `Selected`, `Dimmed`,
   `CardRender`, `FetchingTop`/`FetchingBottom`, `TopLabel`/`BottomLabel`은 대입한
-  뒤 `MarkDirty()`를 호출하세요.
+  뒤 `MarkDirty()`를 호출하세요. `CacheKey`를 설정했다면 키가 `Selected`,
+  `Dimmed`, `CardRender`가 그리는 모든 것을 포함해야 합니다. 그렇지 않으면
+  `MarkDirty()`가 캐시된 이전 타일을 다시 그릴 수 있습니다.
 - **비용.** 바뀐 것이 없으면 아무것도 할당하지 않습니다. 유휴 프레임은 확인하는
   위젯 하나당 약 4~6 ns가 듭니다.
 
@@ -351,8 +354,7 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   ([공개 필드 대입](#assigning-a-public-field) 참고). `TextView.ShowLineNumbers`나
   `CodeEditor.Language`처럼 다른 위젯의 필드를 직접 대입하면 다시 그려지지
   않습니다. `MarkDirty()` 또는 `Scene.Invalidate`를 호출하거나 setter가 있으면
-  그것을 쓰세요. #672의
-  목록에 위젯별 필드가 나와 있습니다.
+  그것을 쓰세요. #672의 목록에 위젯별 필드가 나와 있습니다.
 - **한 프레임 안의 한 위젯의 보고는 하나의 사각형으로 합쳐집니다.** 씬은
   서로 다른 위젯의 손상을 별개의 사각형으로 유지하며 각각 따로 다시 그리지만,
   같은 위젯의 멀리 떨어진 두 보고(`TerminalView`의 두 셀, `TextView`의 두 줄)는

@@ -288,7 +288,8 @@ list.Items = newItems        // これも同様
   フレームごとに 1 回、`DamageReporter` であるウィジェットに対してだけ呼びます。
   見た目を変えるフィールドを前回の呼び出しで保持したコピーと比較し、異なれば
   `MarkDirty()` を呼びます。最初の呼び出しはコピーを記録するだけです。定常状態で
-  メモリを確保してはいけません。
+  メモリを確保してはいけません。コンポジットが `Children()` で公開していない
+  子は、シーンから確認されません。
 - **引き続き `MarkDirty()` が必要なもの。** スライスは長さと先頭要素のアドレスで
   比較されます。置き換え、拡張、空にすることは検知されますが、要素のその場での
   書き換えは検知されず、同じ長さで同じ配列に詰め直す場合
@@ -299,7 +300,10 @@ list.Items = newItems        // これも同様
   `InvalidateHeights()` を呼んでください。`virtual.CardList` が継承するのは
   `VirtualList` のフィールドの検査だけです。固有の `Selected`、`Dimmed`、
   `CardRender`、`FetchingTop`/`FetchingBottom`、`TopLabel`/`BottomLabel` は
-  代入してから `MarkDirty()` を呼んでください。
+  代入してから `MarkDirty()` を呼んでください。`CacheKey` を設定している場合、
+  キーは `Selected`、`Dimmed`、`CardRender` が描くすべてを含む必要があります。
+  含まないと、`MarkDirty()` が古いキャッシュ済みタイルを再描画することが
+  あります。
 - **コスト。** 変更がなければ何も確保しません。アイドルフレームのコストは、
   確認するウィジェット 1 つあたり約 4〜6 ns です。
 

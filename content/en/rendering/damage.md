@@ -287,7 +287,8 @@ list.Items = newItems        // so is this
   before painting, and only on widgets that are `DamageReporter`s. Compare the
   fields that change how the widget looks with the copy you kept at the previous
   call, and call `MarkDirty()` when one differs; the first call only records the
-  copy. It must not allocate in the steady state.
+  copy. It must not allocate in the steady state. A child that its composite
+  does not expose through `Children()` is not polled by the scene.
 - **Still needs `MarkDirty()`.** A slice is compared by length and first-element
   address, so replacing, growing or emptying it is seen, but writing an element
   in place is not, nor is refilling it at the same length over the same backing
@@ -297,7 +298,9 @@ list.Items = newItems        // so is this
   `VirtualList.RowHeight` is not compared either: call `InvalidateHeights()`.
   `virtual.CardList` inherits the check for the `VirtualList` fields only; assign
   its own `Selected`, `Dimmed`, `CardRender`, `FetchingTop`/`FetchingBottom` and
-  `TopLabel`/`BottomLabel`, then call `MarkDirty()`.
+  `TopLabel`/`BottomLabel`, then call `MarkDirty()`. When `CacheKey` is set, the
+  key must also cover `Selected`, `Dimmed` and whatever `CardRender` paints,
+  otherwise `MarkDirty()` can redraw the old cached tile.
 - **Cost.** Nothing is allocated when nothing changed; an idle frame costs about
   4 to 6 ns per polled widget.
 

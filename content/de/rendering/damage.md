@@ -311,7 +311,9 @@ list.Items = newItems        // ebenso
   vor dem Zeichnen auf, und nur bei Widgets, die `DamageReporter` sind. Vergleichen
   Sie die Felder, die das Aussehen des Widgets ändern, mit der Kopie vom letzten
   Aufruf und rufen Sie `MarkDirty()` auf, wenn eines abweicht; der erste Aufruf
-  merkt sich nur die Kopie. Im Dauerbetrieb darf nichts alloziert werden.
+  merkt sich nur die Kopie. Im Dauerbetrieb darf nichts alloziert werden. Ein
+  Kind, das sein Composite nicht über `Children()` bereitstellt, wird von der
+  Szene nicht abgefragt.
 - **Braucht weiterhin `MarkDirty()`.** Ein Slice wird nach Länge und Adresse des
   ersten Elements verglichen: Ersetzen, Vergrößern oder Leeren wird bemerkt, das
   Schreiben eines Elements an Ort und Stelle nicht, ebensowenig das Neubefüllen
@@ -322,7 +324,10 @@ list.Items = newItems        // ebenso
   ebenfalls nicht: rufen Sie `InvalidateHeights()` auf. `virtual.CardList` erbt
   die Prüfung nur für die Felder von `VirtualList`; weisen Sie seine eigenen
   `Selected`, `Dimmed`, `CardRender`, `FetchingTop`/`FetchingBottom` und
-  `TopLabel`/`BottomLabel` zu und rufen Sie dann `MarkDirty()` auf.
+  `TopLabel`/`BottomLabel` zu und rufen Sie dann `MarkDirty()` auf. Ist
+  `CacheKey` gesetzt, muss der Schlüssel auch `Selected`, `Dimmed` und alles
+  abdecken, was `CardRender` zeichnet; sonst kann `MarkDirty()` die alte
+  zwischengespeicherte Kachel neu zeichnen.
 - **Kosten.** Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet etwa
   4 bis 6 ns pro abgefragtem Widget.
 
@@ -395,7 +400,8 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   [Ein öffentliches Feld zuweisen](#assigning-a-public-field)). Ein Feld eines
   anderen Widgets direkt zuzuweisen, etwa `TextView.ShowLineNumbers` oder
   `CodeEditor.Language`, zeichnet nichts neu; rufen Sie `MarkDirty()` oder
-  `Scene.Invalidate` auf oder nutzen Sie den Setter, wo es einen gibt. Die Liste in #672 nennt jedes Feld je Widget.
+  `Scene.Invalidate` auf oder nutzen Sie den Setter, wo es einen gibt. Die Liste
+  in #672 nennt jedes Feld je Widget.
 - **Die Meldungen eines einzelnen Widgets in einem Frame werden zu einem
   einzigen Rechteck vereinigt.** Die Szene hält den Schaden verschiedener
   Widgets als getrennte Rechtecke und zeichnet jedes für sich neu, aber zwei weit

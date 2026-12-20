@@ -245,7 +245,8 @@ list.Items = newItems        // 同样如此
 - **你自己的控件。** 实现可选接口 `toolkit.FieldChecker { CheckFields() }`。
   场景在绘制之前每帧调用它一次，且只对 `DamageReporter` 控件调用。把会改变
   外观的字段与上次调用时保存的副本比较，不同就调用 `MarkDirty()`；第一次调用
-  只记录副本。稳定状态下不得分配内存。
+  只记录副本。稳定状态下不得分配内存。复合控件没有通过 `Children()` 公开的子控件，
+  场景不会检查。
 - **仍然需要 `MarkDirty()` 的情况。** 切片按长度和首元素地址比较：替换、增长
   或清空能被发现，原地写入某个元素则不能，在同一数组上以相同长度重新填充
   （`l.Items = append(l.Items[:0], ...)`）也不能。func 字段（`ItemRenderer`、
@@ -253,7 +254,9 @@ list.Items = newItems        // 同样如此
   则不能。`Font` 不参与比较。`VirtualList.RowHeight` 也不参与比较：请调用
   `InvalidateHeights()`。`virtual.CardList` 只继承对 `VirtualList` 字段的检查；
   它自己的 `Selected`、`Dimmed`、`CardRender`、`FetchingTop`/`FetchingBottom` 和
-  `TopLabel`/`BottomLabel` 赋值后请调用 `MarkDirty()`。
+  `TopLabel`/`BottomLabel` 赋值后请调用 `MarkDirty()`。设置了 `CacheKey` 时，键还必须
+  涵盖 `Selected`、`Dimmed` 以及 `CardRender` 绘制的一切内容，否则 `MarkDirty()` 可能
+  重绘旧的缓存图块。
 - **开销。** 没有变化时不分配内存；空闲帧上每个被检查的控件约耗时 4 到 6 ns。
 
 ## VirtualGrid 中的选择与悬停 {#selection-and-hover-in-a-virtualgrid}

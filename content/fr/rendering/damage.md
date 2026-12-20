@@ -310,7 +310,9 @@ list.Items = newItems        // de même
   avant de peindre, et seulement sur les widgets qui sont des `DamageReporter`.
   Comparez les champs qui changent l'aspect du widget à la copie gardée lors de
   l'appel précédent, et appelez `MarkDirty()` si l'un diffère ; le premier appel
-  ne fait qu'enregistrer la copie. Il ne doit rien allouer en régime établi.
+  ne fait qu'enregistrer la copie. Il ne doit rien allouer en régime établi. La
+  scène n'interroge pas un enfant que son composite n'expose pas par
+  `Children()`.
 - **Exige toujours `MarkDirty()`.** Un slice est comparé par sa longueur et
   l'adresse de son premier élément : le remplacer, l'agrandir ou le vider est vu,
   mais écrire un élément en place ne l'est pas, ni le remplir de nouveau à la même
@@ -321,7 +323,9 @@ list.Items = newItems        // de même
   `virtual.CardList` n'hérite de la vérification que pour les champs de
   `VirtualList` ; affectez ses propres `Selected`, `Dimmed`, `CardRender`,
   `FetchingTop`/`FetchingBottom` et `TopLabel`/`BottomLabel`, puis appelez
-  `MarkDirty()`.
+  `MarkDirty()`. Quand `CacheKey` est défini, la clé doit aussi couvrir
+  `Selected`, `Dimmed` et tout ce que peint `CardRender` ; sinon `MarkDirty()`
+  peut redessiner l'ancienne tuile en cache.
 - **Coût.** Rien n'est alloué si rien n'a changé ; une image au repos coûte
   environ 4 à 6 ns par widget interrogé.
 
@@ -394,7 +398,8 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   [Affecter un champ public](#assigning-a-public-field)). Affecter directement
   un champ d'un autre widget, comme `TextView.ShowLineNumbers` ou
   `CodeEditor.Language`, ne repeint rien ; appelez `MarkDirty()` ou
-  `Scene.Invalidate`, ou utilisez le setter quand il existe. La liste de #672 nomme chaque champ par widget.
+  `Scene.Invalidate`, ou utilisez le setter quand il existe. La liste de #672
+  nomme chaque champ par widget.
 - **Les signalements d'un même widget dans une image sont réunis en un seul
   rectangle.** La scène garde les dégâts de widgets différents en rectangles
   séparés et repeint chacun à part, mais deux signalements éloignés du même
