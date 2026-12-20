@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.438.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.439.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -314,14 +314,16 @@ list.Items = newItems        // igual aquí
   campo func (`ItemRenderer`, `Render`, `CacheKey`) solo se compara con nil:
   asignarlo o borrarlo se detecta, cambiar una func por otra no. `Font` no se
   compara. `VirtualList.RowHeight` tampoco: llame a `InvalidateHeights()`.
-  `virtual.CardList` hereda la comprobación solo para los campos de
-  `VirtualList`; asigne sus propios `Selected`, `Dimmed`, `CardRender`,
-  `FetchingTop`/`FetchingBottom` y `TopLabel`/`BottomLabel` y llame después a
+  `virtual.CardList` comprueba también sus propios campos, desde v0.439.0:
+  `Selected`, `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel` y si
+  `Dimmed` y `CardRender` son nil. Cambiar una func por otra sigue requiriendo
   `MarkDirty()`. Si `CacheKey` está definido, la clave debe cubrir también
-  `Selected`, `Dimmed` y todo lo que pinte `CardRender`; si no, `MarkDirty()`
-  puede volver a dibujar la tarjeta antigua guardada en caché.
+  `Selected`, `Dimmed` y todo lo que pinte `CardRender`: un campo asignado se
+  detecta sin `MarkDirty()`, pero una fila cuya clave no cambió se sirve desde
+  su tesela en caché. `CardList.Tick` señala solo el indicador de cada banda
+  activa cuya fase avanzó.
 - **Coste.** No se reserva memoria si nada cambió; un fotograma en reposo cuesta
-  unos 4 a 6 ns por widget consultado.
+  aproximadamente 4-6 ns por widget consultado.
 
 ## Selección y hover en una VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 

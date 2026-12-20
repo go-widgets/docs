@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.438.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.439.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -322,14 +322,17 @@ list.Items = newItems        // ebenso
   verglichen: Setzen oder Löschen wird bemerkt, der Austausch einer Funktion
   gegen eine andere nicht. `Font` wird nicht verglichen. `VirtualList.RowHeight`
   ebenfalls nicht: rufen Sie `InvalidateHeights()` auf. `virtual.CardList` erbt
-  die Prüfung nur für die Felder von `VirtualList`; weisen Sie seine eigenen
-  `Selected`, `Dimmed`, `CardRender`, `FetchingTop`/`FetchingBottom` und
-  `TopLabel`/`BottomLabel` zu und rufen Sie dann `MarkDirty()` auf. Ist
-  `CacheKey` gesetzt, muss der Schlüssel auch `Selected`, `Dimmed` und alles
-  abdecken, was `CardRender` zeichnet; sonst kann `MarkDirty()` die alte
-  zwischengespeicherte Kachel neu zeichnen.
+  die Prüfung auch für seine eigenen Felder, ab v0.439.0: `Selected`,
+  `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel` sowie ob `Dimmed`
+  und `CardRender` nil sind. Der Austausch einer Funktion gegen eine andere
+  braucht weiterhin `MarkDirty()`. Ist `CacheKey` gesetzt, muss der Schlüssel
+  auch `Selected`, `Dimmed` und alles abdecken, was `CardRender` zeichnet: ein
+  zugewiesenes Feld wird ohne `MarkDirty()` gemeldet, aber eine Zeile, deren
+  Schlüssel sich nicht geändert hat, kommt aus ihrer zwischengespeicherten
+  Kachel. `CardList.Tick` meldet nur den Spinner jedes aktiven Streifens, dessen
+  Phase sich bewegt hat.
 - **Kosten.** Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet etwa
-  4 bis 6 ns pro abgefragtem Widget.
+  etwa 4-6 ns pro abgefragtem Widget.
 
 ## Auswahl und Hover in einem VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 

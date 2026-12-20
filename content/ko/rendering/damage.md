@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.438.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.439.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -282,14 +282,16 @@ list.Items = newItems        // 이것도 마찬가지
   (`ItemRenderer`, `Render`, `CacheKey`)는 nil과만 비교됩니다. 설정하거나 지우는
   것은 감지되지만 한 func를 다른 func로 바꾸는 것은 감지되지 않습니다. `Font`는
   비교되지 않습니다. `VirtualList.RowHeight`도 비교되지 않으므로
-  `InvalidateHeights()`를 호출하세요. `virtual.CardList`가 물려받는 것은
-  `VirtualList` 필드에 대한 검사뿐입니다. 자체 `Selected`, `Dimmed`,
-  `CardRender`, `FetchingTop`/`FetchingBottom`, `TopLabel`/`BottomLabel`은 대입한
-  뒤 `MarkDirty()`를 호출하세요. `CacheKey`를 설정했다면 키가 `Selected`,
-  `Dimmed`, `CardRender`가 그리는 모든 것을 포함해야 합니다. 그렇지 않으면
-  `MarkDirty()`가 캐시된 이전 타일을 다시 그릴 수 있습니다.
+  `InvalidateHeights()`를 호출하세요. `virtual.CardList`는 v0.439.0부터
+  자체 필드도 검사합니다. 대상은 `Selected`, `FetchingTop`, `FetchingBottom`,
+  `TopLabel`, `BottomLabel`, 그리고 `Dimmed`와 `CardRender`가 nil인지 여부입니다.
+  한 func를 다른 func로 바꾸는 경우에는 여전히 `MarkDirty()`가 필요합니다.
+  `CacheKey`를 설정했다면 키가 `Selected`, `Dimmed`, `CardRender`가 그리는 모든
+  것을 포함해야 합니다. 대입한 필드는 `MarkDirty()` 없이도 보고되지만, 키가
+  바뀌지 않은 행은 캐시된 타일에서 그려집니다. `CardList.Tick`은 위상이 움직인
+  각 활성 띠의 스피너만 보고합니다.
 - **비용.** 바뀐 것이 없으면 아무것도 할당하지 않습니다. 유휴 프레임은 확인하는
-  위젯 하나당 약 4~6 ns가 듭니다.
+  위젯 하나당 약 4-6 ns가 듭니다.
 
 ## VirtualGrid의 선택과 호버 {#selection-and-hover-in-a-virtualgrid}
 

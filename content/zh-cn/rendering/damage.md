@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.438.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.439.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -252,12 +252,13 @@ list.Items = newItems        // 同样如此
   （`l.Items = append(l.Items[:0], ...)`）也不能。func 字段（`ItemRenderer`、
   `Render`、`CacheKey`）只与 nil 比较：设置或清除能被发现，把一个 func 换成另一个
   则不能。`Font` 不参与比较。`VirtualList.RowHeight` 也不参与比较：请调用
-  `InvalidateHeights()`。`virtual.CardList` 只继承对 `VirtualList` 字段的检查；
-  它自己的 `Selected`、`Dimmed`、`CardRender`、`FetchingTop`/`FetchingBottom` 和
-  `TopLabel`/`BottomLabel` 赋值后请调用 `MarkDirty()`。设置了 `CacheKey` 时，键还必须
-  涵盖 `Selected`、`Dimmed` 以及 `CardRender` 绘制的一切内容，否则 `MarkDirty()` 可能
-  重绘旧的缓存图块。
-- **开销。** 没有变化时不分配内存；空闲帧上每个被检查的控件约耗时 4 到 6 ns。
+  `InvalidateHeights()`。`virtual.CardList` 从 v0.439.0 起也检查它自己的字段：
+  `Selected`、`FetchingTop`、`FetchingBottom`、`TopLabel`、`BottomLabel`，以及
+  `Dimmed` 和 `CardRender` 是否为 nil。把一个 func 换成另一个仍然需要 `MarkDirty()`。
+  设置了 `CacheKey` 时，键还必须涵盖 `Selected`、`Dimmed` 以及 `CardRender` 绘制的
+  一切内容：被赋值的字段无需 `MarkDirty()` 即可被报告，但键没有变化的行仍从缓存图块
+  提供。`CardList.Tick` 只报告相位发生移动的每个活动条带的旋转指示器。
+- **开销。** 没有变化时不分配内存；空闲帧上每个被检查的控件约耗时 4-6 ns。
 
 ## VirtualGrid 中的选择与悬停 {#selection-and-hover-in-a-virtualgrid}
 
