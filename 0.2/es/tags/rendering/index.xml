@@ -226,7 +226,7 @@ aristas, 32 puertos por lado, coordenadas dentro de ±1e6 (&lt;code&gt;NaN&lt;/c
 elemento de lista por arista visible.&lt;/p&gt;</description></item><item><title>Daño autodeclarado</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</guid><description>
 &lt;p&gt;Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.437.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
+v0.438.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
@@ -526,6 +526,39 @@ de renombrar o crear), &lt;code&gt;Agenda&lt;/code&gt; y &lt;code&gt;AgendaSideb
 origen). &lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt; y &lt;code&gt;ForgePane&lt;/code&gt; no necesitaron nada, porque
 sus hijos son nodos de la escena mediante &lt;code&gt;Children()&lt;/code&gt;. La regla para sus propios
 compuestos es la de &lt;a href="#what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="assigning-a-public-field"&gt;Asignar un campo público&lt;span class="hx:absolute hx:-mt-20" id="assigning-a-public-field"&gt;&lt;/span&gt;
+&lt;a href="#assigning-a-public-field" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.438.0, la escena detecta la asignación de un campo público de&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; o &lt;code&gt;virtual.VirtualList&lt;/code&gt; y repinta en el mismo fotograma, sin
+llamar a &lt;code&gt;MarkDirty()&lt;/code&gt;:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;entry&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Placeholder&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="s"&gt;&amp;#34;Search&amp;#34;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// repintado por el siguiente Scene.Render&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;list&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Items&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;newItems&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// igual aquí&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Sus propios widgets.&lt;/strong&gt; Implemente la interfaz opcional&lt;code&gt;toolkit.FieldChecker { CheckFields() }&lt;/code&gt;. La escena la llama una vez por
+fotograma, antes de pintar, y solo en los widgets que son &lt;code&gt;DamageReporter&lt;/code&gt;.Compare los campos que cambian el aspecto del widget con la copia guardada en la
+llamada anterior y llame a &lt;code&gt;MarkDirty()&lt;/code&gt; si alguno difiere; la primera llamada
+solo registra la copia. En régimen estable no debe reservar memoria. La escena
+no consulta a un hijo que su composite no expone mediante &lt;code&gt;Children()&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Sigue necesitando &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/strong&gt; Un slice se compara por longitud y
+dirección del primer elemento: reemplazarlo, hacerlo crecer o vaciarlo se
+detecta, pero escribir un elemento en su sitio no, ni tampoco rellenarlo con la
+misma longitud sobre el mismo array (&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;). Un
+campo func (&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;) solo se compara con nil:asignarlo o borrarlo se detecta, cambiar una func por otra no. &lt;code&gt;Font&lt;/code&gt; no se
+compara. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; tampoco: llame a &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; hereda la comprobación solo para los campos de&lt;code&gt;VirtualList&lt;/code&gt;; asigne sus propios &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt;, &lt;code&gt;CardRender&lt;/code&gt;,&lt;code&gt;FetchingTop&lt;/code&gt;/&lt;code&gt;FetchingBottom&lt;/code&gt; y &lt;code&gt;TopLabel&lt;/code&gt;/&lt;code&gt;BottomLabel&lt;/code&gt; y llame después a&lt;code&gt;MarkDirty()&lt;/code&gt;. Si &lt;code&gt;CacheKey&lt;/code&gt; está definido, la clave debe cubrir también&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; y todo lo que pinte &lt;code&gt;CardRender&lt;/code&gt;; si no, &lt;code&gt;MarkDirty()&lt;/code&gt;
+puede volver a dibujar la tarjeta antigua guardada en caché.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Coste.&lt;/strong&gt; No se reserva memoria si nada cambió; un fotograma en reposo cuesta
+unos 4 a 6 ns por widget consultado.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;Selección y hover en una VirtualGrid&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; (toolkit v0.429.0) notifica por sí misma el desplazamiento
 y los cambios de modelo, pero no tiene selección ni hover propios: ese estado
@@ -586,10 +619,9 @@ siguiente cambio del modelo. Para &lt;code&gt;Model&lt;/code&gt; o &lt;code&gt;R
 escribir &lt;code&gt;CellSize&lt;/code&gt;, llame a &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; y luego a&lt;code&gt;g.MarkDirty()&lt;/code&gt;: &lt;code&gt;ScrollTo&lt;/code&gt; resincroniza el ancla pero no notifica nada si el
 valor no cambia, así que &lt;code&gt;MarkDirty()&lt;/code&gt; sigue siendo necesario. Sin la llamada a &lt;code&gt;ScrollTo&lt;/code&gt;, la
 posición de desplazamiento puede saltar en el siguiente cambio del modelo(seguido en&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Las escrituras en campos públicos no se notifican.&lt;/strong&gt; Asignar un campo
-directamente, como &lt;code&gt;Entry.Placeholder&lt;/code&gt;, &lt;code&gt;ListBox.Items&lt;/code&gt;,&lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt; o &lt;code&gt;VirtualList.Model&lt;/code&gt;, no
-repinta nada; llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; o use el setter cuando exista. La
-lista de #672 nombra cada campo por widget.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Las escrituras en la mayoría de los campos públicos no se notifican.&lt;/strong&gt; Solo&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; y &lt;code&gt;virtual.VirtualList&lt;/code&gt; comprueban sus campos (véase&lt;a href="#assigning-a-public-field"&gt;Asignar un campo público&lt;/a&gt;). Asignar directamente un
+campo de otro widget, como &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; o &lt;code&gt;CodeEditor.Language&lt;/code&gt;,no repinta nada; llame a &lt;code&gt;MarkDirty()&lt;/code&gt; o a &lt;code&gt;Scene.Invalidate&lt;/code&gt;, o use el setter
+cuando exista. La lista de #672 nombra cada campo por widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Las notificaciones de un mismo widget en un fotograma se unen en un único
 rectángulo.&lt;/strong&gt; La escena guarda el daño de widgets distintos como rectángulos
 separados y repinta cada uno por su cuenta, pero dos notificaciones lejanas

@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/ko/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>ko</language><atom:link href="https://go-widgets.github.io/docs/0.2/ko/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>자체 보고 손상</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</guid><description>
 &lt;p&gt;위젯은 변경할 때마다 애플리케이션이 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.437.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
+v0.438.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt;를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다&lt;code&gt;MarkDirty()&lt;/code&gt;(위젯 전체) 또는 &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;를 호출합니다. &lt;code&gt;r&lt;/code&gt;은 위젯의
@@ -272,6 +272,38 @@ data-copied-label="복사됨!"
 경로 입력), &lt;code&gt;ColumnBrowser&lt;/code&gt;(모든 열 목록), &lt;code&gt;FileTree&lt;/code&gt;(이름 바꾸기와 만들기 편집기),&lt;code&gt;Agenda&lt;/code&gt;와 &lt;code&gt;AgendaSidebar&lt;/code&gt;(인라인 편집기), &lt;code&gt;Spreadsheet&lt;/code&gt;(셀 편집기), &lt;code&gt;Table&lt;/code&gt;(인라인
 셀 편집기), &lt;code&gt;MarkdownEditor&lt;/code&gt;(&lt;code&gt;Source&lt;/code&gt; 뷰이며, 소스가 바뀌면 미리보기도 손상됩니다).&lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt;, &lt;code&gt;ForgePane&lt;/code&gt;은 자식이 &lt;code&gt;Children()&lt;/code&gt;을 통한 씬 노드이므로
 아무것도 필요하지 않았습니다. 직접 만든 컴포지트의 규칙은&lt;a href="#what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;/a&gt;에 있습니다.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="assigning-a-public-field"&gt;공개 필드 대입&lt;span class="hx:absolute hx:-mt-20" id="assigning-a-public-field"&gt;&lt;/span&gt;
+&lt;a href="#assigning-a-public-field" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.438.0부터 &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;의 공개 필드를
+대입하면 씬이 이를 알아채고 &lt;code&gt;MarkDirty()&lt;/code&gt; 호출 없이 같은 프레임에 다시 그립니다.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;entry&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Placeholder&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="s"&gt;&amp;#34;Search&amp;#34;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// 다음 Scene.Render가 다시 그린다&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;list&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Items&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;newItems&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// 이것도 마찬가지&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="코드 복사"
+aria-label="코드 복사"
+data-copied-label="복사됨!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;직접 만든 위젯.&lt;/strong&gt; 선택 인터페이스 &lt;code&gt;toolkit.FieldChecker { CheckFields() }&lt;/code&gt;를
+구현하세요. 씬은 그리기 전에 프레임마다 한 번, &lt;code&gt;DamageReporter&lt;/code&gt;인 위젯에 대해서만
+이를 호출합니다. 모양을 바꾸는 필드를 이전 호출에서 보관한 사본과 비교하고,다르면 &lt;code&gt;MarkDirty()&lt;/code&gt;를 호출하세요. 첫 호출은 사본만 기록합니다. 정상 상태에서
+메모리를 할당해서는 안 됩니다. 컴포지트가 &lt;code&gt;Children()&lt;/code&gt;으로 노출하지 않는
+자식은 씬이 확인하지 않습니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;여전히 &lt;code&gt;MarkDirty()&lt;/code&gt;가 필요한 경우.&lt;/strong&gt; 슬라이스는 길이와 첫 요소의 주소로
+비교됩니다. 교체, 확장, 비우기는 감지되지만 요소를 그 자리에서 쓰는 것은
+감지되지 않고, 같은 길이로 같은 배열에 다시 채우는 것(&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;)도 감지되지 않습니다. func 필드(&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;)는 nil과만 비교됩니다. 설정하거나 지우는
+것은 감지되지만 한 func를 다른 func로 바꾸는 것은 감지되지 않습니다. &lt;code&gt;Font&lt;/code&gt;는
+비교되지 않습니다. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt;도 비교되지 않으므로&lt;code&gt;InvalidateHeights()&lt;/code&gt;를 호출하세요. &lt;code&gt;virtual.CardList&lt;/code&gt;가 물려받는 것은&lt;code&gt;VirtualList&lt;/code&gt; 필드에 대한 검사뿐입니다. 자체 &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt;,&lt;code&gt;CardRender&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;/&lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;/&lt;code&gt;BottomLabel&lt;/code&gt;은 대입한
+뒤 &lt;code&gt;MarkDirty()&lt;/code&gt;를 호출하세요. &lt;code&gt;CacheKey&lt;/code&gt;를 설정했다면 키가 &lt;code&gt;Selected&lt;/code&gt;,&lt;code&gt;Dimmed&lt;/code&gt;, &lt;code&gt;CardRender&lt;/code&gt;가 그리는 모든 것을 포함해야 합니다. 그렇지 않으면&lt;code&gt;MarkDirty()&lt;/code&gt;가 캐시된 이전 타일을 다시 그릴 수 있습니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;비용.&lt;/strong&gt; 바뀐 것이 없으면 아무것도 할당하지 않습니다. 유휴 프레임은 확인하는
+위젯 하나당 약 4~6 ns가 듭니다.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="selection-and-hover-in-a-virtualgrid"&gt;VirtualGrid의 선택과 호버&lt;span class="hx:absolute hx:-mt-20" id="selection-and-hover-in-a-virtualgrid"&gt;&lt;/span&gt;
 &lt;a href="#selection-and-hover-in-a-virtualgrid" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;(toolkit v0.429.0)는 스크롤과 모델 변경을 스스로
 보고하지만, 선택이나 호버는 갖고 있지 않습니다. 그 상태는 애플리케이션과&lt;code&gt;Render&lt;/code&gt; 콜백에 있습니다. 두 메서드로 보고합니다.&lt;/p&gt;
@@ -326,8 +358,10 @@ data-copied-label="복사됨!"
 아무것도 보고하지 않으므로 &lt;code&gt;MarkDirty()&lt;/code&gt;도 필요합니다. &lt;code&gt;ScrollTo&lt;/code&gt; 호출이 없으면 다음 모델
 변경 때 스크롤 위치가 튈 수 있습니다(&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;에서
 추적).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;공개 필드에 대한 쓰기는 보고되지 않습니다.&lt;/strong&gt; &lt;code&gt;Entry.Placeholder&lt;/code&gt;,&lt;code&gt;ListBox.Items&lt;/code&gt;, &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;, &lt;code&gt;CodeEditor.Language&lt;/code&gt;,&lt;code&gt;VirtualList.Model&lt;/code&gt; 같은 필드를 직접 대입해도 다시 그려지지 않습니다.&lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하거나 setter가 있으면 그것을 쓰세요. #672의
-목록에 위젯별 필드가 나와 있습니다.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;대부분의 공개 필드에 대한 쓰기는 보고되지 않습니다.&lt;/strong&gt; 필드를 검사하는
+위젯은 &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;뿐입니다(&lt;a href="#assigning-a-public-field"&gt;공개 필드 대입&lt;/a&gt; 참고). &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;나&lt;code&gt;CodeEditor.Language&lt;/code&gt;처럼 다른 위젯의 필드를 직접 대입하면 다시 그려지지
+않습니다. &lt;code&gt;MarkDirty()&lt;/code&gt; 또는 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하거나 setter가 있으면
+그것을 쓰세요. #672의 목록에 위젯별 필드가 나와 있습니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;한 프레임 안의 한 위젯의 보고는 하나의 사각형으로 합쳐집니다.&lt;/strong&gt; 씬은
 서로 다른 위젯의 손상을 별개의 사각형으로 유지하며 각각 따로 다시 그리지만,같은 위젯의 멀리 떨어진 두 보고(&lt;code&gt;TerminalView&lt;/code&gt;의 두 셀, &lt;code&gt;TextView&lt;/code&gt;의 두 줄)는
 그 사이의 모든 것을 다시 그립니다.&lt;/li&gt;
