@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.439.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.440.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -322,6 +322,9 @@ list.Items = newItems        // igual aquí
   notifica sin `MarkDirty()`, pero una fila cuya clave no cambió se sirve desde
   su tesela en caché. `CardList.Tick` señala solo el indicador de carga de cada banda
   activa cuya fase avanzó.
+  `virtual.VirtualGrid` se comprueba desde v0.440.0: `Model`, `CellSize`,
+  `ScrollOffset` y si `Render` se define o se borra. Sustituir una func `Render`
+  por otra no se detecta: llame a `MarkDirty()`.
 - **Coste.** No se reserva memoria si nada cambió; un fotograma en reposo cuesta
   aproximadamente 4-6 ns por widget consultado.
 
@@ -379,20 +382,15 @@ Todos se siguen en go-widgets/toolkit#672.
   recorta a `Bounds()`, así que la ventana de autocompletado de `CodeEditor` solo
   se repinta mientras queda dentro del editor. Una ventana volteada sobre el
   cursor, o más alta que el editor, no se notifica fuera de los límites.
-- **Los campos de `VirtualGrid` no se vigilan.** Escribir directamente
-  `ScrollOffset`, `CellSize`, `Model` o `Render` no notifica nada. Para
-  desplazar, llame a `ScrollTo` en lugar de escribir `ScrollOffset`:
-  `MarkDirty()` repinta correctamente pero deja obsoleta el ancla de
-  desplazamiento privada de la cuadrícula, y la vista puede saltar en el
-  siguiente cambio del modelo. Para `Model` o `Render` basta `MarkDirty()`. Tras
-  escribir `CellSize`, llame a `g.ScrollTo(g.ScrollOffset)` y luego a
-  `g.MarkDirty()`: `ScrollTo` resincroniza el ancla pero no notifica nada si el
-  valor no cambia, así que `MarkDirty()` sigue siendo necesario. Sin la llamada a `ScrollTo`, la
-  posición de desplazamiento puede saltar en el siguiente cambio del modelo
-  (seguido en
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
+- **Escribir directamente `VirtualGrid.Model`, `ScrollOffset` o `CellSize` no
+  mueve el ancla de la cuadrícula.** Desde v0.440.0 una escritura así repinta la
+  cuadrícula, pero no mueve el elemento que esta mantiene en su sitio, de modo
+  que la vista puede saltar en el siguiente cambio del modelo. Llame a
+  `ScrollTo` en lugar de escribir `ScrollOffset`, y también tras asignar `Model`
+  o `CellSize`.
 - **Las escrituras en la mayoría de los campos públicos no se notifican.** Solo
-  `Entry`, `ListBox` y `virtual.VirtualList` comprueban sus campos (véase
+  `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` y
+  `virtual.VirtualGrid` comprueban sus campos (véase
   [Asignar un campo público](#assigning-a-public-field)). Asignar directamente un
   campo de otro widget, como `TextView.ShowLineNumbers` o `CodeEditor.Language`,
   no repinta nada; llame a `MarkDirty()` o a `Scene.Invalidate`, o use el setter

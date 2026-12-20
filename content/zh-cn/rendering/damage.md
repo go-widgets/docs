@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.439.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.440.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -258,6 +258,9 @@ list.Items = newItems        // 同样如此
   设置了 `CacheKey` 时，键还必须涵盖 `Selected`、`Dimmed` 以及 `CardRender` 绘制的
   一切内容：被赋值的字段无需 `MarkDirty()` 即可被报告，但键没有变化的行仍从缓存图块
   提供。`CardList.Tick` 只报告相位发生移动的每个活动条带的旋转指示器。
+  `virtual.VirtualGrid` 从 v0.440.0 起被检查：`Model`、`CellSize`、
+  `ScrollOffset`，以及 `Render` 是否被设置或清除。把一个 `Render` func 换成另一个不会
+  被发现：请调用 `MarkDirty()`。
 - **开销。** 没有变化时不分配内存；空闲帧上每个被检查的控件约耗时 4-6 ns。
 
 ## VirtualGrid 中的选择与悬停 {#selection-and-hover-in-a-virtualgrid}
@@ -301,17 +304,12 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 - **叠加层被裁剪到控件范围。** 控件的损坏区域被裁剪到 `Bounds()`，所以
   `CodeEditor` 的补全弹窗只有在位于编辑器内时才会被重绘。翻转到光标上方的弹窗，
   或比编辑器更高的弹窗，在边界之外不会被报告。
-- **`VirtualGrid` 的字段不被监视。** 直接写入 `ScrollOffset`、`CellSize`、
-  `Model` 或 `Render` 不会报告任何内容。要滚动，请调用 `ScrollTo`，而不是写入
-  `ScrollOffset`：`MarkDirty()` 能正确重绘，但会让网格私有的滚动锚点保持过期，
-  下一次模型变化时视图可能跳动。写入 `Model` 或 `Render` 只需 `MarkDirty()`。
-  写入 `CellSize` 后，请调用 `g.ScrollTo(g.ScrollOffset)`，再调用 `g.MarkDirty()`：
-  `ScrollTo` 会重新同步锚点，但值不变时不报告任何内容，所以仍需 `MarkDirty()`。
-  没有 `ScrollTo` 调用，下一次模型变化时滚动位置可能跳动（在
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
-  中跟踪）。
-- **对大多数公开字段的写入不会被报告。** 只有 `Entry`、`ListBox` 和
-  `virtual.VirtualList` 会检查自己的字段（见[给公开字段赋值](#assigning-a-public-field)）。
+- **直接写入 `VirtualGrid.Model`、`ScrollOffset` 或 `CellSize` 不会移动网格的锚点。**
+  自 v0.440.0 起，这样的写入会重绘网格，但不会移动网格在模型变化时保持不动的条目，
+  所以下一次模型变化时视图可能跳动。请调用 `ScrollTo`，而不是写入 `ScrollOffset`；
+  给 `Model` 或 `CellSize` 赋值之后也要调用 `ScrollTo`。
+- **对大多数公开字段的写入不会被报告。** 只有 `Entry`、`ListBox`、
+  `virtual.VirtualList`、`virtual.CardList` 和 `virtual.VirtualGrid` 会检查自己的字段（见[给公开字段赋值](#assigning-a-public-field)）。
   直接给其他控件的字段赋值，例如 `TextView.ShowLineNumbers` 或
   `CodeEditor.Language`，不会重绘任何内容；请调用 `MarkDirty()` 或
   `Scene.Invalidate`，或在有 setter 时使用它。#672 中的清单按控件列出了每个字段。
