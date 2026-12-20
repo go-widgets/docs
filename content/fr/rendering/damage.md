@@ -327,7 +327,7 @@ list.Items = newItems        // de même
   `Selected`, `Dimmed` et tout ce que peint `CardRender` : un champ affecté est
   signalé sans `MarkDirty()`, mais une ligne dont la clé n'a pas changé est
   servie depuis sa tuile en cache. `CardList.Tick` ne signale que l'indicateur
-  de chaque bande active dont la phase a bougé.
+  de chargement de chaque bande active dont la phase a bougé.
 - **Coût.** Rien n'est alloué si rien n'a changé ; une image au repos coûte
   environ 4-6 ns par widget interrogé.
 

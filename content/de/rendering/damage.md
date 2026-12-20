@@ -321,8 +321,8 @@ list.Items = newItems        // ebenso
   Ein Funktionsfeld (`ItemRenderer`, `Render`, `CacheKey`) wird nur gegen nil
   verglichen: Setzen oder Löschen wird bemerkt, der Austausch einer Funktion
   gegen eine andere nicht. `Font` wird nicht verglichen. `VirtualList.RowHeight`
-  ebenfalls nicht: rufen Sie `InvalidateHeights()` auf. `virtual.CardList` erbt
-  die Prüfung auch für seine eigenen Felder, ab v0.439.0: `Selected`,
+  ebenfalls nicht: rufen Sie `InvalidateHeights()` auf. `virtual.CardList` prüft
+  ab v0.439.0 auch seine eigenen Felder: `Selected`,
   `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel` sowie ob `Dimmed`
   und `CardRender` nil sind. Der Austausch einer Funktion gegen eine andere
   braucht weiterhin `MarkDirty()`. Ist `CacheKey` gesetzt, muss der Schlüssel
@@ -331,7 +331,7 @@ list.Items = newItems        // ebenso
   Schlüssel sich nicht geändert hat, kommt aus ihrer zwischengespeicherten
   Kachel. `CardList.Tick` meldet nur den Spinner jedes aktiven Streifens, dessen
   Phase sich bewegt hat.
-- **Kosten.** Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet etwa
+- **Kosten.** Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet
   etwa 4-6 ns pro abgefragtem Widget.
 
 ## Auswahl und Hover in einem VirtualGrid {#selection-and-hover-in-a-virtualgrid}
