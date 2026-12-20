@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.439.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.440.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -290,6 +290,9 @@ list.Items = newItems        // 이것도 마찬가지
   것을 포함해야 합니다. 대입한 필드는 `MarkDirty()` 없이도 보고되지만, 키가
   바뀌지 않은 행은 캐시된 타일에서 그려집니다. `CardList.Tick`은 위상이 움직인
   각 활성 띠의 스피너만 보고합니다.
+  `virtual.VirtualGrid`는 v0.440.0부터 검사됩니다. 대상은 `Model`, `CellSize`,
+  `ScrollOffset`, 그리고 `Render`가 설정되거나 해제되었는지 여부입니다. `Render`를
+  다른 func로 바꾸는 것은 감지되지 않으므로 `MarkDirty()`를 호출하세요.
 - **비용.** 바뀐 것이 없으면 아무것도 할당하지 않습니다. 유휴 프레임은 확인하는
   위젯 하나당 약 4-6 ns가 듭니다.
 
@@ -340,19 +343,14 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   클리핑되므로, `CodeEditor`의 자동 완성 팝업은 에디터 안에 있는 동안만 다시
   그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
   보고되지 않습니다.
-- **`VirtualGrid`의 필드는 감시되지 않습니다.** `ScrollOffset`, `CellSize`,
-  `Model`, `Render`를 직접 쓰면 아무것도 보고되지 않습니다. 스크롤하려면
-  `ScrollOffset`에 쓰는 대신 `ScrollTo`를 호출하세요. `MarkDirty()`는 올바르게 다시
-  그리지만 그리드의 비공개 스크롤 앵커를 오래된 채로 두므로, 다음 모델 변경 때
-  뷰가 튈 수 있습니다. `Model`이나 `Render`를 쓸 때는 `MarkDirty()`만 있으면
-  됩니다. `CellSize`를 쓴 뒤에는 `g.ScrollTo(g.ScrollOffset)`를 호출하고 이어서
-  `g.MarkDirty()`를 호출하세요. `ScrollTo`는 앵커를 다시 동기화하지만 값이 같으면
-  아무것도 보고하지 않으므로 `MarkDirty()`도 필요합니다. `ScrollTo` 호출이 없으면 다음 모델
-  변경 때 스크롤 위치가 튈 수 있습니다
-  ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)에서
-  추적).
+- **`VirtualGrid.Model`, `ScrollOffset`, `CellSize`를 직접 쓰는 것은 그리드의
+  앵커를 옮기지 않습니다.** v0.440.0부터 이런 쓰기는 그리드를 다시 그리지만,
+  모델이 바뀔 때 그리드가 제자리에 두는 항목은 옮기지 않으므로 다음 모델 변경 때
+  뷰가 튈 수 있습니다. `ScrollOffset`에 쓰는 대신 `ScrollTo`를 호출하고,
+  `Model`이나 `CellSize`를 대입한 뒤에도 `ScrollTo`를 호출하세요.
 - **대부분의 공개 필드에 대한 쓰기는 보고되지 않습니다.** 필드를 검사하는
-  위젯은 `Entry`, `ListBox`, `virtual.VirtualList`뿐입니다
+  위젯은 `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList`,
+  `virtual.VirtualGrid`뿐입니다
   ([공개 필드 대입](#assigning-a-public-field) 참고). `TextView.ShowLineNumbers`나
   `CodeEditor.Language`처럼 다른 위젯의 필드를 직접 대입하면 다시 그려지지
   않습니다. `MarkDirty()` 또는 `Scene.Invalidate`를 호출하거나 setter가 있으면

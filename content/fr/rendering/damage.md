@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.439.0 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.440.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -328,6 +328,9 @@ list.Items = newItems        // de même
   signalé sans `MarkDirty()`, mais une ligne dont la clé n'a pas changé est
   servie depuis sa tuile en cache. `CardList.Tick` ne signale que l'indicateur
   de chargement de chaque bande active dont la phase a bougé.
+  `virtual.VirtualGrid` est vérifié depuis v0.440.0 : `Model`, `CellSize`,
+  `ScrollOffset`, et si `Render` est défini ou effacé. Remplacer une func
+  `Render` par une autre n'est pas vu : appelez `MarkDirty()`.
 - **Coût.** Rien n'est alloué si rien n'a changé ; une image au repos coûte
   environ 4-6 ns par widget interrogé.
 
@@ -384,19 +387,15 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   repeinte que tant qu'elle reste dans l'éditeur. Une fenêtre retournée
   au-dessus du curseur, ou plus haute que l'éditeur, n'est pas signalée hors
   des bornes.
-- **Les champs de `VirtualGrid` ne sont pas surveillés.** Écrire directement
-  `ScrollOffset`, `CellSize`, `Model` ou `Render` ne signale rien. Pour défiler,
-  appelez `ScrollTo` au lieu d'écrire `ScrollOffset` : `MarkDirty()` repeint
-  correctement mais laisse périmée l'ancre de défilement privée de la grille, et
-  la vue peut sauter au changement de modèle suivant. Écrire `Model` ou `Render`
-  n'exige que `MarkDirty()`. Après une écriture de `CellSize`, appelez
-  `g.ScrollTo(g.ScrollOffset)` puis `g.MarkDirty()` : `ScrollTo` resynchronise
-  l'ancre mais ne signale rien quand la valeur est inchangée, donc `MarkDirty()`
-  reste nécessaire. Sans l'appel à `ScrollTo`, la position de défilement peut sauter au
-  changement de modèle suivant (suivi dans
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
+- **Écrire directement `VirtualGrid.Model`, `ScrollOffset` ou `CellSize` ne
+  déplace pas l'ancre de la grille.** Depuis v0.440.0, une telle écriture
+  repeint la grille, mais ne déplace pas l'élément qu'elle garde en place, si
+  bien que la vue peut sauter au changement de modèle suivant. Appelez
+  `ScrollTo` au lieu d'écrire `ScrollOffset`, et aussi après avoir affecté
+  `Model` ou `CellSize`.
 - **Les écritures dans la plupart des champs publics ne sont pas signalées.**
-  Seuls `Entry`, `ListBox` et `virtual.VirtualList` vérifient leurs champs (voir
+  Seuls `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` et
+  `virtual.VirtualGrid` vérifient leurs champs (voir
   [Affecter un champ public](#assigning-a-public-field)). Affecter directement
   un champ d'un autre widget, comme `TextView.ShowLineNumbers` ou
   `CodeEditor.Language`, ne repeint rien ; appelez `MarkDirty()` ou

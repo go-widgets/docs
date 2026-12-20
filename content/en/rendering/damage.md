@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.439.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.440.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -304,6 +304,9 @@ list.Items = newItems        // so is this
   without `MarkDirty()`, but a row whose key did not change is served from its
   cached tile. `CardList.Tick` reports only the spinner of each active strip
   whose phase moved.
+  `virtual.VirtualGrid` is checked from v0.440.0: `Model`, `CellSize`,
+  `ScrollOffset`, and whether `Render` is set or cleared. Replacing one `Render`
+  func by another is not seen: call `MarkDirty()`.
 - **Cost.** Nothing is allocated when nothing changed; an idle frame costs roughly
   4-6 ns per polled widget.
 
@@ -357,18 +360,14 @@ All of these are tracked in go-widgets/toolkit#672.
   `Bounds()`, so the `CodeEditor` completion popup is repainted only while it
   stays inside the editor. A popup flipped above the caret, or taller than the
   editor, is not damaged outside the bounds.
-- **`VirtualGrid` fields are not watched.** Writing `ScrollOffset`, `CellSize`,
-  `Model` or `Render` directly reports nothing. To scroll, call `ScrollTo`
-  instead of writing `ScrollOffset`: `MarkDirty()` repaints correctly but leaves
-  the grid's private scroll anchor stale, so the next model change can make the
-  view jump. Writing `Model` or `Render` needs only `MarkDirty()`. After a
-  `CellSize` write, call `g.ScrollTo(g.ScrollOffset)` and then `g.MarkDirty()`:
-  `ScrollTo` resynchronises the anchor but reports nothing when the value is
-  unchanged, so `MarkDirty()` is still needed. Without the `ScrollTo` call the scroll position
-  can jump on the next model change (tracked in
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
-- **Writes to most public fields are not reported.** Only `Entry`, `ListBox` and
-  `virtual.VirtualList` check their fields (see
+- **A direct write to `VirtualGrid.Model`, `ScrollOffset` or `CellSize` does
+  not move the grid's anchor.** From v0.440.0 such a write repaints the grid, but
+  it does not move the item the grid keeps in place, so the view can jump at the
+  next model change. Call `ScrollTo` instead of writing `ScrollOffset`, and after
+  assigning `Model` or `CellSize`.
+- **Writes to most public fields are not reported.** Only `Entry`, `ListBox`,
+  `virtual.VirtualList`, `virtual.CardList` and `virtual.VirtualGrid` check their
+  fields (see
   [Assigning a public field](#assigning-a-public-field)). Assigning a field
   directly on another widget, such as `TextView.ShowLineNumbers` or
   `CodeEditor.Language`, repaints nothing; call `MarkDirty()` or

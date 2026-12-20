@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.439.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.440.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -331,6 +331,10 @@ list.Items = newItems        // ebenso
   Schlüssel sich nicht geändert hat, kommt aus ihrer zwischengespeicherten
   Kachel. `CardList.Tick` meldet nur den Spinner jedes aktiven Streifens, dessen
   Phase sich bewegt hat.
+  `virtual.VirtualGrid` wird ab v0.440.0 geprüft: `Model`, `CellSize`,
+  `ScrollOffset` sowie ob `Render` gesetzt oder gelöscht wird. Der Austausch
+  einer `Render`-Funktion gegen eine andere wird nicht bemerkt: rufen Sie
+  `MarkDirty()` auf.
 - **Kosten.** Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet
   etwa 4-6 ns pro abgefragtem Widget.
 
@@ -387,19 +391,15 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   `CodeEditor` wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
   Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
   außerhalb der Grenzen nicht gemeldet.
-- **Felder von `VirtualGrid` werden nicht beobachtet.** Ein direktes Schreiben
-  von `ScrollOffset`, `CellSize`, `Model` oder `Render` meldet nichts. Zum
-  Scrollen rufen Sie `ScrollTo` auf, statt `ScrollOffset` zu schreiben:
-  `MarkDirty()` zeichnet korrekt neu, lässt aber den privaten Scroll-Anker des
-  Gitters veraltet, und die Ansicht kann bei der nächsten Modelländerung
-  springen. Für `Model` oder `Render` genügt `MarkDirty()`. Nach einem Schreiben
-  von `CellSize` rufen Sie `g.ScrollTo(g.ScrollOffset)` und dann `g.MarkDirty()`
-  auf: `ScrollTo` synchronisiert den Anker, meldet bei unverändertem Wert aber
-  nichts, daher bleibt `MarkDirty()` nötig. Ohne den `ScrollTo`-Aufruf kann die Scrollposition bei
-  der nächsten Modelländerung springen (erfasst in
-  [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
+- **Ein direktes Schreiben von `VirtualGrid.Model`, `ScrollOffset` oder
+  `CellSize` bewegt den Anker des Gitters nicht.** Ab v0.440.0 zeichnet ein
+  solches Schreiben das Gitter neu, bewegt aber nicht das Element, das das
+  Gitter bei einer Modelländerung festhält, sodass die Ansicht bei der nächsten
+  Modelländerung springen kann. Rufen Sie `ScrollTo` auf, statt `ScrollOffset` zu
+  schreiben, und auch nach einer Zuweisung von `Model` oder `CellSize`.
 - **Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.**
-  Nur `Entry`, `ListBox` und `virtual.VirtualList` prüfen ihre Felder (siehe
+  Nur `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` und
+  `virtual.VirtualGrid` prüfen ihre Felder (siehe
   [Ein öffentliches Feld zuweisen](#assigning-a-public-field)). Ein Feld eines
   anderen Widgets direkt zuzuweisen, etwa `TextView.ShowLineNumbers` oder
   `CodeEditor.Language`, zeichnet nichts neu; rufen Sie `MarkDirty()` oder

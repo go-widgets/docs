@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 ウィジェットは、変更のたびにアプリケーションが `Scene.Invalidate` を呼ぶ代わりに、
 自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0
-から v0.439.0 で提供されました(設計: go-widgets/toolkit#662)。次の
+から v0.440.0 で提供されました(設計: go-widgets/toolkit#662)。次の
 `Scene.Render` は報告された領域だけを再描画し、1 フレーム内の複数の報告は
 まとめられます。
 
@@ -306,6 +306,10 @@ list.Items = newItems        // これも同様
   `MarkDirty()` なしで報告されますが、キーが変わらなかった行はキャッシュ済みの
   タイルから描かれます。`CardList.Tick` が報告するのは、位相が動いた各アクティブ
   な帯のスピナーだけです。
+  `virtual.VirtualGrid` は v0.440.0 から検査されます。対象は `Model`、
+  `CellSize`、`ScrollOffset`、そして `Render` が設定または解除されたかどうかです。
+  `Render` を別の func に差し替えても検知されません。`MarkDirty()` を呼んで
+  ください。
 - **コスト。** 変更がなければ何も確保しません。アイドルフレームのコストは、
   確認するウィジェット 1 つあたり約 4-6 ns です。
 
@@ -359,19 +363,15 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   `Bounds()` にクリップされるため、`CodeEditor` の補完ポップアップはエディタ内に
   収まる間だけ再描画されます。カーソルの上に反転したポップアップや、エディタ
   より高いポップアップは、境界の外では報告されません。
-- **`VirtualGrid` のフィールドは監視されません。** `ScrollOffset`、`CellSize`、
-  `Model`、`Render` へ直接書き込んでも何も報告されません。スクロールするには、
-  `ScrollOffset` に書き込む代わりに `ScrollTo` を呼んでください。`MarkDirty()` は
-  正しく再描画しますが、グリッドの非公開のスクロールアンカーが古いままになり、
-  次のモデル変更でビューが飛ぶことがあります。`Model` や `Render` への書き込みは
-  `MarkDirty()` だけで足ります。`CellSize` への書き込み後は `g.ScrollTo(g.ScrollOffset)`
-  を呼び、続けて `g.MarkDirty()` を呼んでください。`ScrollTo` はアンカーを再同期
-  しますが、値が変わらないと何も報告しないため、`MarkDirty()` も必要です。`ScrollTo`
-  の呼び出しがないと、次のモデル変更でスクロール位置が飛ぶことがあります
-  ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
-  で追跡)。
+- **`VirtualGrid.Model`、`ScrollOffset`、`CellSize` への直接の書き込みは、
+  グリッドのアンカーを動かしません。** v0.440.0 以降、そうした書き込みでグリッド
+  は再描画されますが、モデル変更時にグリッドが所定の位置に保つアイテムは動かない
+  ため、次のモデル変更でビューが飛ぶことがあります。`ScrollOffset` に書き込む代わりに
+  `ScrollTo` を呼び、`Model` や `CellSize` を代入した後にも `ScrollTo` を呼んで
+  ください。
 - **ほとんどの公開フィールドへの書き込みは報告されません。** フィールドを検査
-  するのは `Entry`、`ListBox`、`virtual.VirtualList` だけです
+  するのは `Entry`、`ListBox`、`virtual.VirtualList`、`virtual.CardList`、
+  `virtual.VirtualGrid` だけです
   ([公開フィールドへの代入](#assigning-a-public-field)を参照)。
   `TextView.ShowLineNumbers` や `CodeEditor.Language` など他のウィジェットの
   フィールドへ直接代入しても再描画されません。`MarkDirty()` または
