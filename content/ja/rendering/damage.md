@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 ウィジェットは、変更のたびにアプリケーションが `Scene.Invalidate` を呼ぶ代わりに、
 自分で何が変わったかをシーンに伝えることができます。この機能は toolkit v0.424.0
-から v0.437.0 で提供されました(設計: go-widgets/toolkit#662)。次の
+から v0.438.0 で提供されました(設計: go-widgets/toolkit#662)。次の
 `Scene.Render` は報告された領域だけを再描画し、1 フレーム内の複数の報告は
 まとめられます。
 
@@ -273,6 +273,36 @@ toolkit v0.434.0 以降、自分で損傷を報告するウィジェットを、
 ノードなので、何も必要ありませんでした。独自のコンポジットのルールは
 [ウィジェットがすべきこと](#what-a-widget-must-do)にあります。
 
+## 公開フィールドへの代入 {#assigning-a-public-field}
+
+toolkit v0.438.0 以降、`Entry`、`ListBox`、`virtual.VirtualList` の公開フィールド
+への代入はシーンが検知し、`MarkDirty()` を呼ばなくても同じフレームで再描画されます。
+
+```go
+entry.Placeholder = "Search" // 次の Scene.Render で再描画される
+list.Items = newItems        // これも同様
+```
+
+- **独自のウィジェット。** 任意のインターフェース
+  `toolkit.FieldChecker { CheckFields() }` を実装します。シーンは描画の前に
+  フレームごとに 1 回、`DamageReporter` であるウィジェットに対してだけ呼びます。
+  見た目を変えるフィールドを前回の呼び出しで保持したコピーと比較し、異なれば
+  `MarkDirty()` を呼びます。最初の呼び出しはコピーを記録するだけです。定常状態で
+  メモリを確保してはいけません。
+- **引き続き `MarkDirty()` が必要なもの。** スライスは長さと先頭要素のアドレスで
+  比較されます。置き換え、拡張、空にすることは検知されますが、要素のその場での
+  書き換えは検知されず、同じ長さで同じ配列に詰め直す場合
+  (`l.Items = append(l.Items[:0], ...)`) も検知されません。func フィールド
+  (`ItemRenderer`、`Render`、`CacheKey`) は nil との比較だけです。設定や解除は
+  検知されますが、ある func を別の func に差し替えても検知されません。`Font` は
+  比較されません。`VirtualList.RowHeight` も比較されないため、
+  `InvalidateHeights()` を呼んでください。`virtual.CardList` が継承するのは
+  `VirtualList` のフィールドの検査だけです。固有の `Selected`、`Dimmed`、
+  `CardRender`、`FetchingTop`/`FetchingBottom`、`TopLabel`/`BottomLabel` は
+  代入してから `MarkDirty()` を呼んでください。
+- **コスト。** 変更がなければ何も確保しません。アイドルフレームのコストは、
+  確認するウィジェット 1 つあたり約 4〜6 ns です。
+
 ## VirtualGrid の選択とホバー {#selection-and-hover-in-a-virtualgrid}
 
 `virtual.VirtualGrid`(toolkit v0.429.0)はスクロールとモデルの変更を自分で
@@ -334,9 +364,11 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   の呼び出しがないと、次のモデル変更でスクロール位置が飛ぶことがあります
   ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
   で追跡)。
-- **公開フィールドへの書き込みは報告されません。** `Entry.Placeholder`、
-  `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language`、
-  `VirtualList.Model` などのフィールドへ直接代入しても再描画されません。
+- **ほとんどの公開フィールドへの書き込みは報告されません。** フィールドを検査
+  するのは `Entry`、`ListBox`、`virtual.VirtualList` だけです
+  ([公開フィールドへの代入](#assigning-a-public-field)を参照)。
+  `TextView.ShowLineNumbers` や `CodeEditor.Language` など他のウィジェットの
+  フィールドへ直接代入しても再描画されません。`MarkDirty()` または
   `Scene.Invalidate` を呼ぶか、セッターがあればそれを使ってください。#672 の
   一覧にウィジェットごとのフィールドが挙がっています。
 - **1 つのウィジェットの 1 フレーム内の報告は 1 つの矩形に統合されます。**

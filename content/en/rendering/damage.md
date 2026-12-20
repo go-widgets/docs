@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.437.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.438.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -271,6 +271,36 @@ preview is damaged when the source changes). `Inspector`, `DatabaseEditor` and
 `Children()`. The rule for your own composites is the one in
 [What a widget must do](#what-a-widget-must-do).
 
+## Assigning a public field {#assigning-a-public-field}
+
+Since toolkit v0.438.0, assigning a public field of `Entry`, `ListBox` or
+`virtual.VirtualList` is seen by the scene and repainted in the same frame, with
+no `MarkDirty()` call:
+
+```go
+entry.Placeholder = "Search" // repainted by the next Scene.Render
+list.Items = newItems        // so is this
+```
+
+- **Your own widgets.** Implement the optional interface
+  `toolkit.FieldChecker { CheckFields() }`. The scene calls it once per frame,
+  before painting, and only on widgets that are `DamageReporter`s. Compare the
+  fields that change how the widget looks with the copy you kept at the previous
+  call, and call `MarkDirty()` when one differs; the first call only records the
+  copy. It must not allocate in the steady state.
+- **Still needs `MarkDirty()`.** A slice is compared by length and first-element
+  address, so replacing, growing or emptying it is seen, but writing an element
+  in place is not, nor is refilling it at the same length over the same backing
+  array (`l.Items = append(l.Items[:0], ...)`). A func field (`ItemRenderer`,
+  `Render`, `CacheKey`) is compared only against nil: setting or clearing it is
+  seen, replacing one func by another is not. `Font` is not compared.
+  `VirtualList.RowHeight` is not compared either: call `InvalidateHeights()`.
+  `virtual.CardList` inherits the check for the `VirtualList` fields only; assign
+  its own `Selected`, `Dimmed`, `CardRender`, `FetchingTop`/`FetchingBottom` and
+  `TopLabel`/`BottomLabel`, then call `MarkDirty()`.
+- **Cost.** Nothing is allocated when nothing changed; an idle frame costs about
+  4 to 6 ns per polled widget.
+
 ## Selection and hover in a VirtualGrid
 
 `virtual.VirtualGrid` (toolkit v0.429.0) reports scrolling and model changes
@@ -331,9 +361,11 @@ All of these are tracked in go-widgets/toolkit#672.
   unchanged, so `MarkDirty()` is still needed. Without the `ScrollTo` call the scroll position
   can jump on the next model change (tracked in
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
-- **Writes to public fields are not reported.** Assigning a field directly, such
-  as `Entry.Placeholder`, `ListBox.Items`, `TextView.ShowLineNumbers`,
-  `CodeEditor.Language` or `VirtualList.Model`, repaints nothing; call
+- **Writes to most public fields are not reported.** Only `Entry`, `ListBox` and
+  `virtual.VirtualList` check their fields (see
+  [Assigning a public field](#assigning-a-public-field)). Assigning a field
+  directly on another widget, such as `TextView.ShowLineNumbers` or
+  `CodeEditor.Language`, repaints nothing; call `MarkDirty()` or
   `Scene.Invalidate`, or use the setter where one exists. The list in #672 names
   each field per widget.
 - **One widget's reports in a frame are unioned into a single rectangle.** The

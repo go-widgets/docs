@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.437.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.438.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -295,6 +295,37 @@ die Quelle ändert). `Inspector`, `DatabaseEditor` und `ForgePane` brauchten
 nichts, weil ihre Kinder über `Children()` Szenenknoten sind. Die Regel für Ihre
 eigenen Komposita steht unter [Was ein Widget tun muss](#what-a-widget-must-do).
 
+## Ein öffentliches Feld zuweisen {#assigning-a-public-field}
+
+Seit toolkit v0.438.0 bemerkt die Szene die Zuweisung eines öffentlichen Felds von
+`Entry`, `ListBox` oder `virtual.VirtualList` und zeichnet im selben Frame neu,
+ohne `MarkDirty()`-Aufruf:
+
+```go
+entry.Placeholder = "Search" // vom nächsten Scene.Render neu gezeichnet
+list.Items = newItems        // ebenso
+```
+
+- **Ihre eigenen Widgets.** Implementieren Sie die optionale Schnittstelle
+  `toolkit.FieldChecker { CheckFields() }`. Die Szene ruft sie einmal pro Frame
+  vor dem Zeichnen auf, und nur bei Widgets, die `DamageReporter` sind. Vergleichen
+  Sie die Felder, die das Aussehen des Widgets ändern, mit der Kopie vom letzten
+  Aufruf und rufen Sie `MarkDirty()` auf, wenn eines abweicht; der erste Aufruf
+  merkt sich nur die Kopie. Im Dauerbetrieb darf nichts alloziert werden.
+- **Braucht weiterhin `MarkDirty()`.** Ein Slice wird nach Länge und Adresse des
+  ersten Elements verglichen: Ersetzen, Vergrößern oder Leeren wird bemerkt, das
+  Schreiben eines Elements an Ort und Stelle nicht, ebensowenig das Neubefüllen
+  mit gleicher Länge über demselben Array (`l.Items = append(l.Items[:0], ...)`).
+  Ein Funktionsfeld (`ItemRenderer`, `Render`, `CacheKey`) wird nur gegen nil
+  verglichen: Setzen oder Löschen wird bemerkt, der Austausch einer Funktion
+  gegen eine andere nicht. `Font` wird nicht verglichen. `VirtualList.RowHeight`
+  ebenfalls nicht: rufen Sie `InvalidateHeights()` auf. `virtual.CardList` erbt
+  die Prüfung nur für die Felder von `VirtualList`; weisen Sie seine eigenen
+  `Selected`, `Dimmed`, `CardRender`, `FetchingTop`/`FetchingBottom` und
+  `TopLabel`/`BottomLabel` zu und rufen Sie dann `MarkDirty()` auf.
+- **Kosten.** Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet etwa
+  4 bis 6 ns pro abgefragtem Widget.
+
 ## Auswahl und Hover in einem VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 
 `virtual.VirtualGrid` (toolkit v0.429.0) meldet Scrollen und Modelländerungen
@@ -359,11 +390,12 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   nichts, daher bleibt `MarkDirty()` nötig. Ohne den `ScrollTo`-Aufruf kann die Scrollposition bei
   der nächsten Modelländerung springen (erfasst in
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
-- **Schreibzugriffe auf öffentliche Felder werden nicht gemeldet.** Ein Feld
-  direkt zuzuweisen, etwa `Entry.Placeholder`, `ListBox.Items`,
-  `TextView.ShowLineNumbers`, `CodeEditor.Language` oder `VirtualList.Model`,
-  zeichnet nichts neu; rufen Sie `Scene.Invalidate` auf oder nutzen Sie den
-  Setter, wo es einen gibt. Die Liste in #672 nennt jedes Feld je Widget.
+- **Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.**
+  Nur `Entry`, `ListBox` und `virtual.VirtualList` prüfen ihre Felder (siehe
+  [Ein öffentliches Feld zuweisen](#assigning-a-public-field)). Ein Feld eines
+  anderen Widgets direkt zuzuweisen, etwa `TextView.ShowLineNumbers` oder
+  `CodeEditor.Language`, zeichnet nichts neu; rufen Sie `MarkDirty()` oder
+  `Scene.Invalidate` auf oder nutzen Sie den Setter, wo es einen gibt. Die Liste in #672 nennt jedes Feld je Widget.
 - **Die Meldungen eines einzelnen Widgets in einem Frame werden zu einem
   einzigen Rechteck vereinigt.** Die Szene hält den Schaden verschiedener
   Widgets als getrennte Rechtecke und zeichnet jedes für sich neu, aber zwei weit

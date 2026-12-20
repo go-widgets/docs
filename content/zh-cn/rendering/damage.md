@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.437.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.438.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -232,6 +232,30 @@ e.SetCaretVisible(!e.CaretVisible())
 `ForgePane` 不需要任何改动，因为它们的子控件通过 `Children()` 就是场景节点。自己的
 组合控件应遵循的规则见[控件必须做什么](#what-a-widget-must-do)。
 
+## 给公开字段赋值 {#assigning-a-public-field}
+
+自 toolkit v0.438.0 起，给 `Entry`、`ListBox` 或 `virtual.VirtualList` 的公开字段赋值
+会被场景发现，并在同一帧重绘，无需调用 `MarkDirty()`：
+
+```go
+entry.Placeholder = "Search" // 由下一次 Scene.Render 重绘
+list.Items = newItems        // 同样如此
+```
+
+- **你自己的控件。** 实现可选接口 `toolkit.FieldChecker { CheckFields() }`。
+  场景在绘制之前每帧调用它一次，且只对 `DamageReporter` 控件调用。把会改变
+  外观的字段与上次调用时保存的副本比较，不同就调用 `MarkDirty()`；第一次调用
+  只记录副本。稳定状态下不得分配内存。
+- **仍然需要 `MarkDirty()` 的情况。** 切片按长度和首元素地址比较：替换、增长
+  或清空能被发现，原地写入某个元素则不能，在同一数组上以相同长度重新填充
+  （`l.Items = append(l.Items[:0], ...)`）也不能。func 字段（`ItemRenderer`、
+  `Render`、`CacheKey`）只与 nil 比较：设置或清除能被发现，把一个 func 换成另一个
+  则不能。`Font` 不参与比较。`VirtualList.RowHeight` 也不参与比较：请调用
+  `InvalidateHeights()`。`virtual.CardList` 只继承对 `VirtualList` 字段的检查；
+  它自己的 `Selected`、`Dimmed`、`CardRender`、`FetchingTop`/`FetchingBottom` 和
+  `TopLabel`/`BottomLabel` 赋值后请调用 `MarkDirty()`。
+- **开销。** 没有变化时不分配内存；空闲帧上每个被检查的控件约耗时 4 到 6 ns。
+
 ## VirtualGrid 中的选择与悬停 {#selection-and-hover-in-a-virtualgrid}
 
 `virtual.VirtualGrid`（toolkit v0.429.0）自己报告滚动和模型变化，但它没有自带的
@@ -282,10 +306,11 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   没有 `ScrollTo` 调用，下一次模型变化时滚动位置可能跳动（在
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)
   中跟踪）。
-- **对公开字段的写入不会被报告。** 直接给字段赋值，例如 `Entry.Placeholder`、
-  `ListBox.Items`、`TextView.ShowLineNumbers`、`CodeEditor.Language` 或
-  `VirtualList.Model`，不会重绘任何内容；请调用 `Scene.Invalidate`，或在有
-  setter 时使用它。#672 中的清单按控件列出了每个字段。
+- **对大多数公开字段的写入不会被报告。** 只有 `Entry`、`ListBox` 和
+  `virtual.VirtualList` 会检查自己的字段（见[给公开字段赋值](#assigning-a-public-field)）。
+  直接给其他控件的字段赋值，例如 `TextView.ShowLineNumbers` 或
+  `CodeEditor.Language`，不会重绘任何内容；请调用 `MarkDirty()` 或
+  `Scene.Invalidate`，或在有 setter 时使用它。#672 中的清单按控件列出了每个字段。
 - **同一控件在一帧内的多次报告会被合并为单个矩形。**场景把不同控件的损坏区域
   保留为各自独立的矩形并分别重绘，但同一控件的两处相距很远的报告（`TerminalView`
   的两个单元格、`TextView` 的两行）会重绘它们之间的所有内容。

@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.437.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.438.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -259,6 +259,35 @@ toolkit v0.434.0부터, 스스로 손상을 보고하는 위젯을 `Children()`�
 아무것도 필요하지 않았습니다. 직접 만든 컴포지트의 규칙은
 [위젯이 해야 할 일](#what-a-widget-must-do)에 있습니다.
 
+## 공개 필드 대입 {#assigning-a-public-field}
+
+toolkit v0.438.0부터 `Entry`, `ListBox`, `virtual.VirtualList`의 공개 필드를
+대입하면 씬이 이를 알아채고 `MarkDirty()` 호출 없이 같은 프레임에 다시 그립니다.
+
+```go
+entry.Placeholder = "Search" // 다음 Scene.Render가 다시 그린다
+list.Items = newItems        // 이것도 마찬가지
+```
+
+- **직접 만든 위젯.** 선택 인터페이스 `toolkit.FieldChecker { CheckFields() }`를
+  구현하세요. 씬은 그리기 전에 프레임마다 한 번, `DamageReporter`인 위젯에 대해서만
+  이를 호출합니다. 모양을 바꾸는 필드를 이전 호출에서 보관한 사본과 비교하고,
+  다르면 `MarkDirty()`를 호출하세요. 첫 호출은 사본만 기록합니다. 정상 상태에서
+  메모리를 할당해서는 안 됩니다.
+- **여전히 `MarkDirty()`가 필요한 경우.** 슬라이스는 길이와 첫 요소의 주소로
+  비교됩니다. 교체, 확장, 비우기는 감지되지만 요소를 그 자리에서 쓰는 것은
+  감지되지 않고, 같은 길이로 같은 배열에 다시 채우는 것
+  (`l.Items = append(l.Items[:0], ...)`)도 감지되지 않습니다. func 필드
+  (`ItemRenderer`, `Render`, `CacheKey`)는 nil과만 비교됩니다. 설정하거나 지우는
+  것은 감지되지만 한 func를 다른 func로 바꾸는 것은 감지되지 않습니다. `Font`는
+  비교되지 않습니다. `VirtualList.RowHeight`도 비교되지 않으므로
+  `InvalidateHeights()`를 호출하세요. `virtual.CardList`가 물려받는 것은
+  `VirtualList` 필드에 대한 검사뿐입니다. 자체 `Selected`, `Dimmed`,
+  `CardRender`, `FetchingTop`/`FetchingBottom`, `TopLabel`/`BottomLabel`은 대입한
+  뒤 `MarkDirty()`를 호출하세요.
+- **비용.** 바뀐 것이 없으면 아무것도 할당하지 않습니다. 유휴 프레임은 확인하는
+  위젯 하나당 약 4~6 ns가 듭니다.
+
 ## VirtualGrid의 선택과 호버 {#selection-and-hover-in-a-virtualgrid}
 
 `virtual.VirtualGrid`(toolkit v0.429.0)는 스크롤과 모델 변경을 스스로
@@ -317,10 +346,12 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   변경 때 스크롤 위치가 튈 수 있습니다
   ([toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)에서
   추적).
-- **공개 필드에 대한 쓰기는 보고되지 않습니다.** `Entry.Placeholder`,
-  `ListBox.Items`, `TextView.ShowLineNumbers`, `CodeEditor.Language`,
-  `VirtualList.Model` 같은 필드를 직접 대입해도 다시 그려지지 않습니다.
-  `Scene.Invalidate`를 호출하거나 setter가 있으면 그것을 쓰세요. #672의
+- **대부분의 공개 필드에 대한 쓰기는 보고되지 않습니다.** 필드를 검사하는
+  위젯은 `Entry`, `ListBox`, `virtual.VirtualList`뿐입니다
+  ([공개 필드 대입](#assigning-a-public-field) 참고). `TextView.ShowLineNumbers`나
+  `CodeEditor.Language`처럼 다른 위젯의 필드를 직접 대입하면 다시 그려지지
+  않습니다. `MarkDirty()` 또는 `Scene.Invalidate`를 호출하거나 setter가 있으면
+  그것을 쓰세요. #672의
   목록에 위젯별 필드가 나와 있습니다.
 - **한 프레임 안의 한 위젯의 보고는 하나의 사각형으로 합쳐집니다.** 씬은
   서로 다른 위젯의 손상을 별개의 사각형으로 유지하며 각각 따로 다시 그리지만,
