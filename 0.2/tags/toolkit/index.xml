@@ -750,7 +750,7 @@ limit the model returns &lt;code&gt;ErrNodeGraphLimit&lt;/code&gt; or &lt;code&g
 &lt;a href="#accessibility" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;NodeGraph.A11y()&lt;/code&gt; is a group named &amp;ldquo;node graph editor&amp;rdquo; whose value reads&amp;ldquo;N nodes, M edges&amp;rdquo;. Its children are one tree item per visible node and one
 list item per visible edge.&lt;/p&gt;</description></item><item><title>Self-reported damage</title><link>https://go-widgets.github.io/docs/0.2/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/rendering/damage/</guid><description>
 &lt;p&gt;A widget can tell the scene what it changed, instead of the application calling&lt;code&gt;Scene.Invalidate&lt;/code&gt; after every change. It shipped in toolkit v0.424.0 to
-v0.439.0 (design: go-widgets/toolkit#662). The next &lt;code&gt;Scene.Render&lt;/code&gt; repaints
+v0.440.0 (design: go-widgets/toolkit#662). The next &lt;code&gt;Scene.Render&lt;/code&gt; repaints
 exactly the reported region, and several reports inside one frame coalesce.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;What a widget must do&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Embed &lt;code&gt;toolkit.Damager&lt;/code&gt; once, and call &lt;code&gt;MarkDirty()&lt;/code&gt; (the whole widget) or&lt;code&gt;MarkDirtyRect(r)&lt;/code&gt; after every change to what it draws. &lt;code&gt;r&lt;/code&gt; is in the widget&amp;rsquo;s
@@ -1060,7 +1060,8 @@ array (&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;). A func fiel
 seen, replacing one func by another is not. &lt;code&gt;Font&lt;/code&gt; is not compared.&lt;code&gt;VirtualList.RowHeight&lt;/code&gt; is not compared either: call &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; checks its own fields too, from v0.439.0: &lt;code&gt;Selected&lt;/code&gt;,&lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt;, and whether&lt;code&gt;Dimmed&lt;/code&gt; and &lt;code&gt;CardRender&lt;/code&gt; are nil. Swapping one func for another still needs&lt;code&gt;MarkDirty()&lt;/code&gt;. With &lt;code&gt;CacheKey&lt;/code&gt; set, the key must also cover &lt;code&gt;Selected&lt;/code&gt;,&lt;code&gt;Dimmed&lt;/code&gt; and whatever &lt;code&gt;CardRender&lt;/code&gt; paints: an assigned field is reported
 without &lt;code&gt;MarkDirty()&lt;/code&gt;, but a row whose key did not change is served from its
 cached tile. &lt;code&gt;CardList.Tick&lt;/code&gt; reports only the spinner of each active strip
-whose phase moved.&lt;/li&gt;
+whose phase moved.&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; is checked from v0.440.0: &lt;code&gt;Model&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;,&lt;code&gt;ScrollOffset&lt;/code&gt;, and whether &lt;code&gt;Render&lt;/code&gt; is set or cleared. Replacing one &lt;code&gt;Render&lt;/code&gt;
+func by another is not seen: call &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Cost.&lt;/strong&gt; Nothing is allocated when nothing changed; an idle frame costs roughly
 4-6 ns per polled widget.&lt;/li&gt;
 &lt;/ul&gt;
@@ -1114,13 +1115,13 @@ and &lt;code&gt;CellRect&lt;/code&gt; cover the same pixels.&lt;/p&gt;
 &lt;li&gt;&lt;strong&gt;Overlays are clipped to the widget.&lt;/strong&gt; Widget-local damage is clipped to&lt;code&gt;Bounds()&lt;/code&gt;, so the &lt;code&gt;CodeEditor&lt;/code&gt; completion popup is repainted only while it
 stays inside the editor. A popup flipped above the caret, or taller than the
 editor, is not damaged outside the bounds.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid&lt;/code&gt; fields are not watched.&lt;/strong&gt; Writing &lt;code&gt;ScrollOffset&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;,&lt;code&gt;Model&lt;/code&gt; or &lt;code&gt;Render&lt;/code&gt; directly reports nothing. To scroll, call &lt;code&gt;ScrollTo&lt;/code&gt;
-instead of writing &lt;code&gt;ScrollOffset&lt;/code&gt;: &lt;code&gt;MarkDirty()&lt;/code&gt; repaints correctly but leaves
-the grid&amp;rsquo;s private scroll anchor stale, so the next model change can make the
-view jump. Writing &lt;code&gt;Model&lt;/code&gt; or &lt;code&gt;Render&lt;/code&gt; needs only &lt;code&gt;MarkDirty()&lt;/code&gt;. After a&lt;code&gt;CellSize&lt;/code&gt; write, call &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; and then &lt;code&gt;g.MarkDirty()&lt;/code&gt;:&lt;code&gt;ScrollTo&lt;/code&gt; resynchronises the anchor but reports nothing when the value is
-unchanged, so &lt;code&gt;MarkDirty()&lt;/code&gt; is still needed. Without the &lt;code&gt;ScrollTo&lt;/code&gt; call the scroll position
-can jump on the next model change (tracked in&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Writes to most public fields are not reported.&lt;/strong&gt; Only &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; and&lt;code&gt;virtual.VirtualList&lt;/code&gt; check their fields (see&lt;a href="#assigning-a-public-field"&gt;Assigning a public field&lt;/a&gt;). Assigning a field
+&lt;li&gt;&lt;strong&gt;A direct write to &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; or &lt;code&gt;CellSize&lt;/code&gt; does
+not move the grid&amp;rsquo;s anchor.&lt;/strong&gt; From v0.440.0 such a write repaints the grid, but
+it does not move the item the grid keeps in place, so the view can jump at the
+next model change. Call &lt;code&gt;ScrollTo&lt;/code&gt; instead of writing &lt;code&gt;ScrollOffset&lt;/code&gt;, and after
+assigning &lt;code&gt;Model&lt;/code&gt; or &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Writes to most public fields are not reported.&lt;/strong&gt; Only &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;,&lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; and &lt;code&gt;virtual.VirtualGrid&lt;/code&gt; check their
+fields (see&lt;a href="#assigning-a-public-field"&gt;Assigning a public field&lt;/a&gt;). Assigning a field
 directly on another widget, such as &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; or&lt;code&gt;CodeEditor.Language&lt;/code&gt;, repaints nothing; call &lt;code&gt;MarkDirty()&lt;/code&gt; or&lt;code&gt;Scene.Invalidate&lt;/code&gt;, or use the setter where one exists. The list in #672 names
 each field per widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;One widget&amp;rsquo;s reports in a frame are unioned into a single rectangle.&lt;/strong&gt; The

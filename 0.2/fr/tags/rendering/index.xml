@@ -152,7 +152,7 @@ indique « N nodes, M edges ». Ses enfants sont un élément d&amp;rsquo;arbre 
 visible et un élément de liste par arête visible.&lt;/p&gt;</description></item><item><title>Dégâts auto-déclarés</title><link>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/fr/rendering/damage/</guid><description>
 &lt;p&gt;Un widget peut dire à la scène ce qu&amp;rsquo;il a changé, au lieu que l&amp;rsquo;application
 appelle &lt;code&gt;Scene.Invalidate&lt;/code&gt; après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.439.0 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
+toolkit v0.424.0 à v0.440.0 (conception : go-widgets/toolkit#662). Le prochain&lt;code&gt;Scene.Render&lt;/code&gt; repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Ce que doit faire un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Embarquer &lt;code&gt;toolkit.Damager&lt;/code&gt; une seule fois, et appeler &lt;code&gt;MarkDirty()&lt;/code&gt; (tout le
@@ -482,7 +482,7 @@ pas comparé. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; non plus : appelez 
 toujours &lt;code&gt;MarkDirty()&lt;/code&gt;. Quand &lt;code&gt;CacheKey&lt;/code&gt; est défini, la clé doit aussi couvrir&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; et tout ce que peint &lt;code&gt;CardRender&lt;/code&gt; : un champ affecté est
 signalé sans &lt;code&gt;MarkDirty()&lt;/code&gt;, mais une ligne dont la clé n&amp;rsquo;a pas changé est
 servie depuis sa tuile en cache. &lt;code&gt;CardList.Tick&lt;/code&gt; ne signale que l&amp;rsquo;indicateur
-de chargement de chaque bande active dont la phase a bougé.&lt;/li&gt;
+de chargement de chaque bande active dont la phase a bougé.&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; est vérifié depuis v0.440.0 : &lt;code&gt;Model&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;,&lt;code&gt;ScrollOffset&lt;/code&gt;, et si &lt;code&gt;Render&lt;/code&gt; est défini ou effacé. Remplacer une func&lt;code&gt;Render&lt;/code&gt; par une autre n&amp;rsquo;est pas vu : appelez &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Coût.&lt;/strong&gt; Rien n&amp;rsquo;est alloué si rien n&amp;rsquo;a changé ; une image au repos coûte
 environ 4-6 ns par widget interrogé.&lt;/li&gt;
 &lt;/ul&gt;
@@ -539,15 +539,12 @@ rognés à &lt;code&gt;Bounds()&lt;/code&gt; : la fenêtre de complétion de &lt
 repeinte que tant qu&amp;rsquo;elle reste dans l&amp;rsquo;éditeur. Une fenêtre retournée
 au-dessus du curseur, ou plus haute que l&amp;rsquo;éditeur, n&amp;rsquo;est pas signalée hors
 des bornes.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Les champs de &lt;code&gt;VirtualGrid&lt;/code&gt; ne sont pas surveillés.&lt;/strong&gt; Écrire directement&lt;code&gt;ScrollOffset&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;, &lt;code&gt;Model&lt;/code&gt; ou &lt;code&gt;Render&lt;/code&gt; ne signale rien. Pour défiler,appelez &lt;code&gt;ScrollTo&lt;/code&gt; au lieu d&amp;rsquo;écrire &lt;code&gt;ScrollOffset&lt;/code&gt; : &lt;code&gt;MarkDirty()&lt;/code&gt; repeint
-correctement mais laisse périmée l&amp;rsquo;ancre de défilement privée de la grille, et
-la vue peut sauter au changement de modèle suivant. Écrire &lt;code&gt;Model&lt;/code&gt; ou &lt;code&gt;Render&lt;/code&gt;
-n&amp;rsquo;exige que &lt;code&gt;MarkDirty()&lt;/code&gt;. Après une écriture de &lt;code&gt;CellSize&lt;/code&gt;, appelez&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; puis &lt;code&gt;g.MarkDirty()&lt;/code&gt; : &lt;code&gt;ScrollTo&lt;/code&gt; resynchronise
-l&amp;rsquo;ancre mais ne signale rien quand la valeur est inchangée, donc &lt;code&gt;MarkDirty()&lt;/code&gt;
-reste nécessaire. Sans l&amp;rsquo;appel à &lt;code&gt;ScrollTo&lt;/code&gt;, la position de défilement peut sauter au
-changement de modèle suivant (suivi dans&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Écrire directement &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; ou &lt;code&gt;CellSize&lt;/code&gt; ne
+déplace pas l&amp;rsquo;ancre de la grille.&lt;/strong&gt; Depuis v0.440.0, une telle écriture
+repeint la grille, mais ne déplace pas l&amp;rsquo;élément qu&amp;rsquo;elle garde en place, si
+bien que la vue peut sauter au changement de modèle suivant. Appelez&lt;code&gt;ScrollTo&lt;/code&gt; au lieu d&amp;rsquo;écrire &lt;code&gt;ScrollOffset&lt;/code&gt;, et aussi après avoir affecté&lt;code&gt;Model&lt;/code&gt; ou &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les écritures dans la plupart des champs publics ne sont pas signalées.&lt;/strong&gt;
-Seuls &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; et &lt;code&gt;virtual.VirtualList&lt;/code&gt; vérifient leurs champs (voir&lt;a href="#assigning-a-public-field"&gt;Affecter un champ public&lt;/a&gt;). Affecter directement
+Seuls &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; et&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; vérifient leurs champs (voir&lt;a href="#assigning-a-public-field"&gt;Affecter un champ public&lt;/a&gt;). Affecter directement
 un champ d&amp;rsquo;un autre widget, comme &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; ou&lt;code&gt;CodeEditor.Language&lt;/code&gt;, ne repeint rien ; appelez &lt;code&gt;MarkDirty()&lt;/code&gt; ou&lt;code&gt;Scene.Invalidate&lt;/code&gt;, ou utilisez le setter quand il existe. La liste de #672
 nomme chaque champ par widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les signalements d&amp;rsquo;un même widget dans une image sont réunis en un seul

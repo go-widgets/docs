@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/de/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>de</language><atom:link href="https://go-widgets.github.io/docs/0.2/de/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>Selbstgemeldete Schäden</title><link>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/de/rendering/damage/</guid><description>
 &lt;p&gt;Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung &lt;code&gt;Scene.Invalidate&lt;/code&gt; aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.439.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
+toolkit v0.424.0 bis v0.440.0 (Entwurf: go-widgets/toolkit#662). Das nächste&lt;code&gt;Scene.Render&lt;/code&gt; zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Was ein Widget tun muss&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt; genau einmal einbetten und nach jeder Änderung an dem, was das
@@ -339,7 +339,8 @@ auch &lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; und alle
 zugewiesenes Feld wird ohne &lt;code&gt;MarkDirty()&lt;/code&gt; gemeldet, aber eine Zeile, deren
 Schlüssel sich nicht geändert hat, kommt aus ihrer zwischengespeicherten
 Kachel. &lt;code&gt;CardList.Tick&lt;/code&gt; meldet nur den Spinner jedes aktiven Streifens, dessen
-Phase sich bewegt hat.&lt;/li&gt;
+Phase sich bewegt hat.&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; wird ab v0.440.0 geprüft: &lt;code&gt;Model&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;,&lt;code&gt;ScrollOffset&lt;/code&gt; sowie ob &lt;code&gt;Render&lt;/code&gt; gesetzt oder gelöscht wird. Der Austausch
+einer &lt;code&gt;Render&lt;/code&gt;-Funktion gegen eine andere wird nicht bemerkt: rufen Sie&lt;code&gt;MarkDirty()&lt;/code&gt; auf.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Kosten.&lt;/strong&gt; Ohne Änderung wird nichts alloziert; ein Leerlauf-Frame kostet
 etwa 4-6 ns pro abgefragtem Widget.&lt;/li&gt;
 &lt;/ul&gt;
@@ -394,17 +395,13 @@ beschneidet dann auf &lt;code&gt;Bounds()&lt;/code&gt;, sofern der Painter Besch
 Widgets wird auf &lt;code&gt;Bounds()&lt;/code&gt; beschnitten; das Vervollständigungs-Popup des&lt;code&gt;CodeEditor&lt;/code&gt; wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
 Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
 außerhalb der Grenzen nicht gemeldet.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Felder von &lt;code&gt;VirtualGrid&lt;/code&gt; werden nicht beobachtet.&lt;/strong&gt; Ein direktes Schreiben
-von &lt;code&gt;ScrollOffset&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;, &lt;code&gt;Model&lt;/code&gt; oder &lt;code&gt;Render&lt;/code&gt; meldet nichts. Zum
-Scrollen rufen Sie &lt;code&gt;ScrollTo&lt;/code&gt; auf, statt &lt;code&gt;ScrollOffset&lt;/code&gt; zu schreiben:&lt;code&gt;MarkDirty()&lt;/code&gt; zeichnet korrekt neu, lässt aber den privaten Scroll-Anker des
-Gitters veraltet, und die Ansicht kann bei der nächsten Modelländerung
-springen. Für &lt;code&gt;Model&lt;/code&gt; oder &lt;code&gt;Render&lt;/code&gt; genügt &lt;code&gt;MarkDirty()&lt;/code&gt;. Nach einem Schreiben
-von &lt;code&gt;CellSize&lt;/code&gt; rufen Sie &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; und dann &lt;code&gt;g.MarkDirty()&lt;/code&gt;
-auf: &lt;code&gt;ScrollTo&lt;/code&gt; synchronisiert den Anker, meldet bei unverändertem Wert aber
-nichts, daher bleibt &lt;code&gt;MarkDirty()&lt;/code&gt; nötig. Ohne den &lt;code&gt;ScrollTo&lt;/code&gt;-Aufruf kann die Scrollposition bei
-der nächsten Modelländerung springen (erfasst in&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ein direktes Schreiben von &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; oder&lt;code&gt;CellSize&lt;/code&gt; bewegt den Anker des Gitters nicht.&lt;/strong&gt; Ab v0.440.0 zeichnet ein
+solches Schreiben das Gitter neu, bewegt aber nicht das Element, das das
+Gitter bei einer Modelländerung festhält, sodass die Ansicht bei der nächsten
+Modelländerung springen kann. Rufen Sie &lt;code&gt;ScrollTo&lt;/code&gt; auf, statt &lt;code&gt;ScrollOffset&lt;/code&gt; zu
+schreiben, und auch nach einer Zuweisung von &lt;code&gt;Model&lt;/code&gt; oder &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.&lt;/strong&gt;
-Nur &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; und &lt;code&gt;virtual.VirtualList&lt;/code&gt; prüfen ihre Felder (siehe&lt;a href="#assigning-a-public-field"&gt;Ein öffentliches Feld zuweisen&lt;/a&gt;). Ein Feld eines
+Nur &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; und&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; prüfen ihre Felder (siehe&lt;a href="#assigning-a-public-field"&gt;Ein öffentliches Feld zuweisen&lt;/a&gt;). Ein Feld eines
 anderen Widgets direkt zuzuweisen, etwa &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; oder&lt;code&gt;CodeEditor.Language&lt;/code&gt;, zeichnet nichts neu; rufen Sie &lt;code&gt;MarkDirty()&lt;/code&gt; oder&lt;code&gt;Scene.Invalidate&lt;/code&gt; auf oder nutzen Sie den Setter, wo es einen gibt. Die Liste
 in #672 nennt jedes Feld je Widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Die Meldungen eines einzelnen Widgets in einem Frame werden zu einem

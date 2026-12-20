@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Testing</title><link>https://go-widgets.github.io/docs/0.2/es/tags/testing/</link><description>Recent content in Testing on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>es</language><atom:link href="https://go-widgets.github.io/docs/0.2/es/tags/testing/index.xml" rel="self" type="application/rss+xml"/><item><title>Daño autodeclarado</title><link>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/es/rendering/damage/</guid><description>
 &lt;p&gt;Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a &lt;code&gt;Scene.Invalidate&lt;/code&gt; tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.439.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
+v0.440.0 (diseño: go-widgets/toolkit#662). El siguiente &lt;code&gt;Scene.Render&lt;/code&gt; repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
@@ -332,7 +332,8 @@ campo func (&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&g
 compara. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; tampoco: llame a &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; comprueba también sus propios campos, desde v0.439.0:&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt; y si&lt;code&gt;Dimmed&lt;/code&gt; y &lt;code&gt;CardRender&lt;/code&gt; son nil. Cambiar una func por otra sigue requiriendo&lt;code&gt;MarkDirty()&lt;/code&gt;. Si &lt;code&gt;CacheKey&lt;/code&gt; está definido, la clave debe cubrir también&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; y todo lo que pinte &lt;code&gt;CardRender&lt;/code&gt;: un campo asignado se
 notifica sin &lt;code&gt;MarkDirty()&lt;/code&gt;, pero una fila cuya clave no cambió se sirve desde
 su tesela en caché. &lt;code&gt;CardList.Tick&lt;/code&gt; señala solo el indicador de carga de cada banda
-activa cuya fase avanzó.&lt;/li&gt;
+activa cuya fase avanzó.&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; se comprueba desde v0.440.0: &lt;code&gt;Model&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;,&lt;code&gt;ScrollOffset&lt;/code&gt; y si &lt;code&gt;Render&lt;/code&gt; se define o se borra. Sustituir una func &lt;code&gt;Render&lt;/code&gt;
+por otra no se detecta: llame a &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Coste.&lt;/strong&gt; No se reserva memoria si nada cambió; un fotograma en reposo cuesta
 aproximadamente 4-6 ns por widget consultado.&lt;/li&gt;
 &lt;/ul&gt;
@@ -389,14 +390,12 @@ píxeles.&lt;/p&gt;
 recorta a &lt;code&gt;Bounds()&lt;/code&gt;, así que la ventana de autocompletado de &lt;code&gt;CodeEditor&lt;/code&gt; solo
 se repinta mientras queda dentro del editor. Una ventana volteada sobre el
 cursor, o más alta que el editor, no se notifica fuera de los límites.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Los campos de &lt;code&gt;VirtualGrid&lt;/code&gt; no se vigilan.&lt;/strong&gt; Escribir directamente&lt;code&gt;ScrollOffset&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;, &lt;code&gt;Model&lt;/code&gt; o &lt;code&gt;Render&lt;/code&gt; no notifica nada. Para
-desplazar, llame a &lt;code&gt;ScrollTo&lt;/code&gt; en lugar de escribir &lt;code&gt;ScrollOffset&lt;/code&gt;:&lt;code&gt;MarkDirty()&lt;/code&gt; repinta correctamente pero deja obsoleta el ancla de
-desplazamiento privada de la cuadrícula, y la vista puede saltar en el
-siguiente cambio del modelo. Para &lt;code&gt;Model&lt;/code&gt; o &lt;code&gt;Render&lt;/code&gt; basta &lt;code&gt;MarkDirty()&lt;/code&gt;. Tras
-escribir &lt;code&gt;CellSize&lt;/code&gt;, llame a &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; y luego a&lt;code&gt;g.MarkDirty()&lt;/code&gt;: &lt;code&gt;ScrollTo&lt;/code&gt; resincroniza el ancla pero no notifica nada si el
-valor no cambia, así que &lt;code&gt;MarkDirty()&lt;/code&gt; sigue siendo necesario. Sin la llamada a &lt;code&gt;ScrollTo&lt;/code&gt;, la
-posición de desplazamiento puede saltar en el siguiente cambio del modelo(seguido en&lt;a href="https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726" target="_blank" rel="noopener"&gt;toolkit#672&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Las escrituras en la mayoría de los campos públicos no se notifican.&lt;/strong&gt; Solo&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; y &lt;code&gt;virtual.VirtualList&lt;/code&gt; comprueban sus campos (véase&lt;a href="#assigning-a-public-field"&gt;Asignar un campo público&lt;/a&gt;). Asignar directamente un
+&lt;li&gt;&lt;strong&gt;Escribir directamente &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; o &lt;code&gt;CellSize&lt;/code&gt; no
+mueve el ancla de la cuadrícula.&lt;/strong&gt; Desde v0.440.0 una escritura así repinta la
+cuadrícula, pero no mueve el elemento que esta mantiene en su sitio, de modo
+que la vista puede saltar en el siguiente cambio del modelo. Llame a&lt;code&gt;ScrollTo&lt;/code&gt; en lugar de escribir &lt;code&gt;ScrollOffset&lt;/code&gt;, y también tras asignar &lt;code&gt;Model&lt;/code&gt;
+o &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Las escrituras en la mayoría de los campos públicos no se notifican.&lt;/strong&gt; Solo&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; y&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; comprueban sus campos (véase&lt;a href="#assigning-a-public-field"&gt;Asignar un campo público&lt;/a&gt;). Asignar directamente un
 campo de otro widget, como &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; o &lt;code&gt;CodeEditor.Language&lt;/code&gt;,no repinta nada; llame a &lt;code&gt;MarkDirty()&lt;/code&gt; o a &lt;code&gt;Scene.Invalidate&lt;/code&gt;, o use el setter
 cuando exista. La lista de #672 nombra cada campo por widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Las notificaciones de un mismo widget en un fotograma se unen en un único
