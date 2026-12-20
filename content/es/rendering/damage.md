@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.437.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.438.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -289,6 +289,40 @@ origen). `Inspector`, `DatabaseEditor` y `ForgePane` no necesitaron nada, porque
 sus hijos son nodos de la escena mediante `Children()`. La regla para sus propios
 compuestos es la de [Lo que debe hacer un widget](#what-a-widget-must-do).
 
+## Asignar un campo público {#assigning-a-public-field}
+
+Desde toolkit v0.438.0, la escena detecta la asignación de un campo público de
+`Entry`, `ListBox` o `virtual.VirtualList` y repinta en el mismo fotograma, sin
+llamar a `MarkDirty()`:
+
+```go
+entry.Placeholder = "Search" // repintado por el siguiente Scene.Render
+list.Items = newItems        // igual aquí
+```
+
+- **Sus propios widgets.** Implemente la interfaz opcional
+  `toolkit.FieldChecker { CheckFields() }`. La escena la llama una vez por
+  fotograma, antes de pintar, y solo en los widgets que son `DamageReporter`.
+  Compare los campos que cambian el aspecto del widget con la copia guardada en la
+  llamada anterior y llame a `MarkDirty()` si alguno difiere; la primera llamada
+  solo registra la copia. En régimen estable no debe reservar memoria. La escena
+  no consulta a un hijo que su composite no expone mediante `Children()`.
+- **Sigue necesitando `MarkDirty()`.** Un slice se compara por longitud y
+  dirección del primer elemento: reemplazarlo, hacerlo crecer o vaciarlo se
+  detecta, pero escribir un elemento en su sitio no, ni tampoco rellenarlo con la
+  misma longitud sobre el mismo array (`l.Items = append(l.Items[:0], ...)`). Un
+  campo func (`ItemRenderer`, `Render`, `CacheKey`) solo se compara con nil:
+  asignarlo o borrarlo se detecta, cambiar una func por otra no. `Font` no se
+  compara. `VirtualList.RowHeight` tampoco: llame a `InvalidateHeights()`.
+  `virtual.CardList` hereda la comprobación solo para los campos de
+  `VirtualList`; asigne sus propios `Selected`, `Dimmed`, `CardRender`,
+  `FetchingTop`/`FetchingBottom` y `TopLabel`/`BottomLabel` y llame después a
+  `MarkDirty()`. Si `CacheKey` está definido, la clave debe cubrir también
+  `Selected`, `Dimmed` y todo lo que pinte `CardRender`; si no, `MarkDirty()`
+  puede volver a dibujar la tarjeta antigua guardada en caché.
+- **Coste.** No se reserva memoria si nada cambió; un fotograma en reposo cuesta
+  unos 4 a 6 ns por widget consultado.
+
 ## Selección y hover en una VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 
 `virtual.VirtualGrid` (toolkit v0.429.0) notifica por sí misma el desplazamiento
@@ -355,11 +389,12 @@ Todos se siguen en go-widgets/toolkit#672.
   posición de desplazamiento puede saltar en el siguiente cambio del modelo
   (seguido en
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
-- **Las escrituras en campos públicos no se notifican.** Asignar un campo
-  directamente, como `Entry.Placeholder`, `ListBox.Items`,
-  `TextView.ShowLineNumbers`, `CodeEditor.Language` o `VirtualList.Model`, no
-  repinta nada; llame a `Scene.Invalidate` o use el setter cuando exista. La
-  lista de #672 nombra cada campo por widget.
+- **Las escrituras en la mayoría de los campos públicos no se notifican.** Solo
+  `Entry`, `ListBox` y `virtual.VirtualList` comprueban sus campos (véase
+  [Asignar un campo público](#assigning-a-public-field)). Asignar directamente un
+  campo de otro widget, como `TextView.ShowLineNumbers` o `CodeEditor.Language`,
+  no repinta nada; llame a `MarkDirty()` o a `Scene.Invalidate`, o use el setter
+  cuando exista. La lista de #672 nombra cada campo por widget.
 - **Las notificaciones de un mismo widget en un fotograma se unen en un único
   rectángulo.** La escena guarda el daño de widgets distintos como rectángulos
   separados y repinta cada uno por su cuenta, pero dos notificaciones lejanas

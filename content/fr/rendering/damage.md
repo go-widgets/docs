@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.437.0 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.438.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -294,6 +294,41 @@ besoin de rien, car leurs enfants sont des nœuds de la scène via `Children()`.
 La règle pour vos propres composites est celle de
 [Ce que doit faire un widget](#what-a-widget-must-do).
 
+## Affecter un champ public {#assigning-a-public-field}
+
+Depuis toolkit v0.438.0, la scène voit l'affectation d'un champ public de `Entry`,
+`ListBox` ou `virtual.VirtualList` et repeint dans la même image, sans appel à
+`MarkDirty()` :
+
+```go
+entry.Placeholder = "Search" // repeint par le prochain Scene.Render
+list.Items = newItems        // de même
+```
+
+- **Vos propres widgets.** Implémentez l'interface optionnelle
+  `toolkit.FieldChecker { CheckFields() }`. La scène l'appelle une fois par image,
+  avant de peindre, et seulement sur les widgets qui sont des `DamageReporter`.
+  Comparez les champs qui changent l'aspect du widget à la copie gardée lors de
+  l'appel précédent, et appelez `MarkDirty()` si l'un diffère ; le premier appel
+  ne fait qu'enregistrer la copie. Il ne doit rien allouer en régime établi. La
+  scène n'interroge pas un enfant que son composite n'expose pas par
+  `Children()`.
+- **Exige toujours `MarkDirty()`.** Un slice est comparé par sa longueur et
+  l'adresse de son premier élément : le remplacer, l'agrandir ou le vider est vu,
+  mais écrire un élément en place ne l'est pas, ni le remplir de nouveau à la même
+  longueur sur le même tableau (`l.Items = append(l.Items[:0], ...)`). Un champ
+  func (`ItemRenderer`, `Render`, `CacheKey`) n'est comparé qu'à nil : le poser ou
+  l'effacer est vu, remplacer une func par une autre ne l'est pas. `Font` n'est
+  pas comparé. `VirtualList.RowHeight` non plus : appelez `InvalidateHeights()`.
+  `virtual.CardList` n'hérite de la vérification que pour les champs de
+  `VirtualList` ; affectez ses propres `Selected`, `Dimmed`, `CardRender`,
+  `FetchingTop`/`FetchingBottom` et `TopLabel`/`BottomLabel`, puis appelez
+  `MarkDirty()`. Quand `CacheKey` est défini, la clé doit aussi couvrir
+  `Selected`, `Dimmed` et tout ce que peint `CardRender` ; sinon `MarkDirty()`
+  peut redessiner l'ancienne tuile en cache.
+- **Coût.** Rien n'est alloué si rien n'a changé ; une image au repos coûte
+  environ 4 à 6 ns par widget interrogé.
+
 ## Sélection et survol dans une VirtualGrid {#selection-and-hover-in-a-virtualgrid}
 
 `virtual.VirtualGrid` (toolkit v0.429.0) signale elle-même le défilement et les
@@ -358,11 +393,13 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   reste nécessaire. Sans l'appel à `ScrollTo`, la position de défilement peut sauter au
   changement de modèle suivant (suivi dans
   [toolkit#672](https://github.com/go-widgets/toolkit/issues/672#issuecomment-7669083726)).
-- **Les écritures dans les champs publics ne sont pas signalées.** Affecter
-  directement un champ, comme `Entry.Placeholder`, `ListBox.Items`,
-  `TextView.ShowLineNumbers`, `CodeEditor.Language` ou `VirtualList.Model`, ne
-  repeint rien ; appelez `Scene.Invalidate`, ou utilisez le setter quand il
-  existe. La liste de #672 nomme chaque champ par widget.
+- **Les écritures dans la plupart des champs publics ne sont pas signalées.**
+  Seuls `Entry`, `ListBox` et `virtual.VirtualList` vérifient leurs champs (voir
+  [Affecter un champ public](#assigning-a-public-field)). Affecter directement
+  un champ d'un autre widget, comme `TextView.ShowLineNumbers` ou
+  `CodeEditor.Language`, ne repeint rien ; appelez `MarkDirty()` ou
+  `Scene.Invalidate`, ou utilisez le setter quand il existe. La liste de #672
+  nomme chaque champ par widget.
 - **Les signalements d'un même widget dans une image sont réunis en un seul
   rectangle.** La scène garde les dégâts de widgets différents en rectangles
   séparés et repeint chacun à part, mais deux signalements éloignés du même
