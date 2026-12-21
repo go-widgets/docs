@@ -385,7 +385,10 @@ Todos se siguen en go-widgets/toolkit#672.
 - **Asignar `VirtualGrid.Model` no mueve el ancla de la cuadrícula.** El nuevo
   modelo se repinta, pero la cuadrícula conserva el elemento anclado del
   anterior, de modo que la vista puede saltar en el primer cambio del nuevo
-  modelo. Llame a `ScrollTo` tras asignar `Model`. Desde v0.440.3, escribir
+  modelo. Llame a `ScrollTo` tras asignar `Model`. Desde v0.440.4, esa llamada
+  (o `SetBounds`, o `CheckFields`) también suscribe la cuadrícula al nuevo
+  modelo: oye sus cambios antes del siguiente dibujado y deja de oír los del
+  anterior; hasta v0.440.3 solo lo hacía el siguiente dibujado. Desde v0.440.3, escribir
   directamente `ScrollOffset` o `CellSize` no requiere esa llamada: la
   cuadrícula reconstruye su ancla a partir de esos campos en el siguiente cambio
   del modelo. Hasta v0.440.2, llame también a `ScrollTo` tras esas escrituras.
