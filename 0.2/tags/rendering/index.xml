@@ -1398,7 +1398,9 @@ editor, is not damaged outside the bounds.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Assigning &lt;code&gt;VirtualGrid.Model&lt;/code&gt; does not move the grid&amp;rsquo;s anchor.&lt;/strong&gt; The new
 model is repainted, but the grid keeps the anchored item of the old one, so
 the view can jump at the new model&amp;rsquo;s first change. Call &lt;code&gt;ScrollTo&lt;/code&gt; after
-assigning &lt;code&gt;Model&lt;/code&gt;. From v0.440.3 a direct write to &lt;code&gt;ScrollOffset&lt;/code&gt; or&lt;code&gt;CellSize&lt;/code&gt; needs no such call: the grid rebuilds its anchor from those fields
+assigning &lt;code&gt;Model&lt;/code&gt;. From v0.440.4 that call (or &lt;code&gt;SetBounds&lt;/code&gt;, or&lt;code&gt;CheckFields&lt;/code&gt;) also moves the grid&amp;rsquo;s subscription to the new model, so the
+grid hears its changes before the next draw and no longer hears the old
+model&amp;rsquo;s; up to v0.440.3 only the next draw did that. From v0.440.3 a direct write to &lt;code&gt;ScrollOffset&lt;/code&gt; or&lt;code&gt;CellSize&lt;/code&gt; needs no such call: the grid rebuilds its anchor from those fields
 at the next model change. Up to v0.440.2, call &lt;code&gt;ScrollTo&lt;/code&gt; after those writes
 too.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Writes to most public fields are not reported.&lt;/strong&gt; Only &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;,&lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; and &lt;code&gt;virtual.VirtualGrid&lt;/code&gt; check their

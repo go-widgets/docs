@@ -357,7 +357,9 @@ data-copied-label="복사됨!"
 보고되지 않습니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid.Model&lt;/code&gt;을 대입해도 그리드의 앵커는 옮겨지지 않습니다.&lt;/strong&gt; 새
 모델은 다시 그려지지만 그리드는 이전 모델의 앵커 항목을 유지하므로, 새 모델이
-처음 바뀔 때 뷰가 튈 수 있습니다. &lt;code&gt;Model&lt;/code&gt;을 대입한 뒤 &lt;code&gt;ScrollTo&lt;/code&gt;를 호출하세요.v0.440.3부터는 &lt;code&gt;ScrollOffset&lt;/code&gt;이나 &lt;code&gt;CellSize&lt;/code&gt;를 직접 써도 이 호출이 필요하지
+처음 바뀔 때 뷰가 튈 수 있습니다. &lt;code&gt;Model&lt;/code&gt;을 대입한 뒤 &lt;code&gt;ScrollTo&lt;/code&gt;를 호출하세요.v0.440.4부터는 이 호출(또는 &lt;code&gt;SetBounds&lt;/code&gt;, &lt;code&gt;CheckFields&lt;/code&gt;)이 그리드의 구독도 새
+모델로 옮기므로, 다음 그리기 전부터 새 모델의 변경을 듣고 이전 모델의 변경은 더
+이상 듣지 않습니다. v0.440.3까지는 다음 그리기에서만 옮겨졌습니다.v0.440.3부터는 &lt;code&gt;ScrollOffset&lt;/code&gt;이나 &lt;code&gt;CellSize&lt;/code&gt;를 직접 써도 이 호출이 필요하지
 않습니다. 그리드가 다음 모델 변경 때 이 필드들로 앵커를 다시 만듭니다.v0.440.2까지는 이런 쓰기 뒤에도 &lt;code&gt;ScrollTo&lt;/code&gt;를 호출하세요.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;대부분의 공개 필드에 대한 쓰기는 보고되지 않습니다.&lt;/strong&gt; 필드를 검사하는
 위젯은 &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt;,&lt;code&gt;virtual.VirtualGrid&lt;/code&gt;뿐입니다(&lt;a href="#assigning-a-public-field"&gt;공개 필드 대입&lt;/a&gt; 참고). &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt;나&lt;code&gt;CodeEditor.Language&lt;/code&gt;처럼 다른 위젯의 필드를 직접 대입하면 다시 그려지지

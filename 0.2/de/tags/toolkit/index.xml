@@ -1082,7 +1082,9 @@ außerhalb der Grenzen nicht gemeldet.&lt;/li&gt;
 nicht.&lt;/strong&gt; Das neue Modell wird neu gezeichnet, aber das Gitter behält das
 verankerte Element des alten, sodass die Ansicht bei der ersten Änderung des
 neuen Modells springen kann. Rufen Sie nach einer Zuweisung von &lt;code&gt;Model&lt;/code&gt;
-&lt;code&gt;ScrollTo&lt;/code&gt; auf. Ab v0.440.3 braucht ein direktes Schreiben von &lt;code&gt;ScrollOffset&lt;/code&gt;
+&lt;code&gt;ScrollTo&lt;/code&gt; auf. Ab v0.440.4 meldet dieser Aufruf (oder &lt;code&gt;SetBounds&lt;/code&gt; oder&lt;code&gt;CheckFields&lt;/code&gt;) das Gitter auch beim neuen Modell an: Es hört dessen
+Änderungen schon vor dem nächsten Zeichnen und die des alten nicht mehr; bis
+v0.440.3 tat das erst das nächste Zeichnen. Ab v0.440.3 braucht ein direktes Schreiben von &lt;code&gt;ScrollOffset&lt;/code&gt;
 oder &lt;code&gt;CellSize&lt;/code&gt; diesen Aufruf nicht: Das Gitter baut seinen Anker bei der
 nächsten Modelländerung aus diesen Feldern neu auf. Bis v0.440.2 rufen Sie&lt;code&gt;ScrollTo&lt;/code&gt; auch nach solchen Schreibzugriffen auf.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.&lt;/strong&gt;

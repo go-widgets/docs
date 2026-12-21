@@ -540,7 +540,8 @@ repeinte que tant qu&amp;rsquo;elle reste dans l&amp;rsquo;éditeur. Une fenêtr
 au-dessus du curseur, ou plus haute que l&amp;rsquo;éditeur, n&amp;rsquo;est pas signalée hors
 des bornes.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Affecter &lt;code&gt;VirtualGrid.Model&lt;/code&gt; ne déplace pas l&amp;rsquo;ancre de la grille.&lt;/strong&gt; Le
-nouveau modèle est repeint, mais la grille garde l&amp;rsquo;élément ancré de l&amp;rsquo;ancien,si bien que la vue peut sauter au premier changement du nouveau modèle.Appelez &lt;code&gt;ScrollTo&lt;/code&gt; après avoir affecté &lt;code&gt;Model&lt;/code&gt;. Depuis v0.440.3, écrire
+nouveau modèle est repeint, mais la grille garde l&amp;rsquo;élément ancré de l&amp;rsquo;ancien,si bien que la vue peut sauter au premier changement du nouveau modèle.Appelez &lt;code&gt;ScrollTo&lt;/code&gt; après avoir affecté &lt;code&gt;Model&lt;/code&gt;. Depuis v0.440.4, cet appel(ou &lt;code&gt;SetBounds&lt;/code&gt;, ou &lt;code&gt;CheckFields&lt;/code&gt;) abonne aussi la grille au nouveau modèle :elle entend ses changements avant le prochain dessin et n&amp;rsquo;entend plus ceux de
+l&amp;rsquo;ancien ; jusqu&amp;rsquo;à v0.440.3, seul le dessin suivant le faisait. Depuis v0.440.3, écrire
 directement &lt;code&gt;ScrollOffset&lt;/code&gt; ou &lt;code&gt;CellSize&lt;/code&gt; ne demande pas cet appel : la grille
 reconstruit son ancre à partir de ces champs au changement de modèle suivant.Jusqu&amp;rsquo;à v0.440.2, appelez aussi &lt;code&gt;ScrollTo&lt;/code&gt; après ces écritures.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les écritures dans la plupart des champs publics ne sont pas signalées.&lt;/strong&gt;

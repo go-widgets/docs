@@ -393,7 +393,9 @@ cursor, o más alta que el editor, no se notifica fuera de los límites.&lt;/li&
 &lt;li&gt;&lt;strong&gt;Asignar &lt;code&gt;VirtualGrid.Model&lt;/code&gt; no mueve el ancla de la cuadrícula.&lt;/strong&gt; El nuevo
 modelo se repinta, pero la cuadrícula conserva el elemento anclado del
 anterior, de modo que la vista puede saltar en el primer cambio del nuevo
-modelo. Llame a &lt;code&gt;ScrollTo&lt;/code&gt; tras asignar &lt;code&gt;Model&lt;/code&gt;. Desde v0.440.3, escribir
+modelo. Llame a &lt;code&gt;ScrollTo&lt;/code&gt; tras asignar &lt;code&gt;Model&lt;/code&gt;. Desde v0.440.4, esa llamada(o &lt;code&gt;SetBounds&lt;/code&gt;, o &lt;code&gt;CheckFields&lt;/code&gt;) también suscribe la cuadrícula al nuevo
+modelo: oye sus cambios antes del siguiente dibujado y deja de oír los del
+anterior; hasta v0.440.3 solo lo hacía el siguiente dibujado. Desde v0.440.3, escribir
 directamente &lt;code&gt;ScrollOffset&lt;/code&gt; o &lt;code&gt;CellSize&lt;/code&gt; no requiere esa llamada: la
 cuadrícula reconstruye su ancla a partir de esos campos en el siguiente cambio
 del modelo. Hasta v0.440.2, llame también a &lt;code&gt;ScrollTo&lt;/code&gt; tras esas escrituras.&lt;/li&gt;
