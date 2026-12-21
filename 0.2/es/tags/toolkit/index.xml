@@ -1052,10 +1052,10 @@ deja píxeles obsoletos cuando la selección se mueve.&lt;/p&gt;
 aplicación calcula el índice por sí misma. La cuadrícula dispone&lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt; columnas (al menos 1), y la fila se deduce del
 desplazamiento. Un punto con &lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; cae en la franja sobrante a
 la derecha de la última columna y no toca ninguna celda, igual que un índice
-mayor o igual que la longitud del modelo. El &lt;code&gt;ScrollOffset&lt;/code&gt; exportado no se
-acota al redimensionar la cuadrícula, mientras que &lt;code&gt;Draw&lt;/code&gt; usa el valor acotado:una fila calculada a partir de él puede ser incorrecta tras agrandar la
-cuadrícula. Tras un redimensionamiento (&lt;code&gt;SetBounds&lt;/code&gt;), llame a&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; antes de la detección de impactos: acota el
-desplazamiento según los límites actuales.&lt;/p&gt;
+mayor o igual que la longitud del modelo. Desde v0.440.3, &lt;code&gt;SetBounds&lt;/code&gt; acota el&lt;code&gt;ScrollOffset&lt;/code&gt; exportado según los nuevos límites, así que una fila calculada a
+partir de él coincide con &lt;code&gt;Draw&lt;/code&gt; y &lt;code&gt;CellRect&lt;/code&gt; tras un redimensionamiento. Hasta
+v0.440.2 el campo quedaba sin acotar: con esas versiones, llame a&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; después de &lt;code&gt;SetBounds&lt;/code&gt; y antes de la detección de
+impactos.&lt;/p&gt;
 &lt;p&gt;Una cuadrícula más estrecha que una celda dispone una sola columna, y &lt;code&gt;Draw&lt;/code&gt;
 recorta entonces a &lt;code&gt;Bounds()&lt;/code&gt; cuando el pintor sabe recortar(&lt;code&gt;painter.Clipper&lt;/code&gt;), de modo que el dibujo y &lt;code&gt;CellRect&lt;/code&gt; cubren los mismos
 píxeles.&lt;/p&gt;
@@ -1066,11 +1066,13 @@ píxeles.&lt;/p&gt;
 recorta a &lt;code&gt;Bounds()&lt;/code&gt;, así que la ventana de autocompletado de &lt;code&gt;CodeEditor&lt;/code&gt; solo
 se repinta mientras queda dentro del editor. Una ventana volteada sobre el
 cursor, o más alta que el editor, no se notifica fuera de los límites.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Escribir directamente &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; o &lt;code&gt;CellSize&lt;/code&gt; no
-mueve el ancla de la cuadrícula.&lt;/strong&gt; Desde v0.440.0 una escritura así repinta la
-cuadrícula, pero no mueve el elemento que esta mantiene en su sitio, de modo
-que la vista puede saltar en el siguiente cambio del modelo. Llame a&lt;code&gt;ScrollTo&lt;/code&gt; en lugar de escribir &lt;code&gt;ScrollOffset&lt;/code&gt;, y también tras asignar &lt;code&gt;Model&lt;/code&gt;
-o &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Asignar &lt;code&gt;VirtualGrid.Model&lt;/code&gt; no mueve el ancla de la cuadrícula.&lt;/strong&gt; El nuevo
+modelo se repinta, pero la cuadrícula conserva el elemento anclado del
+anterior, de modo que la vista puede saltar en el primer cambio del nuevo
+modelo. Llame a &lt;code&gt;ScrollTo&lt;/code&gt; tras asignar &lt;code&gt;Model&lt;/code&gt;. Desde v0.440.3, escribir
+directamente &lt;code&gt;ScrollOffset&lt;/code&gt; o &lt;code&gt;CellSize&lt;/code&gt; no requiere esa llamada: la
+cuadrícula reconstruye su ancla a partir de esos campos en el siguiente cambio
+del modelo. Hasta v0.440.2, llame también a &lt;code&gt;ScrollTo&lt;/code&gt; tras esas escrituras.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Las escrituras en la mayoría de los campos públicos no se notifican.&lt;/strong&gt; Solo&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; y&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; comprueban sus campos (véase&lt;a href="#assigning-a-public-field"&gt;Asignar un campo público&lt;/a&gt;). Asignar directamente un
 campo de otro widget, como &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; o &lt;code&gt;CodeEditor.Language&lt;/code&gt;,no repinta nada; llame a &lt;code&gt;MarkDirty()&lt;/code&gt; o a &lt;code&gt;Scene.Invalidate&lt;/code&gt;, o use el setter
 cuando exista. La lista de #672 nombra cada campo por widget.&lt;/li&gt;

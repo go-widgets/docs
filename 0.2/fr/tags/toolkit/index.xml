@@ -1047,11 +1047,11 @@ laisse des pixels périmés quand la sélection bouge.&lt;/p&gt;
 &lt;p&gt;La grille n&amp;rsquo;offre pas de correspondance point-vers-cellule : pour le survol,l&amp;rsquo;application calcule elle-même l&amp;rsquo;indice. La grille dispose&lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt; colonnes (au moins 1), et la ligne se déduit du
 décalage de défilement. Un point tel que &lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; tombe dans la
 bande restante à droite de la dernière colonne et ne touche aucune cellule, tout
-comme un indice supérieur ou égal à la taille du modèle. Le &lt;code&gt;ScrollOffset&lt;/code&gt;
-exporté n&amp;rsquo;est pas borné quand la grille est redimensionnée, alors que &lt;code&gt;Draw&lt;/code&gt;
-utilise la valeur bornée : une ligne calculée à partir de lui peut être fausse
-après un agrandissement de la grille. Après un redimensionnement (&lt;code&gt;SetBounds&lt;/code&gt;),appelez &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; avant tout test de survol : il borne le
-décalage selon les bornes courantes.&lt;/p&gt;
+comme un indice supérieur ou égal à la taille du modèle. Depuis v0.440.3,&lt;code&gt;SetBounds&lt;/code&gt; borne le &lt;code&gt;ScrollOffset&lt;/code&gt; exporté selon les nouvelles bornes : une
+ligne calculée à partir de lui concorde avec &lt;code&gt;Draw&lt;/code&gt; et &lt;code&gt;CellRect&lt;/code&gt; après un
+redimensionnement. Jusqu&amp;rsquo;à v0.440.2, le champ n&amp;rsquo;était pas borné : avec ces
+versions, appelez &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; après &lt;code&gt;SetBounds&lt;/code&gt; et avant tout
+test de survol.&lt;/p&gt;
 &lt;p&gt;Une grille plus étroite qu&amp;rsquo;une cellule dispose une seule colonne, et &lt;code&gt;Draw&lt;/code&gt; rogne
 alors à &lt;code&gt;Bounds()&lt;/code&gt; lorsque le peintre sait rogner (&lt;code&gt;painter.Clipper&lt;/code&gt;), si bien que
 le dessin et &lt;code&gt;CellRect&lt;/code&gt; couvrent les mêmes pixels.&lt;/p&gt;
@@ -1063,10 +1063,10 @@ rognés à &lt;code&gt;Bounds()&lt;/code&gt; : la fenêtre de complétion de &lt
 repeinte que tant qu&amp;rsquo;elle reste dans l&amp;rsquo;éditeur. Une fenêtre retournée
 au-dessus du curseur, ou plus haute que l&amp;rsquo;éditeur, n&amp;rsquo;est pas signalée hors
 des bornes.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Écrire directement &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; ou &lt;code&gt;CellSize&lt;/code&gt; ne
-déplace pas l&amp;rsquo;ancre de la grille.&lt;/strong&gt; Depuis v0.440.0, une telle écriture
-repeint la grille, mais ne déplace pas l&amp;rsquo;élément qu&amp;rsquo;elle garde en place, si
-bien que la vue peut sauter au changement de modèle suivant. Appelez&lt;code&gt;ScrollTo&lt;/code&gt; au lieu d&amp;rsquo;écrire &lt;code&gt;ScrollOffset&lt;/code&gt;, et aussi après avoir affecté&lt;code&gt;Model&lt;/code&gt; ou &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Affecter &lt;code&gt;VirtualGrid.Model&lt;/code&gt; ne déplace pas l&amp;rsquo;ancre de la grille.&lt;/strong&gt; Le
+nouveau modèle est repeint, mais la grille garde l&amp;rsquo;élément ancré de l&amp;rsquo;ancien,si bien que la vue peut sauter au premier changement du nouveau modèle.Appelez &lt;code&gt;ScrollTo&lt;/code&gt; après avoir affecté &lt;code&gt;Model&lt;/code&gt;. Depuis v0.440.3, écrire
+directement &lt;code&gt;ScrollOffset&lt;/code&gt; ou &lt;code&gt;CellSize&lt;/code&gt; ne demande pas cet appel : la grille
+reconstruit son ancre à partir de ces champs au changement de modèle suivant.Jusqu&amp;rsquo;à v0.440.2, appelez aussi &lt;code&gt;ScrollTo&lt;/code&gt; après ces écritures.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les écritures dans la plupart des champs publics ne sont pas signalées.&lt;/strong&gt;
 Seuls &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; et&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; vérifient leurs champs (voir&lt;a href="#assigning-a-public-field"&gt;Affecter un champ public&lt;/a&gt;). Affecter directement
 un champ d&amp;rsquo;un autre widget, comme &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; ou&lt;code&gt;CodeEditor.Language&lt;/code&gt;, ne repeint rien ; appelez &lt;code&gt;MarkDirty()&lt;/code&gt; ou&lt;code&gt;Scene.Invalidate&lt;/code&gt;, ou utilisez le setter quand il existe. La liste de #672

@@ -1101,11 +1101,9 @@ behind when the selection moves.&lt;/p&gt;
 &lt;p&gt;The grid has no point-to-cell mapping, so for hover the application computes the
 index itself: the grid lays out &lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt; columns (at
 least 1), and the row follows from the scroll offset. A point with&lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; lies in the leftover strip right of the last column and
-hits no cell, and neither does an index at or beyond the model length. The
-exported &lt;code&gt;ScrollOffset&lt;/code&gt; is not clamped when the grid is resized, while &lt;code&gt;Draw&lt;/code&gt;
-uses the clamped value, so a row computed from it can be wrong after the grid
-grows. After a resize (&lt;code&gt;SetBounds&lt;/code&gt;), call &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; before
-hit-testing: it clamps the offset against the current bounds.&lt;/p&gt;
+hits no cell, and neither does an index at or beyond the model length. From
+v0.440.3, &lt;code&gt;SetBounds&lt;/code&gt; clamps the exported &lt;code&gt;ScrollOffset&lt;/code&gt; against the new bounds,so a row computed from it agrees with &lt;code&gt;Draw&lt;/code&gt; and &lt;code&gt;CellRect&lt;/code&gt; after a resize. Up
+to v0.440.2 the field was left unclamped: on those releases, call&lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; after &lt;code&gt;SetBounds&lt;/code&gt; and before hit-testing.&lt;/p&gt;
 &lt;p&gt;A grid narrower than one cell lays out one column, and &lt;code&gt;Draw&lt;/code&gt; clips to &lt;code&gt;Bounds()&lt;/code&gt;
 in that case when the painter supports clipping (&lt;code&gt;painter.Clipper&lt;/code&gt;), so painting
 and &lt;code&gt;CellRect&lt;/code&gt; cover the same pixels.&lt;/p&gt;
@@ -1115,11 +1113,12 @@ and &lt;code&gt;CellRect&lt;/code&gt; cover the same pixels.&lt;/p&gt;
 &lt;li&gt;&lt;strong&gt;Overlays are clipped to the widget.&lt;/strong&gt; Widget-local damage is clipped to&lt;code&gt;Bounds()&lt;/code&gt;, so the &lt;code&gt;CodeEditor&lt;/code&gt; completion popup is repainted only while it
 stays inside the editor. A popup flipped above the caret, or taller than the
 editor, is not damaged outside the bounds.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;A direct write to &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; or &lt;code&gt;CellSize&lt;/code&gt; does
-not move the grid&amp;rsquo;s anchor.&lt;/strong&gt; From v0.440.0 such a write repaints the grid, but
-it does not move the item the grid keeps in place, so the view can jump at the
-next model change. Call &lt;code&gt;ScrollTo&lt;/code&gt; instead of writing &lt;code&gt;ScrollOffset&lt;/code&gt;, and after
-assigning &lt;code&gt;Model&lt;/code&gt; or &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Assigning &lt;code&gt;VirtualGrid.Model&lt;/code&gt; does not move the grid&amp;rsquo;s anchor.&lt;/strong&gt; The new
+model is repainted, but the grid keeps the anchored item of the old one, so
+the view can jump at the new model&amp;rsquo;s first change. Call &lt;code&gt;ScrollTo&lt;/code&gt; after
+assigning &lt;code&gt;Model&lt;/code&gt;. From v0.440.3 a direct write to &lt;code&gt;ScrollOffset&lt;/code&gt; or&lt;code&gt;CellSize&lt;/code&gt; needs no such call: the grid rebuilds its anchor from those fields
+at the next model change. Up to v0.440.2, call &lt;code&gt;ScrollTo&lt;/code&gt; after those writes
+too.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Writes to most public fields are not reported.&lt;/strong&gt; Only &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;,&lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; and &lt;code&gt;virtual.VirtualGrid&lt;/code&gt; check their
 fields (see&lt;a href="#assigning-a-public-field"&gt;Assigning a public field&lt;/a&gt;). Assigning a field
 directly on another widget, such as &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; or&lt;code&gt;CodeEditor.Language&lt;/code&gt;, repaints nothing; call &lt;code&gt;MarkDirty()&lt;/code&gt; or&lt;code&gt;Scene.Invalidate&lt;/code&gt;, or use the setter where one exists. The list in #672 names

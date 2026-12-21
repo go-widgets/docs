@@ -1064,11 +1064,11 @@ Auswahlrahmen hinterlässt also veraltete Pixel, wenn die Auswahl wandert.&lt;/p
 &lt;p&gt;Das Gitter bietet keine Zuordnung Punkt zu Zelle: für Hover berechnet die
 Anwendung den Index selbst. Das Gitter legt &lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt;
 Spalten aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset. Ein Punkt mit&lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; liegt im Reststreifen rechts der letzten Spalte und
-trifft keine Zelle, ebenso ein Index ab der Modelllänge. Der exportierte&lt;code&gt;ScrollOffset&lt;/code&gt; wird beim Ändern der Gittergröße nicht begrenzt, &lt;code&gt;Draw&lt;/code&gt; nutzt
-aber den begrenzten Wert: eine daraus berechnete Zeile kann nach dem Vergrößern
-des Gitters falsch sein. Rufen Sie nach einer Größenänderung (&lt;code&gt;SetBounds&lt;/code&gt;) vor dem
-Hit-Test &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt; auf: es begrenzt den Offset anhand der
-aktuellen Grenzen.&lt;/p&gt;
+trifft keine Zelle, ebenso ein Index ab der Modelllänge. Ab v0.440.3 begrenzt&lt;code&gt;SetBounds&lt;/code&gt; den exportierten &lt;code&gt;ScrollOffset&lt;/code&gt; anhand der neuen Grenzen, sodass eine
+daraus berechnete Zeile nach einer Größenänderung mit &lt;code&gt;Draw&lt;/code&gt; und &lt;code&gt;CellRect&lt;/code&gt;
+übereinstimmt. Bis v0.440.2 blieb das Feld unbegrenzt: Rufen Sie bei diesen
+Versionen nach &lt;code&gt;SetBounds&lt;/code&gt; und vor dem Hit-Test &lt;code&gt;g.ScrollTo(g.ScrollOffset)&lt;/code&gt;
+auf.&lt;/p&gt;
 &lt;p&gt;Ein Gitter, das schmaler als eine Zelle ist, legt eine Spalte aus, und &lt;code&gt;Draw&lt;/code&gt;
 beschneidet dann auf &lt;code&gt;Bounds()&lt;/code&gt;, sofern der Painter Beschneiden unterstützt(&lt;code&gt;painter.Clipper&lt;/code&gt;), sodass Zeichnen und &lt;code&gt;CellRect&lt;/code&gt; dieselben Pixel abdecken.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="known-limits"&gt;Bekannte Grenzen&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
@@ -1078,11 +1078,13 @@ beschneidet dann auf &lt;code&gt;Bounds()&lt;/code&gt;, sofern der Painter Besch
 Widgets wird auf &lt;code&gt;Bounds()&lt;/code&gt; beschnitten; das Vervollständigungs-Popup des&lt;code&gt;CodeEditor&lt;/code&gt; wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
 Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
 außerhalb der Grenzen nicht gemeldet.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Ein direktes Schreiben von &lt;code&gt;VirtualGrid.Model&lt;/code&gt;, &lt;code&gt;ScrollOffset&lt;/code&gt; oder&lt;code&gt;CellSize&lt;/code&gt; bewegt den Anker des Gitters nicht.&lt;/strong&gt; Ab v0.440.0 zeichnet ein
-solches Schreiben das Gitter neu, bewegt aber nicht das Element, das das
-Gitter bei einer Modelländerung festhält, sodass die Ansicht bei der nächsten
-Modelländerung springen kann. Rufen Sie &lt;code&gt;ScrollTo&lt;/code&gt; auf, statt &lt;code&gt;ScrollOffset&lt;/code&gt; zu
-schreiben, und auch nach einer Zuweisung von &lt;code&gt;Model&lt;/code&gt; oder &lt;code&gt;CellSize&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Eine Zuweisung von &lt;code&gt;VirtualGrid.Model&lt;/code&gt; bewegt den Anker des Gitters
+nicht.&lt;/strong&gt; Das neue Modell wird neu gezeichnet, aber das Gitter behält das
+verankerte Element des alten, sodass die Ansicht bei der ersten Änderung des
+neuen Modells springen kann. Rufen Sie nach einer Zuweisung von &lt;code&gt;Model&lt;/code&gt;
+&lt;code&gt;ScrollTo&lt;/code&gt; auf. Ab v0.440.3 braucht ein direktes Schreiben von &lt;code&gt;ScrollOffset&lt;/code&gt;
+oder &lt;code&gt;CellSize&lt;/code&gt; diesen Aufruf nicht: Das Gitter baut seinen Anker bei der
+nächsten Modelländerung aus diesen Feldern neu auf. Bis v0.440.2 rufen Sie&lt;code&gt;ScrollTo&lt;/code&gt; auch nach solchen Schreibzugriffen auf.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.&lt;/strong&gt;
 Nur &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; und&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; prüfen ihre Felder (siehe&lt;a href="#assigning-a-public-field"&gt;Ein öffentliches Feld zuweisen&lt;/a&gt;). Ein Feld eines
 anderen Widgets direkt zuzuweisen, etwa &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; oder&lt;code&gt;CodeEditor.Language&lt;/code&gt;, zeichnet nichts neu; rufen Sie &lt;code&gt;MarkDirty()&lt;/code&gt; oder&lt;code&gt;Scene.Invalidate&lt;/code&gt; auf oder nutzen Sie den Setter, wo es einen gibt. Die Liste
