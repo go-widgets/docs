@@ -390,7 +390,10 @@ Toutes sont suivies dans go-widgets/toolkit#672.
 - **Affecter `VirtualGrid.Model` ne déplace pas l'ancre de la grille.** Le
   nouveau modèle est repeint, mais la grille garde l'élément ancré de l'ancien,
   si bien que la vue peut sauter au premier changement du nouveau modèle.
-  Appelez `ScrollTo` après avoir affecté `Model`. Depuis v0.440.3, écrire
+  Appelez `ScrollTo` après avoir affecté `Model`. Depuis v0.440.4, cet appel
+  (ou `SetBounds`, ou `CheckFields`) abonne aussi la grille au nouveau modèle :
+  elle entend ses changements avant le prochain dessin et n'entend plus ceux de
+  l'ancien ; jusqu'à v0.440.3, seul le dessin suivant le faisait. Depuis v0.440.3, écrire
   directement `ScrollOffset` ou `CellSize` ne demande pas cet appel : la grille
   reconstruit son ancre à partir de ces champs au changement de modèle suivant.
   Jusqu'à v0.440.2, appelez aussi `ScrollTo` après ces écritures.

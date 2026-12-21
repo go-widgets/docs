@@ -395,7 +395,10 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   nicht.** Das neue Modell wird neu gezeichnet, aber das Gitter behält das
   verankerte Element des alten, sodass die Ansicht bei der ersten Änderung des
   neuen Modells springen kann. Rufen Sie nach einer Zuweisung von `Model`
-  `ScrollTo` auf. Ab v0.440.3 braucht ein direktes Schreiben von `ScrollOffset`
+  `ScrollTo` auf. Ab v0.440.4 meldet dieser Aufruf (oder `SetBounds` oder
+  `CheckFields`) das Gitter auch beim neuen Modell an: Es hört dessen
+  Änderungen schon vor dem nächsten Zeichnen und die des alten nicht mehr; bis
+  v0.440.3 tat das erst das nächste Zeichnen. Ab v0.440.3 braucht ein direktes Schreiben von `ScrollOffset`
   oder `CellSize` diesen Aufruf nicht: Das Gitter baut seinen Anker bei der
   nächsten Modelländerung aus diesen Feldern neu auf. Bis v0.440.2 rufen Sie
   `ScrollTo` auch nach solchen Schreibzugriffen auf.

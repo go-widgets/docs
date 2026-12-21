@@ -363,7 +363,10 @@ All of these are tracked in go-widgets/toolkit#672.
 - **Assigning `VirtualGrid.Model` does not move the grid's anchor.** The new
   model is repainted, but the grid keeps the anchored item of the old one, so
   the view can jump at the new model's first change. Call `ScrollTo` after
-  assigning `Model`. From v0.440.3 a direct write to `ScrollOffset` or
+  assigning `Model`. From v0.440.4 that call (or `SetBounds`, or
+  `CheckFields`) also moves the grid's subscription to the new model, so the
+  grid hears its changes before the next draw and no longer hears the old
+  model's; up to v0.440.3 only the next draw did that. From v0.440.3 a direct write to `ScrollOffset` or
   `CellSize` needs no such call: the grid rebuilds its anchor from those fields
   at the next model change. Up to v0.440.2, call `ScrollTo` after those writes
   too.
