@@ -290,9 +290,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 网格不提供从点到单元格的映射：悬停时由应用程序自己计算索引。网格排成
 `cols = Bounds().W / CellSize.W` 列（至少 1 列），行则由滚动偏移得出。满足
 `x >= cols*CellSize.W` 的点位于最后一列右侧剩余的条带中，不命中任何单元格；索引
-大于等于模型长度时同样如此。导出的 `ScrollOffset` 在网格改变大小时不会被限制，
-而 `Draw` 使用的是限制后的值，因此由它算出的行在网格变大之后可能出错。调整大小（`SetBounds`）之后、命中测试之前，请调用
-`g.ScrollTo(g.ScrollOffset)`：它会按当前边界限制偏移。
+大于等于模型长度时同样如此。自 v0.440.3 起，`SetBounds` 会按新边界限制导出的
+`ScrollOffset`，因此调整大小之后，由它算出的行与 `Draw` 和 `CellRect` 一致。
+v0.440.2 及更早版本不限制该字段：在这些版本中，请在 `SetBounds` 之后、命中测试
+之前调用 `g.ScrollTo(g.ScrollOffset)`。
 
 比一个单元格还窄的网格只排成一列，此时若绘制器支持裁剪（`painter.Clipper`），
 `Draw` 会裁剪到 `Bounds()`，因此绘制和 `CellRect` 覆盖相同的像素。
@@ -304,10 +305,11 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 - **叠加层被裁剪到控件范围。** 控件的损坏区域被裁剪到 `Bounds()`，所以
   `CodeEditor` 的补全弹窗只有在位于编辑器内时才会被重绘。翻转到光标上方的弹窗，
   或比编辑器更高的弹窗，在边界之外不会被报告。
-- **直接写入 `VirtualGrid.Model`、`ScrollOffset` 或 `CellSize` 不会移动网格的锚点。**
-  自 v0.440.0 起，这样的写入会重绘网格，但不会移动网格在模型变化时保持不动的条目，
-  所以下一次模型变化时视图可能跳动。请调用 `ScrollTo`，而不是写入 `ScrollOffset`；
-  给 `Model` 或 `CellSize` 赋值之后也要调用 `ScrollTo`。
+- **给 `VirtualGrid.Model` 赋值不会移动网格的锚点。** 新模型会被重绘，但网格
+  保留旧模型的锚定条目，所以新模型第一次变化时视图可能跳动。给 `Model` 赋值之后请
+  调用 `ScrollTo`。自 v0.440.3 起，直接写入 `ScrollOffset` 或 `CellSize` 不再需要
+  这一调用：网格会在下一次模型变化时根据这些字段重建锚点。v0.440.2 及更早版本中，
+  这些写入之后也要调用 `ScrollTo`。
 - **对大多数公开字段的写入不会被报告。** 只有 `Entry`、`ListBox`、
   `virtual.VirtualList`、`virtual.CardList` 和 `virtual.VirtualGrid` 会检查自己的字段（见[给公开字段赋值](#assigning-a-public-field)）。
   直接给其他控件的字段赋值，例如 `TextView.ShowLineNumbers` 或

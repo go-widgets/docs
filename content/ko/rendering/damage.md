@@ -326,10 +326,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 직접 계산합니다. 그리드는 `cols = Bounds().W / CellSize.W`개의 열(최소 1)로
 배치하고, 행은 스크롤 오프셋에서 구합니다. `x >= cols*CellSize.W`인 점은 마지막
 열 오른쪽에 남는 띠에 있으므로 어떤 셀에도 해당하지 않으며, 모델 길이 이상의
-인덱스도 마찬가지입니다. 공개된 `ScrollOffset`은 그리드 크기를 바꿀 때 제한되지
-않지만 `Draw`는 제한된 값을 쓰므로, 그 값으로 계산한 행은 그리드가 커진 뒤에
-틀릴 수 있습니다. 크기를 바꾼(`SetBounds`) 뒤 히트 테스트 전에
-`g.ScrollTo(g.ScrollOffset)`를 호출하세요. 현재 경계에 맞춰 오프셋이 제한됩니다.
+인덱스도 마찬가지입니다. v0.440.3부터 `SetBounds`는 공개된 `ScrollOffset`을 새
+경계에 맞춰 제한하므로, 그 값으로 계산한 행은 크기를 바꾼 뒤에도 `Draw`, `CellRect`와
+일치합니다. v0.440.2까지는 이 필드가 제한되지 않았습니다. 그런 릴리스에서는
+`SetBounds` 뒤 히트 테스트 전에 `g.ScrollTo(g.ScrollOffset)`를 호출하세요.
 
 셀 하나보다 좁은 그리드는 한 열로 배치되며, 이때 `Draw`는 페인터가 클리핑을
 지원하면(`painter.Clipper`) `Bounds()`로 클리핑하므로 그리기와 `CellRect`가 같은
@@ -343,11 +343,12 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   클리핑되므로, `CodeEditor`의 자동 완성 팝업은 에디터 안에 있는 동안만 다시
   그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
   보고되지 않습니다.
-- **`VirtualGrid.Model`, `ScrollOffset`, `CellSize`를 직접 쓰는 것은 그리드의
-  앵커를 옮기지 않습니다.** v0.440.0부터 이런 쓰기는 그리드를 다시 그리지만,
-  모델이 바뀔 때 그리드가 제자리에 두는 항목은 옮기지 않으므로 다음 모델 변경 때
-  뷰가 튈 수 있습니다. `ScrollOffset`에 쓰는 대신 `ScrollTo`를 호출하고,
-  `Model`이나 `CellSize`를 대입한 뒤에도 `ScrollTo`를 호출하세요.
+- **`VirtualGrid.Model`을 대입해도 그리드의 앵커는 옮겨지지 않습니다.** 새
+  모델은 다시 그려지지만 그리드는 이전 모델의 앵커 항목을 유지하므로, 새 모델이
+  처음 바뀔 때 뷰가 튈 수 있습니다. `Model`을 대입한 뒤 `ScrollTo`를 호출하세요.
+  v0.440.3부터는 `ScrollOffset`이나 `CellSize`를 직접 써도 이 호출이 필요하지
+  않습니다. 그리드가 다음 모델 변경 때 이 필드들로 앵커를 다시 만듭니다.
+  v0.440.2까지는 이런 쓰기 뒤에도 `ScrollTo`를 호출하세요.
 - **대부분의 공개 필드에 대한 쓰기는 보고되지 않습니다.** 필드를 검사하는
   위젯은 `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList`,
   `virtual.VirtualGrid`뿐입니다

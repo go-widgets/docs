@@ -371,12 +371,12 @@ Das Gitter bietet keine Zuordnung Punkt zu Zelle: für Hover berechnet die
 Anwendung den Index selbst. Das Gitter legt `cols = Bounds().W / CellSize.W`
 Spalten aus (mindestens 1), die Zeile folgt aus dem Scroll-Offset. Ein Punkt mit
 `x >= cols*CellSize.W` liegt im Reststreifen rechts der letzten Spalte und
-trifft keine Zelle, ebenso ein Index ab der Modelllänge. Der exportierte
-`ScrollOffset` wird beim Ändern der Gittergröße nicht begrenzt, `Draw` nutzt
-aber den begrenzten Wert: eine daraus berechnete Zeile kann nach dem Vergrößern
-des Gitters falsch sein. Rufen Sie nach einer Größenänderung (`SetBounds`) vor dem
-Hit-Test `g.ScrollTo(g.ScrollOffset)` auf: es begrenzt den Offset anhand der
-aktuellen Grenzen.
+trifft keine Zelle, ebenso ein Index ab der Modelllänge. Ab v0.440.3 begrenzt
+`SetBounds` den exportierten `ScrollOffset` anhand der neuen Grenzen, sodass eine
+daraus berechnete Zeile nach einer Größenänderung mit `Draw` und `CellRect`
+übereinstimmt. Bis v0.440.2 blieb das Feld unbegrenzt: Rufen Sie bei diesen
+Versionen nach `SetBounds` und vor dem Hit-Test `g.ScrollTo(g.ScrollOffset)`
+auf.
 
 Ein Gitter, das schmaler als eine Zelle ist, legt eine Spalte aus, und `Draw`
 beschneidet dann auf `Bounds()`, sofern der Painter Beschneiden unterstützt
@@ -391,12 +391,14 @@ Alle sind in go-widgets/toolkit#672 erfasst.
   `CodeEditor` wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
   Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
   außerhalb der Grenzen nicht gemeldet.
-- **Ein direktes Schreiben von `VirtualGrid.Model`, `ScrollOffset` oder
-  `CellSize` bewegt den Anker des Gitters nicht.** Ab v0.440.0 zeichnet ein
-  solches Schreiben das Gitter neu, bewegt aber nicht das Element, das das
-  Gitter bei einer Modelländerung festhält, sodass die Ansicht bei der nächsten
-  Modelländerung springen kann. Rufen Sie `ScrollTo` auf, statt `ScrollOffset` zu
-  schreiben, und auch nach einer Zuweisung von `Model` oder `CellSize`.
+- **Eine Zuweisung von `VirtualGrid.Model` bewegt den Anker des Gitters
+  nicht.** Das neue Modell wird neu gezeichnet, aber das Gitter behält das
+  verankerte Element des alten, sodass die Ansicht bei der ersten Änderung des
+  neuen Modells springen kann. Rufen Sie nach einer Zuweisung von `Model`
+  `ScrollTo` auf. Ab v0.440.3 braucht ein direktes Schreiben von `ScrollOffset`
+  oder `CellSize` diesen Aufruf nicht: Das Gitter baut seinen Anker bei der
+  nächsten Modelländerung aus diesen Feldern neu auf. Bis v0.440.2 rufen Sie
+  `ScrollTo` auch nach solchen Schreibzugriffen auf.
 - **Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.**
   Nur `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` und
   `virtual.VirtualGrid` prüfen ihre Felder (siehe
