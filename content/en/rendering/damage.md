@@ -342,11 +342,11 @@ The grid has no point-to-cell mapping, so for hover the application computes the
 index itself: the grid lays out `cols = Bounds().W / CellSize.W` columns (at
 least 1), and the row follows from the scroll offset. A point with
 `x >= cols*CellSize.W` lies in the leftover strip right of the last column and
-hits no cell, and neither does an index at or beyond the model length. The
-exported `ScrollOffset` is not clamped when the grid is resized, while `Draw`
-uses the clamped value, so a row computed from it can be wrong after the grid
-grows. After a resize (`SetBounds`), call `g.ScrollTo(g.ScrollOffset)` before
-hit-testing: it clamps the offset against the current bounds.
+hits no cell, and neither does an index at or beyond the model length. From
+v0.440.3, `SetBounds` clamps the exported `ScrollOffset` against the new bounds,
+so a row computed from it agrees with `Draw` and `CellRect` after a resize. Up
+to v0.440.2 the field was left unclamped: on those releases, call
+`g.ScrollTo(g.ScrollOffset)` after `SetBounds` and before hit-testing.
 
 A grid narrower than one cell lays out one column, and `Draw` clips to `Bounds()`
 in that case when the painter supports clipping (`painter.Clipper`), so painting
@@ -360,11 +360,13 @@ All of these are tracked in go-widgets/toolkit#672.
   `Bounds()`, so the `CodeEditor` completion popup is repainted only while it
   stays inside the editor. A popup flipped above the caret, or taller than the
   editor, is not damaged outside the bounds.
-- **A direct write to `VirtualGrid.Model`, `ScrollOffset` or `CellSize` does
-  not move the grid's anchor.** From v0.440.0 such a write repaints the grid, but
-  it does not move the item the grid keeps in place, so the view can jump at the
-  next model change. Call `ScrollTo` instead of writing `ScrollOffset`, and after
-  assigning `Model` or `CellSize`.
+- **Assigning `VirtualGrid.Model` does not move the grid's anchor.** The new
+  model is repainted, but the grid keeps the anchored item of the old one, so
+  the view can jump at the new model's first change. Call `ScrollTo` after
+  assigning `Model`. From v0.440.3 a direct write to `ScrollOffset` or
+  `CellSize` needs no such call: the grid rebuilds its anchor from those fields
+  at the next model change. Up to v0.440.2, call `ScrollTo` after those writes
+  too.
 - **Writes to most public fields are not reported.** Only `Entry`, `ListBox`,
   `virtual.VirtualList`, `virtual.CardList` and `virtual.VirtualGrid` check their
   fields (see

@@ -345,11 +345,11 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 自身がインデックスを計算します。グリッドは `cols = Bounds().W / CellSize.W` 列
 (最低 1)に並べ、行はスクロールオフセットから求まります。`x >= cols*CellSize.W`
 の点は最後の列の右に余った帯にあり、どのセルにも当たりません。モデルの長さ以上の
-インデックスも同様です。公開されている `ScrollOffset` はグリッドのリサイズ時に
-制限されませんが、`Draw` は制限後の値を使うため、そこから求めた行はグリッドが
-大きくなった後に誤ることがあります。リサイズ(`SetBounds`)の後、ヒットテストの前に
-`g.ScrollTo(g.ScrollOffset)` を呼んでください。現在の境界に合わせてオフセットが
-制限されます。
+インデックスも同様です。v0.440.3 以降、`SetBounds` は公開されている
+`ScrollOffset` を新しい境界に合わせて制限するため、そこから求めた行はリサイズ後も
+`Draw` や `CellRect` と一致します。v0.440.2 までは、このフィールドは制限されません
+でした。それらのリリースでは、`SetBounds` の後、ヒットテストの前に
+`g.ScrollTo(g.ScrollOffset)` を呼んでください。
 
 1 セルより狭いグリッドは 1 列に並べられ、その場合 `Draw` はペインタがクリップに
 対応していれば(`painter.Clipper`)`Bounds()` にクリップするため、描画と
@@ -363,12 +363,13 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
   `Bounds()` にクリップされるため、`CodeEditor` の補完ポップアップはエディタ内に
   収まる間だけ再描画されます。カーソルの上に反転したポップアップや、エディタ
   より高いポップアップは、境界の外では報告されません。
-- **`VirtualGrid.Model`、`ScrollOffset`、`CellSize` への直接の書き込みは、
-  グリッドのアンカーを動かしません。** v0.440.0 以降、そうした書き込みでグリッド
-  は再描画されますが、モデル変更時にグリッドが所定の位置に保つアイテムは動かない
-  ため、次のモデル変更でビューが飛ぶことがあります。`ScrollOffset` に書き込む代わりに
-  `ScrollTo` を呼び、`Model` や `CellSize` を代入した後にも `ScrollTo` を呼んで
-  ください。
+- **`VirtualGrid.Model` への代入は、グリッドのアンカーを動かしません。** 新しい
+  モデルは再描画されますが、グリッドは古いモデルのアンカーのアイテムを保持するため、
+  新しいモデルの最初の変更でビューが飛ぶことがあります。`Model` を代入した後は
+  `ScrollTo` を呼んでください。v0.440.3 以降、`ScrollOffset` や `CellSize` への
+  直接の書き込みにはこの呼び出しは不要です。グリッドは次のモデル変更時に、これらの
+  フィールドからアンカーを作り直します。v0.440.2 までは、これらの書き込みの後にも
+  `ScrollTo` を呼んでください。
 - **ほとんどの公開フィールドへの書き込みは報告されません。** フィールドを検査
   するのは `Entry`、`ListBox`、`virtual.VirtualList`、`virtual.CardList`、
   `virtual.VirtualGrid` だけです

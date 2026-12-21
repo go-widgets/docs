@@ -362,12 +362,12 @@ aplicación calcula el índice por sí misma. La cuadrícula dispone
 `cols = Bounds().W / CellSize.W` columnas (al menos 1), y la fila se deduce del
 desplazamiento. Un punto con `x >= cols*CellSize.W` cae en la franja sobrante a
 la derecha de la última columna y no toca ninguna celda, igual que un índice
-mayor o igual que la longitud del modelo. El `ScrollOffset` exportado no se
-acota al redimensionar la cuadrícula, mientras que `Draw` usa el valor acotado:
-una fila calculada a partir de él puede ser incorrecta tras agrandar la
-cuadrícula. Tras un redimensionamiento (`SetBounds`), llame a
-`g.ScrollTo(g.ScrollOffset)` antes de la detección de impactos: acota el
-desplazamiento según los límites actuales.
+mayor o igual que la longitud del modelo. Desde v0.440.3, `SetBounds` acota el
+`ScrollOffset` exportado según los nuevos límites, así que una fila calculada a
+partir de él coincide con `Draw` y `CellRect` tras un redimensionamiento. Hasta
+v0.440.2 el campo quedaba sin acotar: con esas versiones, llame a
+`g.ScrollTo(g.ScrollOffset)` después de `SetBounds` y antes de la detección de
+impactos.
 
 Una cuadrícula más estrecha que una celda dispone una sola columna, y `Draw`
 recorta entonces a `Bounds()` cuando el pintor sabe recortar
@@ -382,12 +382,13 @@ Todos se siguen en go-widgets/toolkit#672.
   recorta a `Bounds()`, así que la ventana de autocompletado de `CodeEditor` solo
   se repinta mientras queda dentro del editor. Una ventana volteada sobre el
   cursor, o más alta que el editor, no se notifica fuera de los límites.
-- **Escribir directamente `VirtualGrid.Model`, `ScrollOffset` o `CellSize` no
-  mueve el ancla de la cuadrícula.** Desde v0.440.0 una escritura así repinta la
-  cuadrícula, pero no mueve el elemento que esta mantiene en su sitio, de modo
-  que la vista puede saltar en el siguiente cambio del modelo. Llame a
-  `ScrollTo` en lugar de escribir `ScrollOffset`, y también tras asignar `Model`
-  o `CellSize`.
+- **Asignar `VirtualGrid.Model` no mueve el ancla de la cuadrícula.** El nuevo
+  modelo se repinta, pero la cuadrícula conserva el elemento anclado del
+  anterior, de modo que la vista puede saltar en el primer cambio del nuevo
+  modelo. Llame a `ScrollTo` tras asignar `Model`. Desde v0.440.3, escribir
+  directamente `ScrollOffset` o `CellSize` no requiere esa llamada: la
+  cuadrícula reconstruye su ancla a partir de esos campos en el siguiente cambio
+  del modelo. Hasta v0.440.2, llame también a `ScrollTo` tras esas escrituras.
 - **Las escrituras en la mayoría de los campos públicos no se notifican.** Solo
   `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` y
   `virtual.VirtualGrid` comprueban sus campos (véase

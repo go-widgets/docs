@@ -367,12 +367,12 @@ l'application calcule elle-même l'indice. La grille dispose
 `cols = Bounds().W / CellSize.W` colonnes (au moins 1), et la ligne se déduit du
 décalage de défilement. Un point tel que `x >= cols*CellSize.W` tombe dans la
 bande restante à droite de la dernière colonne et ne touche aucune cellule, tout
-comme un indice supérieur ou égal à la taille du modèle. Le `ScrollOffset`
-exporté n'est pas borné quand la grille est redimensionnée, alors que `Draw`
-utilise la valeur bornée : une ligne calculée à partir de lui peut être fausse
-après un agrandissement de la grille. Après un redimensionnement (`SetBounds`),
-appelez `g.ScrollTo(g.ScrollOffset)` avant tout test de survol : il borne le
-décalage selon les bornes courantes.
+comme un indice supérieur ou égal à la taille du modèle. Depuis v0.440.3,
+`SetBounds` borne le `ScrollOffset` exporté selon les nouvelles bornes : une
+ligne calculée à partir de lui concorde avec `Draw` et `CellRect` après un
+redimensionnement. Jusqu'à v0.440.2, le champ n'était pas borné : avec ces
+versions, appelez `g.ScrollTo(g.ScrollOffset)` après `SetBounds` et avant tout
+test de survol.
 
 Une grille plus étroite qu'une cellule dispose une seule colonne, et `Draw` rogne
 alors à `Bounds()` lorsque le peintre sait rogner (`painter.Clipper`), si bien que
@@ -387,12 +387,13 @@ Toutes sont suivies dans go-widgets/toolkit#672.
   repeinte que tant qu'elle reste dans l'éditeur. Une fenêtre retournée
   au-dessus du curseur, ou plus haute que l'éditeur, n'est pas signalée hors
   des bornes.
-- **Écrire directement `VirtualGrid.Model`, `ScrollOffset` ou `CellSize` ne
-  déplace pas l'ancre de la grille.** Depuis v0.440.0, une telle écriture
-  repeint la grille, mais ne déplace pas l'élément qu'elle garde en place, si
-  bien que la vue peut sauter au changement de modèle suivant. Appelez
-  `ScrollTo` au lieu d'écrire `ScrollOffset`, et aussi après avoir affecté
-  `Model` ou `CellSize`.
+- **Affecter `VirtualGrid.Model` ne déplace pas l'ancre de la grille.** Le
+  nouveau modèle est repeint, mais la grille garde l'élément ancré de l'ancien,
+  si bien que la vue peut sauter au premier changement du nouveau modèle.
+  Appelez `ScrollTo` après avoir affecté `Model`. Depuis v0.440.3, écrire
+  directement `ScrollOffset` ou `CellSize` ne demande pas cet appel : la grille
+  reconstruit son ancre à partir de ces champs au changement de modèle suivant.
+  Jusqu'à v0.440.2, appelez aussi `ScrollTo` après ces écritures.
 - **Les écritures dans la plupart des champs publics ne sont pas signalées.**
   Seuls `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` et
   `virtual.VirtualGrid` vérifient leurs champs (voir
