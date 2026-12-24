@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.440.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.452.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -122,7 +122,7 @@ abweichender Pixel in diesem Schritt.
 |---|---|
 | `Entry` | Tippen, Cursortasten, Fokus, `SetText`, ein gebundenes `Text()`, eine IME-Vorbearbeitung. Ein Cursor-Schritt oder -Blinken meldet nur die Cursorstriche (toolkit v0.432.0), siehe unten |
 | `ListBox` | Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige. Eine Auswahlbewegung ohne Scrollen beschädigt nur die alte und die neue Zeile (toolkit v0.433.1; 7200 px statt 80000 px bei einer Liste von 200x400), siehe unten |
-| `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist) |
+| `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist). Seit toolkit v0.442.0 beschädigt eine Änderung mit gleicher Zeilenzahl die geänderten Zeilen, eine, die Zeilen hinzufügt oder entfernt, alles ab der ersten geänderten Zeile; mit einer anderen als der eingebauten Bitmap-Schrift umfasst der Schaden je eine Glyphenhöhe darüber und darunter (v0.446.0), und eine eigene `Font` kostet die ganze Ansicht |
 | `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung ohne Scrollen beschädigt nur die alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen (toolkit v0.433.0; 11330 px statt 236269 px bei einer Ansicht von 517x457 px), siehe unten |
 | `Table`, `TreeView`, `TreeTable` | Auswahl, Zellbearbeitung, Scrollen, Sortieren, Spaltengröße ändern, Auf- und Zuklappen, Entfernen oder Umordnen von Zeilen, Fokus, die Drop-Anzeige. Eine Auswahlbewegung beschädigt nur die alte und die neue Zeile (toolkit v0.436.0), siehe unten |
 | `LogView` | angehängte Zeilen, Scrollen, Verdrängung, Größenänderung. Ein Anhängen ohne Scrollen beschädigt nur die neuen Zeilen und den Streifen der Bildlaufleiste (toolkit v0.437.0), siehe unten |
@@ -130,7 +130,7 @@ abweichender Pixel in diesem Schritt.
 | `Spreadsheet` | `SetCell`, Auswahl, der Inline-Editor, Scrollen, Fokus, Größenänderung. `SetCell` beschädigt nur die sichtbaren Zellen, deren Wert sich geändert hat (toolkit v0.437.0), siehe unten |
 | `virtual.VirtualList` | Scrollen per Rad und per Programm sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags mit `mvvm.ListReplace` beschädigt nur dessen Zeile, wenn ihre Höhe unverändert bleibt (toolkit v0.435.0), siehe unten |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` und das Rad sowie jede Änderung ihres Modells. Das Ersetzen eines Eintrags beschädigt nur dessen Zelle; Einfügen, Entfernen, Verschieben oder Zurücksetzen zeichnet das ganze Gitter neu. `MarkCellDirty(i)` meldet eine einzelne Zelle für Zustand, den die Anwendung hält (Auswahl, Hover) |
-| `TerminalView` | eine Zelle pro Schreibvorgang; jedes Glyph wird auf seine Zelle beschnitten |
+| `TerminalView` | eine Zelle pro Schreibvorgang. Mit einer Nicht-Bitmap-Schrift wird der Schaden auf beiden Seiten um den Rand erweitert, in den die Glyphentinte reichen darf, und jedes Glyph wird auf diesen Bereich beschnitten (toolkit v0.452.0). `SetFont` nach dem Layout beschädigt die ganze Ansicht (v0.450.0) |
 
 ## ListBox: Auswahlbewegungen {#listbox-selection-moves}
 
@@ -234,6 +234,18 @@ Beschädigung wie `ListBox`:
   Knotens an Ort und Stelle ändert, muss selbst `MarkDirty()` (oder
   `Scene.Invalidate`) aufrufen.
 
+## Zeilenschaden und hohe Glyphen {#row-tall-glyphs}
+
+Seit toolkit v0.448.0 wird eine beschädigte Zeile von `ListBox`, `TreeView`,
+`TreeTable` oder `LogView` um den Platz erweitert, den die Glyphen der Schrift
+außerhalb ihrer Zeilenbox einnehmen dürfen (eine Zeilenhöhe einer
+TrueType-Schrift, nichts bei der eingebauten Bitmap-Schrift), und um den
+Überstand einer Schrift, die höher als die Zeile ist. Eine eigene `Font`, deren
+Tinte sich nicht begrenzen lässt, kostet das ganze Widget. Damit diese Grenze
+hält, schneidet der Pixel-Renderer TrueType-Tinte ab, die mehr als eine
+Zeilenhöhe (bei einer Schrift ohne Zeilenmetriken die Em-Größe) über oder unter
+ihrer Zeilenbox liegt.
+
 ## LogView, Terminal und Spreadsheet {#logview-terminal-spreadsheet}
 
 Seit toolkit v0.437.0 melden diese drei ihre eigene Beschädigung:
@@ -245,7 +257,7 @@ Seit toolkit v0.437.0 melden diese drei ihre eigene Beschädigung:
   von der ersten bis zur letzten geänderten Zelle, Cursorzellen eingeschlossen.
   Ein Scrollen oder eine Größenänderung beschädigt die ganze Ansicht, eine
   Auswahländerung die Zellen, deren Hervorhebung gewechselt hat. Jedes Glyph wird
-  wie bei `TerminalView` auf seine Zelle beschnitten, sodass ein breites oder
+  auf seine Zelle beschnitten, sodass ein breites oder
   proportionales Glyph die beschädigte Zelle nicht verlassen kann. Ein Host, der
   direkt in `Screen()` schreibt oder `Palette` ändert, muss selbst `MarkDirty()`
   aufrufen.

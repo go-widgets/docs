@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.440.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.452.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -111,7 +111,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 |---|---|
 | `Entry` | 입력, 커서 키, 포커스, `SetText`, 바인딩된 `Text()`, IME 조합 중 문자열. 캐럿 이동이나 깜박임은 캐럿 선만 보고합니다(toolkit v0.432.0). 아래를 참고하세요 |
 | `ListBox` | 선택, 스크롤, 포커스, 드래그 앤 드롭 표시. 스크롤 없는 선택 이동은 이전 행과 새 행만 손상 영역으로 보고합니다(toolkit v0.433.1, 200x400 목록에서 80000 px 대신 7200 px). 아래 참고 |
-| `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체) |
+| `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체). toolkit v0.442.0부터 줄 수가 그대로인 편집은 바뀐 행을, 줄을 추가하거나 삭제하는 편집은 처음 바뀐 줄부터 아래를 손상시킵니다. 내장 비트맵이 아닌 글꼴에서는 손상이 위아래로 글리프 높이만큼 더 포함되고(v0.446.0), 직접 만든 `Font`는 뷰 전체가 됩니다 |
 | `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 스크롤하지 않는 커서 이동은 이전과 새 현재 줄 띠, 그리고 이전과 새 커서 셀만 손상 영역으로 보고합니다(toolkit v0.433.0, 517x457 px 뷰에서 236269 px 대신 11330 px). 아래 참고 |
 | `Table`, `TreeView`, `TreeTable` | 선택, 셀 편집, 스크롤, 정렬, 열 크기 조절, 펼치기와 접기, 행 제거나 재정렬, 포커스, 드롭 표시. 선택 이동은 이전 행과 새 행만 손상 영역으로 보고합니다(toolkit v0.436.0). 아래 참고 |
 | `LogView` | 추가된 행, 스크롤, 밀려남, 크기 조절. 스크롤 없는 추가는 새 행과 스크롤바 띠만 손상 영역으로 보고합니다(toolkit v0.437.0). 아래 참고 |
@@ -119,7 +119,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `Spreadsheet` | `SetCell`, 선택, 인라인 편집기, 스크롤, 포커스, 크기 조절. `SetCell`은 값이 바뀐 보이는 셀만 손상 영역으로 보고합니다(toolkit v0.437.0). 아래 참고 |
 | `virtual.VirtualList` | 휠과 프로그램에 의한 스크롤, 그리고 모델의 모든 변경. `mvvm.ListReplace`로 항목 하나를 바꾸면 행 높이가 그대로일 때 그 행만 손상시킵니다(toolkit v0.435.0). 아래 참고 |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows`와 휠에 의한 스크롤, 그리고 모델의 모든 변경. 항목 하나를 바꾸면 그 셀만 손상시키고, 삽입, 제거, 이동, 초기화는 그리드 전체를 다시 그립니다. `MarkCellDirty(i)`는 애플리케이션이 가진 상태(선택, 호버) 때문에 셀 하나를 보고합니다 |
-| `TerminalView` | 쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다 |
+| `TerminalView` | 쓰기마다 한 셀. 비트맵이 아닌 글꼴에서는 손상이 글리프 잉크가 닿을 수 있는 여백만큼 양옆으로 넓어지고, 각 글리프는 그 영역으로 클리핑됩니다(toolkit v0.452.0). 레이아웃 뒤의 `SetFont`는 뷰 전체를 손상시킵니다(v0.450.0) |
 
 ## ListBox: 선택 이동 {#listbox-selection-moves}
 
@@ -209,6 +209,15 @@ toolkit v0.436.0부터 `Table`, `TreeView`, `TreeTable`은 `ListBox`와 같은 �
 - `Rows`, `Columns` 또는 노드의 `Cells`, `Label`, `Children`을 제자리에서 편집하는
   호스트는 직접 `MarkDirty()`(또는 `Scene.Invalidate`)를 호출해야 합니다.
 
+## 행 손상과 키 큰 글리프 {#row-tall-glyphs}
+
+toolkit v0.448.0부터 `ListBox`, `TreeView`, `TreeTable`, `LogView`의 손상된 행은 글꼴의
+글리프가 줄 상자 밖으로 나갈 수 있는 만큼(TrueType 글꼴은 줄 높이 하나, 내장 비트맵은
+없음), 그리고 행보다 큰 글꼴이 튀어나오는 만큼 넓어집니다. 잉크 범위를 제한할 수 없는
+직접 만든 `Font`는 위젯 전체가 됩니다. 이 한계를 지키기 위해 픽셀 렌더러는 줄 상자
+위아래로 줄 높이 하나(줄 메트릭이 없는 글꼴은 em 크기)를 넘는 TrueType 잉크를
+잘라냅니다.
+
 ## LogView, Terminal, Spreadsheet {#logview-terminal-spreadsheet}
 
 toolkit v0.437.0부터 이 셋은 자신의 손상을 보고합니다.
@@ -217,7 +226,7 @@ toolkit v0.437.0부터 이 셋은 자신의 손상을 보고합니다.
   띠도 보고합니다. 스크롤, 밀려남, 크기 조절은 뷰 전체를 손상시킵니다.
 - **`Terminal`**: 쓰기는 바뀐 행마다 첫 번째부터 마지막으로 바뀐 셀(커서 셀 포함)까지의
   띠 하나를 손상시킵니다. 스크롤과 크기 조절은 뷰 전체를, 선택 변경은 강조가
-  바뀐 셀을 손상시킵니다. 각 글리프는 `TerminalView`와 같이 자기 셀로 클리핑되므로
+  바뀐 셀을 손상시킵니다. 각 글리프는 자기 셀로 클리핑되므로
   폭이 넓거나 비례 폭인 글리프가 손상된 셀 밖에 남지 않습니다. `Screen()`에 직접
   쓰거나 `Palette`를 바꾸는 호스트는 직접 `MarkDirty()`를 호출합니다.
 - **`Spreadsheet`**: `SetCell`은 값이 바뀐 보이는 셀(의존하는 셀 포함)을 손상시키고,

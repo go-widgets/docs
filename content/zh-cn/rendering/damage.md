@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.440.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.452.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -102,7 +102,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 |---|---|
 | `Entry` | 输入、光标键、焦点、`SetText`、绑定的 `Text()`、输入法预编辑。光标移动或闪烁只报告光标线条（toolkit v0.432.0），见下文 |
 | `ListBox` | 选择、滚动、焦点、拖放指示。不滚动的选择移动只损坏旧行和新行（toolkit v0.433.1；200x400 的列表由 80000 px 降为 7200 px），见下文 |
-| `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图） |
+| `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图）。从 toolkit v0.442.0 起，不改变行数的编辑只损坏发生变化的行，增删行的编辑损坏从第一处变化行向下的部分；使用内置位图以外的字体时，损坏区域上下各多包含一个字形高度（v0.446.0），自定义的 `Font` 则损坏整个视图 |
 | `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格（toolkit v0.433.0；517x457 px 视图下由 236269 px 降为 11330 px），见下文 |
 | `Table`、`TreeView`、`TreeTable` | 选择、单元格编辑、滚动、排序、列宽调整、展开与折叠、行的删除或重排、焦点、放置指示。选择移动只损坏旧行和新行（toolkit v0.436.0），见下文 |
 | `LogView` | 追加的行、滚动、淘汰、调整大小。不滚动的追加只损坏新行和滚动条区域（toolkit v0.437.0），见下文 |
@@ -110,7 +110,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 | `Spreadsheet` | `SetCell`、选择、行内编辑器、滚动、焦点、调整大小。`SetCell` 只损坏值发生变化的可见单元格（toolkit v0.437.0），见下文 |
 | `virtual.VirtualList` | 滚轮和程序化滚动，以及其模型的每一次变化。用 `mvvm.ListReplace` 替换一个条目时，若行高不变，只损坏该行（toolkit v0.435.0），见下文 |
 | `virtual.VirtualGrid` | `ScrollTo`、`ScrollBy`、`ScrollByRows` 和滚轮滚动，以及其模型的每一次变化。替换一个条目只损坏它自己的单元格；插入、删除、移动或重置会重绘整个网格。`MarkCellDirty(i)` 为应用程序自己保存的状态（选择、悬停）报告一个单元格 |
-| `TerminalView` | 每次写入一个单元格；每个字形都被裁剪到其单元格 |
+| `TerminalView` | 每次写入一个单元格。使用非位图字体时，损坏区域向两侧扩展字形墨迹可能到达的边距，每个字形裁剪到该区域（toolkit v0.452.0）。布局之后调用 `SetFont` 会损坏整个视图（v0.450.0） |
 
 ## ListBox：选择移动 {#listbox-selection-moves}
 
@@ -187,6 +187,13 @@ e.SetCaretVisible(!e.CaretVisible())
 - 就地修改 `Rows`、`Columns`，或节点的 `Cells`、`Label`、`Children` 的宿主，必须自己调用
   `MarkDirty()`（或 `Scene.Invalidate`）。
 
+## 行损坏与高字形 {#row-tall-glyphs}
+
+从 toolkit v0.448.0 起，`ListBox`、`TreeView`、`TreeTable` 和 `LogView` 的受损行会按字体
+字形可能超出行框的空间（TrueType 字体为一个行高，内置位图为零）以及高于行的字体超出
+的部分进行扩展。无法界定墨迹范围的自定义 `Font` 会损坏整个控件。为使该界限成立，像素
+渲染器会裁掉超出行框上下一个行高（没有行度量的字体为 em 大小）的 TrueType 墨迹。
+
 ## LogView、Terminal 和 Spreadsheet {#logview-terminal-spreadsheet}
 
 自 toolkit v0.437.0 起，这三个控件报告自己的损坏：
@@ -195,7 +202,7 @@ e.SetCaretVisible(!e.CaretVisible())
   淘汰或调整大小会损坏整个视图。
 - **`Terminal`**：一次写入为每个发生变化的行损坏一条色带，范围从第一个到最后一个
   变化的单元格，包括光标单元格。滚动或调整大小会损坏整个视图，选择变化则损坏高亮
-  发生翻转的单元格。与 `TerminalView` 一样，每个字形都被裁剪到其单元格，所以宽字形或
+  发生翻转的单元格。每个字形都被裁剪到其单元格，所以宽字形或
   比例字体的字形不会越出被损坏的单元格。直接写入 `Screen()` 或修改 `Palette` 的宿主，
   必须自己调用 `MarkDirty()`。
 - **`Spreadsheet`**：`SetCell` 损坏值发生变化的可见单元格（包括依赖它的单元格），

@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.440.0 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.452.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -122,7 +122,7 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 |---|---|
 | `Entry` | frappe, touches de curseur, focus, `SetText`, un `Text()` lié, une préédition IME. Un déplacement ou un clignotement du curseur ne signale que les traits du curseur (toolkit v0.432.0), voir plus bas |
 | `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer. Un déplacement de la sélection sans défilement n'endommage que l'ancienne et la nouvelle ligne (toolkit v0.433.1 ; 7200 px au lieu de 80000 px sur une liste de 200x400), voir plus bas |
-| `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé) |
+| `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé). Depuis toolkit v0.442.0, une édition qui conserve le nombre de lignes endommage les rangées modifiées, et une qui ajoute ou retire des lignes endommage à partir de la première ligne modifiée vers le bas ; avec une police autre que le bitmap intégré, les dégâts prennent une hauteur de glyphe au-dessus et au-dessous (v0.446.0), et une `Font` de votre cru coûte toute la vue |
 | `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur sans défilement n'endommage que les anciennes et nouvelles bandes de ligne courante et les anciennes et nouvelles cellules du curseur (toolkit v0.433.0 ; 11330 px au lieu de 236269 px sur une vue de 517x457 px), voir plus bas |
 | `Table`, `TreeView`, `TreeTable` | sélection, édition de cellule, défilement, tri, redimensionnement de colonne, dépliage et repliage, retrait ou réordonnancement de lignes, focus, l'indicateur de dépôt. Un déplacement de la sélection n'endommage que l'ancienne et la nouvelle ligne (toolkit v0.436.0), voir plus bas |
 | `LogView` | lignes ajoutées, défilement, éviction, redimensionnement. Un ajout sans défilement n'endommage que les nouvelles lignes et la bande de la barre de défilement (toolkit v0.437.0), voir plus bas |
@@ -130,7 +130,7 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 | `Spreadsheet` | `SetCell`, sélection, l'éditeur en ligne, défilement, focus, redimensionnement. `SetCell` n'endommage que les cellules visibles dont la valeur a changé (toolkit v0.437.0), voir plus bas |
 | `virtual.VirtualList` | défilement à la molette et par programme, et chaque changement de son modèle. Remplacer un élément avec `mvvm.ListReplace` n'endommage que sa ligne quand sa hauteur ne change pas (toolkit v0.435.0), voir plus bas |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` et la molette, et chaque changement de son modèle. Remplacer un élément n'endommage que sa cellule ; une insertion, un retrait, un déplacement ou une réinitialisation repeint toute la grille. `MarkCellDirty(i)` signale une cellule pour un état que garde l'application (sélection, survol) |
-| `TerminalView` | une cellule par écriture ; chaque glyphe est rogné à sa cellule |
+| `TerminalView` | une cellule par écriture. Avec une police non bitmap, les dégâts sont élargis de chaque côté de la marge que l'encre d'un glyphe peut atteindre, et chaque glyphe est rogné à cette zone (toolkit v0.452.0). `SetFont` après la mise en page endommage toute la vue (v0.450.0) |
 
 ## ListBox : déplacements de la sélection {#listbox-selection-moves}
 
@@ -233,6 +233,18 @@ dommage comme `ListBox` :
 - Un hôte qui modifie `Rows`, `Columns` ou les `Cells`, `Label` ou `Children`
   d'un nœud sur place doit appeler lui-même `MarkDirty()` (ou `Scene.Invalidate`).
 
+## Dégâts de rangée et glyphes hauts {#row-tall-glyphs}
+
+Depuis toolkit v0.448.0, une rangée endommagée de `ListBox`, `TreeView`,
+`TreeTable` ou `LogView` est élargie de la place que les glyphes de la police
+peuvent prendre hors de leur boîte de ligne (une hauteur de ligne pour une
+police TrueType, rien pour le bitmap intégré) et de ce qu'une police plus haute
+que la rangée dépasse. Une `Font` de votre cru, dont l'encre ne peut pas être
+bornée, coûte tout le widget. Pour que cette borne tienne, le moteur de rendu en
+pixels coupe l'encre TrueType située à plus d'une hauteur de ligne (le cadratin,
+pour une police sans métriques de ligne) au-dessus ou au-dessous de sa boîte de
+ligne.
+
 ## LogView, Terminal et Spreadsheet {#logview-terminal-spreadsheet}
 
 Depuis toolkit v0.437.0, ces trois widgets signalent leur propre dommage :
@@ -244,7 +256,7 @@ Depuis toolkit v0.437.0, ces trois widgets signalent leur propre dommage :
   première à la dernière cellule modifiée, cellules du curseur comprises. Un
   défilement ou un redimensionnement endommage toute la vue, et un changement de
   sélection les cellules dont la surbrillance a basculé. Chaque glyphe est rogné
-  à sa cellule, comme dans `TerminalView`, si bien qu'un glyphe large ou
+  à sa cellule, si bien qu'un glyphe large ou
   proportionnel ne peut pas sortir de la cellule endommagée. Un hôte qui écrit
   directement dans `Screen()` ou change `Palette` doit appeler lui-même
   `MarkDirty()`.
