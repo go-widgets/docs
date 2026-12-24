@@ -108,6 +108,10 @@ data-copied-label="Copied!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;p&gt;From painter v0.24.0, &lt;code&gt;NewCellPainter&lt;/code&gt; takes at most 4194304 cells(2048x2048); a larger or negative size gives a painter with no cells. Its&lt;code&gt;WriteANSI&lt;/code&gt; replaces C0/C1 control and Unicode format (category Cf) runes with
+U+FFFD, zero-width joiners and the soft hyphen included (the zero rune, an
+unset cell, is written as a space), and may write a frame
+larger than 1 MiB in several &lt;code&gt;Write&lt;/code&gt; calls. &lt;code&gt;TextWidth&lt;/code&gt;, &lt;code&gt;TextHeight&lt;/code&gt; and&lt;code&gt;Rect.Area&lt;/code&gt; stop at &lt;code&gt;math.MaxInt&lt;/code&gt; instead of wrapping.&lt;/p&gt;
 &lt;p&gt;The buffer stays the caller&amp;rsquo;s. A &lt;code&gt;PixelPainter&lt;/code&gt; only translates primitives
 into writes, so the same &lt;code&gt;[]byte&lt;/code&gt; can be handed to a window back-end, a&lt;code&gt;&amp;lt;canvas&amp;gt;&lt;/code&gt; or an image encoder without a copy in between.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="recording-to-svg"&gt;Recording to SVG&lt;span class="hx:absolute hx:-mt-20" id="recording-to-svg"&gt;&lt;/span&gt;

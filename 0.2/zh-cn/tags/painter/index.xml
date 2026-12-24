@@ -103,6 +103,7 @@ data-copied-label="已复制！"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;p&gt;自 painter v0.24.0 起，&lt;code&gt;NewCellPainter&lt;/code&gt; 最多接受 4194304 个单元（2048x2048）；更大或为负的尺寸得到一个没有单元的绘制器。它的 &lt;code&gt;WriteANSI&lt;/code&gt; 会把 C0/C1 控制字符和 Unicode 格式字符（Cf 类，包括零宽连接符和软连字符）替换为 U+FFFD（零值字符表示未设置的单元，写为空格），超过 1 MiB 的帧可能分多次 &lt;code&gt;Write&lt;/code&gt; 调用写出。&lt;code&gt;TextWidth&lt;/code&gt;、&lt;code&gt;TextHeight&lt;/code&gt; 和 &lt;code&gt;Rect.Area&lt;/code&gt; 不会溢出回绕，而是停在 &lt;code&gt;math.MaxInt&lt;/code&gt;。&lt;/p&gt;
 &lt;p&gt;缓冲区始终归调用方所有。&lt;code&gt;PixelPainter&lt;/code&gt; 只是把图元翻译成写入操作，所以同一个 &lt;code&gt;[]byte&lt;/code&gt; 可以直接交给窗口后端、&lt;code&gt;&amp;lt;canvas&amp;gt;&lt;/code&gt; 或图像编码器，中间无需拷贝。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="recording-to-svg"&gt;录制为 SVG&lt;span class="hx:absolute hx:-mt-20" id="recording-to-svg"&gt;&lt;/span&gt;
 &lt;a href="#recording-to-svg" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;svgrec.Recorder&lt;/code&gt;（包 &lt;code&gt;github.com/go-widgets/painter/svgrec&lt;/code&gt;）是第三种绘制器：它把同样的调用转换成&lt;strong&gt;原生 SVG 文档&lt;/strong&gt;，由 &lt;code&gt;&amp;lt;rect&amp;gt;&lt;/code&gt;、&lt;code&gt;&amp;lt;path&amp;gt;&lt;/code&gt; 和 &lt;code&gt;&amp;lt;clipPath&amp;gt;&lt;/code&gt; 元素组成，只有在确实绘制了光栅图的地方才使用 &lt;code&gt;&amp;lt;image&amp;gt;&lt;/code&gt;。结果无损、可缩放，并且是确定性的：相同的调用得到相同的字节。&lt;/p&gt;

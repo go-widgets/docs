@@ -108,6 +108,12 @@ data-copied-label="Kopiert!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;p&gt;Ab painter v0.24.0 nimmt &lt;code&gt;NewCellPainter&lt;/code&gt; höchstens 4194304 Zellen(2048x2048) an; eine größere oder negative Größe ergibt einen Painter ohne
+Zellen. Sein &lt;code&gt;WriteANSI&lt;/code&gt; ersetzt C0/C1-Steuerzeichen und Unicode-Formatzeichen(Kategorie Cf) durch U+FFFD, auch die breitenlosen Verbinder und das weiche
+Trennzeichen (die Null-Rune, eine nicht gesetzte Zelle, wird als Leerzeichen
+geschrieben), und kann ein Bild über 1 MiB in mehreren &lt;code&gt;Write&lt;/code&gt;-Aufrufen
+schreiben. &lt;code&gt;TextWidth&lt;/code&gt;, &lt;code&gt;TextHeight&lt;/code&gt; und &lt;code&gt;Rect.Area&lt;/code&gt; bleiben bei &lt;code&gt;math.MaxInt&lt;/code&gt;
+stehen, statt überzulaufen.&lt;/p&gt;
 &lt;p&gt;Der Puffer bleibt im Besitz des Aufrufers. Ein &lt;code&gt;PixelPainter&lt;/code&gt; übersetzt nur Primitive
 in Schreibzugriffe, sodass derselbe &lt;code&gt;[]byte&lt;/code&gt; an ein Fenster-Back-End, ein&lt;code&gt;&amp;lt;canvas&amp;gt;&lt;/code&gt; oder einen Bild-Encoder übergeben werden kann, ohne dazwischen zu kopieren.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="recording-to-svg"&gt;Als SVG aufzeichnen&lt;span class="hx:absolute hx:-mt-20" id="recording-to-svg"&gt;&lt;/span&gt;

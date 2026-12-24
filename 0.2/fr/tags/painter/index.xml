@@ -108,6 +108,11 @@ data-copied-label="Copié !"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;p&gt;Depuis painter v0.24.0, &lt;code&gt;NewCellPainter&lt;/code&gt; accepte au plus 4194304 cellules(2048x2048) ; une taille supérieure ou négative donne un painter sans cellule.Son &lt;code&gt;WriteANSI&lt;/code&gt; remplace par U+FFFD les runes de contrôle C0/C1 et de format
+Unicode (catégorie Cf), liants sans chasse et trait d&amp;rsquo;union virtuel compris (la rune zéro, une cellule non renseignée, est écrite comme une
+espace), et
+peut écrire une image de plus de 1 Mio en plusieurs appels à &lt;code&gt;Write&lt;/code&gt;.&lt;code&gt;TextWidth&lt;/code&gt;, &lt;code&gt;TextHeight&lt;/code&gt; et &lt;code&gt;Rect.Area&lt;/code&gt; s&amp;rsquo;arrêtent à &lt;code&gt;math.MaxInt&lt;/code&gt; au lieu de
+déborder.&lt;/p&gt;
 &lt;p&gt;Le tampon reste celui de l&amp;rsquo;appelant. Un &lt;code&gt;PixelPainter&lt;/code&gt; ne fait que traduire les primitives
 en écritures, si bien que le même &lt;code&gt;[]byte&lt;/code&gt; peut être remis à un back-end de fenêtre, à un&lt;code&gt;&amp;lt;canvas&amp;gt;&lt;/code&gt; ou à un encodeur d&amp;rsquo;images sans copie intermédiaire.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="recording-to-svg"&gt;Enregistrer en SVG&lt;span class="hx:absolute hx:-mt-20" id="recording-to-svg"&gt;&lt;/span&gt;

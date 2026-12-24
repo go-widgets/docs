@@ -108,6 +108,11 @@ data-copied-label="¡Copiado!"
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
+&lt;p&gt;Desde painter v0.24.0, &lt;code&gt;NewCellPainter&lt;/code&gt; admite como máximo 4194304 celdas(2048x2048); un tamaño mayor o negativo da un painter sin celdas. Su&lt;code&gt;WriteANSI&lt;/code&gt; sustituye por U+FFFD las runas de control C0/C1 y las de formato de
+Unicode (categoría Cf), incluidos los enlazadores de ancho cero y el guion
+discrecional (la runa cero, una celda sin asignar, se escribe como espacio), y
+puede escribir un fotograma de más de 1 MiB en varias llamadas
+a &lt;code&gt;Write&lt;/code&gt;. &lt;code&gt;TextWidth&lt;/code&gt;, &lt;code&gt;TextHeight&lt;/code&gt; y &lt;code&gt;Rect.Area&lt;/code&gt; se detienen en&lt;code&gt;math.MaxInt&lt;/code&gt; en lugar de desbordarse.&lt;/p&gt;
 &lt;p&gt;El búfer sigue perteneciendo al llamante. Un &lt;code&gt;PixelPainter&lt;/code&gt; solo traduce
 primitivas en escrituras, de modo que el mismo &lt;code&gt;[]byte&lt;/code&gt; puede entregarse a un
 backend de ventana, a un &lt;code&gt;&amp;lt;canvas&amp;gt;&lt;/code&gt; o a un codificador de imágenes sin ninguna
