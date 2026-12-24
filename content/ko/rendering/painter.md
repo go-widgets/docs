@@ -55,6 +55,13 @@ if c, ok := p.(painter.Clipper); ok {
 | `NewPixelPainter(buf, w, h)` | 호출자가 소유한 RGBA `[]byte`(BGRA 서피스에는 `NewPixelPainterBGRA`) | 네이티브 창, 브라우저 캔버스, Android 서피스, PNG 또는 SVG |
 | `NewCellPainter(w, h)` | 24비트 ANSI 직렬화기를 갖춘 셀(룬, 전경색, 배경색) 격자 | [`tui`]({{< relref "/surfaces/terminal.md" >}})를 통한 터미널 |
 
+painter v0.24.0부터 `NewCellPainter`는 최대 4194304개 셀(2048x2048)까지만
+받습니다. 더 크거나 음수인 크기는 셀이 없는 페인터가 됩니다. 그 `WriteANSI`는
+C0/C1 제어 문자와 Unicode 서식 문자(범주 Cf, 폭 없는 결합자와 소프트 하이픈
+포함)를 U+FFFD로 바꾸며, 1 MiB를 넘는 프레임은 여러 번의 `Write` 호출로 나눠
+쓸 수 있습니다. `TextWidth`, `TextHeight`, `Rect.Area`는 넘치지 않고
+`math.MaxInt`에서 멈춥니다.
+
 버퍼는 계속 호출자의 소유입니다. `PixelPainter`는 기본 동작을 쓰기 작업으로 바꿀
 뿐이므로, 같은 `[]byte`를 복사 없이 창 백엔드, `<canvas>`, 이미지 인코더에 넘길 수
 있습니다.

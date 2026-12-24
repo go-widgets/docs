@@ -54,6 +54,14 @@ if c, ok := p.(painter.Clipper); ok {
 | `NewPixelPainter(buf, w, h)` | einen RGBA-`[]byte`, der dem Aufrufer gehört (`NewPixelPainterBGRA` für BGRA-Oberflächen) | einem nativen Fenster, einem Browser-Canvas, einer Android-Oberfläche, einem PNG oder SVG |
 | `NewCellPainter(w, h)` | ein Zellenraster (Rune, Vordergrund, Hintergrund) mit einem 24-Bit-ANSI-Serialisierer | einem Terminal, über [`tui`]({{< relref "/surfaces/terminal.md" >}}) |
 
+Ab painter v0.24.0 nimmt `NewCellPainter` höchstens 4194304 Zellen
+(2048x2048) an; eine größere oder negative Größe ergibt einen Painter ohne
+Zellen. Sein `WriteANSI` ersetzt C0/C1-Steuerzeichen und Unicode-Formatzeichen
+(Kategorie Cf) durch U+FFFD, auch die breitenlosen Verbinder und das weiche
+Trennzeichen, und kann ein Bild über 1 MiB in mehreren `Write`-Aufrufen
+schreiben. `TextWidth`, `TextHeight` und `Rect.Area` bleiben bei `math.MaxInt`
+stehen, statt überzulaufen.
+
 Der Puffer bleibt im Besitz des Aufrufers. Ein `PixelPainter` übersetzt nur Primitive
 in Schreibzugriffe, sodass derselbe `[]byte` an ein Fenster-Back-End, ein
 `<canvas>` oder einen Bild-Encoder übergeben werden kann, ohne dazwischen zu kopieren.

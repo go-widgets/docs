@@ -56,6 +56,14 @@ if c, ok := p.(painter.Clipper); ok {
 | `NewPixelPainter(buf, w, h)` | un `[]byte` RGBA propiedad del llamante (`NewPixelPainterBGRA` para superficies BGRA) | una ventana nativa, un canvas de navegador, una superficie Android, un PNG o un SVG |
 | `NewCellPainter(w, h)` | una cuadrícula de celdas (runa, primer plano, fondo) con un serializador ANSI de 24 bits | un terminal, a través de [`tui`]({{< relref "/surfaces/terminal.md" >}}) |
 
+Desde painter v0.24.0, `NewCellPainter` admite como máximo 4194304 celdas
+(2048x2048); un tamaño mayor o negativo da un painter sin celdas. Su
+`WriteANSI` sustituye por U+FFFD las runas de control C0/C1 y las de formato de
+Unicode (categoría Cf), incluidos los enlazadores de ancho cero y el guion
+discrecional, y puede escribir un fotograma de más de 1 MiB en varias llamadas
+a `Write`. `TextWidth`, `TextHeight` y `Rect.Area` se detienen en
+`math.MaxInt` en lugar de desbordarse.
+
 El búfer sigue perteneciendo al llamante. Un `PixelPainter` solo traduce
 primitivas en escrituras, de modo que el mismo `[]byte` puede entregarse a un
 backend de ventana, a un `<canvas>` o a un codificador de imágenes sin ninguna

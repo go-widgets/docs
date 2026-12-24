@@ -11,7 +11,7 @@ API 참조 문서는 릴리스된 태그를 따라가는 [pkg.go.dev](https://pk
 
 | 모듈 | 태그 | 설명 | 참조 문서 |
 |---|---|---|---|
-| [`painter`](https://github.com/go-widgets/painter) | v0.17.0 | [그리기 경계]({{< relref "/rendering/painter.md" >}}): 픽셀 및 셀 페인터 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
+| [`painter`](https://github.com/go-widgets/painter) | v0.24.0 | [그리기 경계]({{< relref "/rendering/painter.md" >}}): 픽셀 및 셀 페인터 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
 | [`toolkit`](https://github.com/go-widgets/toolkit) | v0.364.0 | [위젯 세트]({{< relref "/rendering/toolkit.md" >}}), 테마, 레이아웃, 텍스트 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/toolkit) |
 | [`skin`](https://github.com/go-widgets/skin) | v0.3.0 | [데이터로 기술한 위젯]({{< relref "/rendering/skin.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/skin) |
 | [`gpupainter`](https://github.com/go-widgets/gpupainter) | v0.4.0 | GPU용으로 프레임을 기록하는 `painter.Painter`(go-gfx/gpu2d): [Metal 또는 WebGPU]({{< relref "/surfaces/browser.md" >}}), CPU 페인터와 바이트 단위로 동일 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/gpupainter) |
