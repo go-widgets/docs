@@ -9,7 +9,7 @@ API 参考文档由 [pkg.go.dev](https://pkg.go.dev/) 根据源码生成，并�
 
 | 模块 | 标签 | 简介 | 参考文档 |
 |---|---|---|---|
-| [`painter`](https://github.com/go-widgets/painter) | v0.17.0 | [绘图接缝]({{< relref "/rendering/painter.md" >}})：像素绘制器与字符单元绘制器 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
+| [`painter`](https://github.com/go-widgets/painter) | v0.24.0 | [绘图接缝]({{< relref "/rendering/painter.md" >}})：像素绘制器与字符单元绘制器 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
 | [`toolkit`](https://github.com/go-widgets/toolkit) | v0.364.0 | [控件集]({{< relref "/rendering/toolkit.md" >}})、主题、布局、文本 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/toolkit) |
 | [`skin`](https://github.com/go-widgets/skin) | v0.3.0 | [以数据描述的控件]({{< relref "/rendering/skin.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/skin) |
 | [`gpupainter`](https://github.com/go-widgets/gpupainter) | v0.4.0 | 为 GPU 录制帧的 `painter.Painter`（go-gfx/gpu2d）：[Metal 或 WebGPU]({{< relref "/surfaces/browser.md" >}})，与 CPU 绘制器逐字节一致 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/gpupainter) |

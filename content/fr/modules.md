@@ -12,7 +12,7 @@ rédaction — la liste des étiquettes du dépôt lui-même fait foi.
 
 | Module | Étiquette | Ce que c'est | Référence |
 |---|---|---|---|
-| [`painter`](https://github.com/go-widgets/painter) | v0.17.0 | [la jonction de dessin]({{< relref "/rendering/painter.md" >}}) : painters en pixels et en cellules | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
+| [`painter`](https://github.com/go-widgets/painter) | v0.24.0 | [la jonction de dessin]({{< relref "/rendering/painter.md" >}}) : painters en pixels et en cellules | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
 | [`toolkit`](https://github.com/go-widgets/toolkit) | v0.364.0 | [le jeu de widgets]({{< relref "/rendering/toolkit.md" >}}), thèmes, mises en page, texte | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/toolkit) |
 | [`skin`](https://github.com/go-widgets/skin) | v0.3.0 | [des widgets décrits par des données]({{< relref "/rendering/skin.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/skin) |
 | [`gpupainter`](https://github.com/go-widgets/gpupainter) | v0.4.0 | un `painter.Painter` qui enregistre une image pour le GPU (go-gfx/gpu2d) : [Metal ou WebGPU]({{< relref "/surfaces/browser.md" >}}), identique à l'octet près au painter CPU | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/gpupainter) |
