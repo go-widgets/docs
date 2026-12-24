@@ -57,7 +57,8 @@ if c, ok := p.(painter.Clipper); ok {
 From painter v0.24.0, `NewCellPainter` takes at most 4194304 cells
 (2048x2048); a larger or negative size gives a painter with no cells. Its
 `WriteANSI` replaces C0/C1 control and Unicode format (category Cf) runes with
-U+FFFD, zero-width joiners and the soft hyphen included, and may write a frame
+U+FFFD, zero-width joiners and the soft hyphen included (the zero rune, an
+unset cell, is written as a space), and may write a frame
 larger than 1 MiB in several `Write` calls. `TextWidth`, `TextHeight` and
 `Rect.Area` stop at `math.MaxInt` instead of wrapping.
 

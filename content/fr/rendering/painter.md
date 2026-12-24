@@ -57,7 +57,8 @@ if c, ok := p.(painter.Clipper); ok {
 Depuis painter v0.24.0, `NewCellPainter` accepte au plus 4194304 cellules
 (2048x2048) ; une taille supérieure ou négative donne un painter sans cellule.
 Son `WriteANSI` remplace par U+FFFD les runes de contrôle C0/C1 et de format
-Unicode (catégorie Cf), liants sans chasse et trait d'union virtuel compris, et
+Unicode (catégorie Cf), liants sans chasse et trait d'union virtuel compris (la rune zéro, une cellule non renseignée, est écrite comme une
+espace), et
 peut écrire une image de plus de 1 Mio en plusieurs appels à `Write`.
 `TextWidth`, `TextHeight` et `Rect.Area` s'arrêtent à `math.MaxInt` au lieu de
 déborder.

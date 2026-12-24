@@ -49,7 +49,7 @@ if c, ok := p.(painter.Clipper); ok {
 | `NewPixelPainter(buf, w, h)` | 调用方拥有的 RGBA `[]byte`（BGRA 绘制表面用 `NewPixelPainterBGRA`） | 原生窗口、浏览器画布、Android 绘制表面、PNG 或 SVG |
 | `NewCellPainter(w, h)` | 由字符单元（字符、前景色、背景色）组成的网格，带 24 位 ANSI 序列化器 | 终端，经由 [`tui`]({{< relref "/surfaces/terminal.md" >}}) |
 
-自 painter v0.24.0 起，`NewCellPainter` 最多接受 4194304 个单元（2048x2048）；更大或为负的尺寸得到一个没有单元的绘制器。它的 `WriteANSI` 会把 C0/C1 控制字符和 Unicode 格式字符（Cf 类，包括零宽连接符和软连字符）替换为 U+FFFD，超过 1 MiB 的帧可能分多次 `Write` 调用写出。`TextWidth`、`TextHeight` 和 `Rect.Area` 不会溢出回绕，而是停在 `math.MaxInt`。
+自 painter v0.24.0 起，`NewCellPainter` 最多接受 4194304 个单元（2048x2048）；更大或为负的尺寸得到一个没有单元的绘制器。它的 `WriteANSI` 会把 C0/C1 控制字符和 Unicode 格式字符（Cf 类，包括零宽连接符和软连字符）替换为 U+FFFD（零值字符表示未设置的单元，写为空格），超过 1 MiB 的帧可能分多次 `Write` 调用写出。`TextWidth`、`TextHeight` 和 `Rect.Area` 不会溢出回绕，而是停在 `math.MaxInt`。
 
 缓冲区始终归调用方所有。`PixelPainter` 只是把图元翻译成写入操作，所以同一个 `[]byte` 可以直接交给窗口后端、`<canvas>` 或图像编码器，中间无需拷贝。
 

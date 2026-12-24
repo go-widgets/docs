@@ -49,7 +49,7 @@ if c, ok := p.(painter.Clipper); ok {
 | `NewPixelPainter(buf, w, h)` | 呼び出し側が所有する RGBA の `[]byte`（BGRA サーフェス向けには `NewPixelPainterBGRA`） | ネイティブウィンドウ、ブラウザの canvas、Android のサーフェス、PNG または SVG |
 | `NewCellPainter(w, h)` | セル（ルーン、前景色、背景色）の格子と、24 ビット ANSI のシリアライザ | [`tui`]({{< relref "/surfaces/terminal.md" >}}) を通したターミナル |
 
-painter v0.24.0 以降、`NewCellPainter` が受け付けるのは最大 4194304 セル（2048x2048）です。それより大きい、または負のサイズではセルを持たないペインタになります。その `WriteANSI` は C0/C1 制御文字と Unicode の書式文字（カテゴリ Cf、ゼロ幅接合子やソフトハイフンを含む）を U+FFFD に置き換え、1 MiB を超えるフレームは複数回の `Write` に分けて書き出すことがあります。`TextWidth`、`TextHeight`、`Rect.Area` は桁あふれせず `math.MaxInt` で止まります。
+painter v0.24.0 以降、`NewCellPainter` が受け付けるのは最大 4194304 セル（2048x2048）です。それより大きい、または負のサイズではセルを持たないペインタになります。その `WriteANSI` は C0/C1 制御文字と Unicode の書式文字（カテゴリ Cf、ゼロ幅接合子やソフトハイフンを含む）を U+FFFD に置き換え（未設定のセルを表すゼロのルーンは空白として書き出します）、1 MiB を超えるフレームは複数回の `Write` に分けて書き出すことがあります。`TextWidth`、`TextHeight`、`Rect.Area` は桁あふれせず `math.MaxInt` で止まります。
 
 バッファは呼び出し側のものです。`PixelPainter` はプリミティブを書き込みに変換するだけなので、同じ `[]byte` を、コピーを挟まずにウィンドウのバックエンド、`<canvas>`、画像エンコーダに渡せます。
 

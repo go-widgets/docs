@@ -60,7 +60,8 @@ Desde painter v0.24.0, `NewCellPainter` admite como máximo 4194304 celdas
 (2048x2048); un tamaño mayor o negativo da un painter sin celdas. Su
 `WriteANSI` sustituye por U+FFFD las runas de control C0/C1 y las de formato de
 Unicode (categoría Cf), incluidos los enlazadores de ancho cero y el guion
-discrecional, y puede escribir un fotograma de más de 1 MiB en varias llamadas
+discrecional (la runa cero, una celda sin asignar, se escribe como espacio), y
+puede escribir un fotograma de más de 1 MiB en varias llamadas
 a `Write`. `TextWidth`, `TextHeight` y `Rect.Area` se detienen en
 `math.MaxInt` en lugar de desbordarse.
 

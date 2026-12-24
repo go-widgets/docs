@@ -58,7 +58,8 @@ Ab painter v0.24.0 nimmt `NewCellPainter` höchstens 4194304 Zellen
 (2048x2048) an; eine größere oder negative Größe ergibt einen Painter ohne
 Zellen. Sein `WriteANSI` ersetzt C0/C1-Steuerzeichen und Unicode-Formatzeichen
 (Kategorie Cf) durch U+FFFD, auch die breitenlosen Verbinder und das weiche
-Trennzeichen, und kann ein Bild über 1 MiB in mehreren `Write`-Aufrufen
+Trennzeichen (die Null-Rune, eine nicht gesetzte Zelle, wird als Leerzeichen
+geschrieben), und kann ein Bild über 1 MiB in mehreren `Write`-Aufrufen
 schreiben. `TextWidth`, `TextHeight` und `Rect.Area` bleiben bei `math.MaxInt`
 stehen, statt überzulaufen.
 
