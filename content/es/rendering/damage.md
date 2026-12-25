@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.452.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.453.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -121,7 +121,7 @@ como un número de píxeles distintos en ese paso.
 |---|---|
 | `Entry` | escritura, teclas de cursor, foco, `SetText`, un `Text()` enlazado, una preedición IME. Mover o hacer parpadear el cursor notifica solo los trazos del cursor (toolkit v0.432.0), véase más abajo |
 | `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar. Un movimiento de la selección sin desplazamiento daña solo la fila antigua y la nueva (toolkit v0.433.1; 7200 px en lugar de 80000 px en una lista de 200x400), véase más abajo |
-| `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`). Desde toolkit v0.442.0, una edición que conserva el número de líneas daña las filas modificadas, y una que añade o quita líneas daña desde la primera línea modificada hacia abajo; con una fuente distinta del mapa de bits integrado, el daño abarca la altura de un glifo por encima y por debajo (v0.446.0), y una `Font` propia cuesta toda la vista |
+| `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`). Desde toolkit v0.442.0, una edición que conserva el número de líneas daña las filas modificadas, y una que añade o quita líneas daña desde la primera línea modificada hacia abajo; con una fuente distinta del mapa de bits integrado, el daño abarca la altura de un glifo por encima y por debajo. Una edición repinta aun así toda la vista con una `Font` propia (v0.446.0), una vista previa IME, un `RowBackground` o un `Highlighter` propios, `CodeEditor` con `Syntax`, la ventana de autocompletado o el panel de anotaciones abiertos, un cambio de desplazamiento, de barras de desplazamiento o de ancho del margen, un cambio del número de líneas con `Decorations`, una selección o un texto asignado desde fuera |
 | `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor sin desplazamiento daña solo las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del cursor (toolkit v0.433.0; 11330 px en lugar de 236269 px en una vista de 517x457 px), véase más abajo |
 | `Table`, `TreeView`, `TreeTable` | selección, edición de celdas, desplazamiento, ordenación, cambio de tamaño de columnas, expandir y contraer, eliminación o reordenación de filas, foco, el indicador de soltar. Un movimiento de la selección daña solo la fila antigua y la nueva (toolkit v0.436.0), véase más abajo |
 | `LogView` | filas añadidas, desplazamiento, expulsión, cambio de tamaño. Una adición sin desplazamiento daña solo las filas nuevas y la franja de la barra de desplazamiento (toolkit v0.437.0), véase más abajo |
@@ -245,7 +245,7 @@ de línea) por encima o por debajo de su caja de línea.
 Desde toolkit v0.453.0 también se recortan las funciones de pintado de la
 aplicación: `ListBox.ItemRenderer` y `TreeView.RowRenderer` al daño de la fila,
 y el `Render` de `virtual.VirtualList` y `virtual.VirtualGrid` al rectángulo de
-fila o celda que recibe.
+fila o celda que recibe. Un painter sin recorte no impone ese corte.
 
 ## LogView, Terminal y Spreadsheet {#logview-terminal-spreadsheet}
 
@@ -370,8 +370,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 ```
 
 `Render` debe pintar solo dentro del rectángulo `r` que recibe: únicamente se
-repinta la celda dañada, así que un anillo de selección dibujado fuera de `r`
-deja píxeles obsoletos cuando la selección se mueve.
+repinta la celda dañada. Desde toolkit v0.453.0 la cuadrícula recorta `Render`
+a `r`, así que un anillo de selección dibujado fuera de `r` queda cortado. Un
+painter sin recorte no impone ese corte, y entonces el anillo deja píxeles
+obsoletos cuando la selección se mueve.
 
 La cuadrícula no ofrece una correspondencia punto a celda: para el hover, la
 aplicación calcula el índice por sí misma. La cuadrícula dispone

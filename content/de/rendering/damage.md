@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Ein Widget kann der Szene melden, was es geändert hat, statt dass die Anwendung
 nach jeder Änderung `Scene.Invalidate` aufruft. Die Funktion erschien in
-toolkit v0.424.0 bis v0.452.0 (Entwurf: go-widgets/toolkit#662). Das nächste
+toolkit v0.424.0 bis v0.453.0 (Entwurf: go-widgets/toolkit#662). Das nächste
 `Scene.Render` zeichnet genau die gemeldete Region neu, und mehrere Meldungen
 innerhalb eines Frames werden zusammengefasst.
 
@@ -122,7 +122,7 @@ abweichender Pixel in diesem Schritt.
 |---|---|
 | `Entry` | Tippen, Cursortasten, Fokus, `SetText`, ein gebundenes `Text()`, eine IME-Vorbearbeitung. Ein Cursor-Schritt oder -Blinken meldet nur die Cursorstriche (toolkit v0.432.0), siehe unten |
 | `ListBox` | Auswahl, Scrollen, Fokus, die Drag-and-drop-Anzeige. Eine Auswahlbewegung ohne Scrollen beschädigt nur die alte und die neue Zeile (toolkit v0.433.1; 7200 px statt 80000 px bei einer Liste von 200x400), siehe unten |
-| `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist). Seit toolkit v0.442.0 beschädigt eine Änderung mit gleicher Zeilenzahl die geänderten Zeilen, eine, die Zeilen hinzufügt oder entfernt, alles ab der ersten geänderten Zeile; mit einer anderen als der eingebauten Bitmap-Schrift umfasst der Schaden je eine Glyphenhöhe darüber und darunter (v0.446.0), und eine eigene `Font` kostet die ganze Ansicht |
+| `TextView` | Änderungen, Auswahl, Scrollen, Fokus, IME-Vorschau, Annotationen, Minimap-Markierungen, Schrift. Eine Cursorbewegung oder ein Blinken beschädigt nur die zwei Cursorzellen (die ganze Ansicht, wenn ein `RowBackground` gesetzt ist). Seit toolkit v0.442.0 beschädigt eine Änderung mit gleicher Zeilenzahl die geänderten Zeilen, eine, die Zeilen hinzufügt oder entfernt, alles ab der ersten geänderten Zeile; mit einer anderen als der eingebauten Bitmap-Schrift umfasst der Schaden je eine Glyphenhöhe darüber und darunter. Eine Änderung zeichnet dennoch die ganze Ansicht neu bei einer eigenen `Font` (v0.446.0), einer IME-Vorschau, einem eigenen `RowBackground` oder `Highlighter`, `CodeEditor` mit `Syntax`, offenem Vervollständigungs-Popup oder Annotationsfeld, geändertem Scrollversatz, geänderten Bildlaufleisten oder geänderter Randspaltenbreite, geänderter Zeilenzahl mit `Decorations`, einer Auswahl oder von außen gesetztem Text |
 | `CodeEditor` | die `TextView`-Menge, dazu Treffer-Hervorhebungen, das Band des aktuellen Treffers und das Vervollständigungs-Popup (öffnen, schließen, Auswahl, Scrollen, Aktualisieren). Eine Cursorbewegung ohne Scrollen beschädigt nur die alten und neuen Bänder der aktuellen Zeile und die alten und neuen Cursorzellen (toolkit v0.433.0; 11330 px statt 236269 px bei einer Ansicht von 517x457 px), siehe unten |
 | `Table`, `TreeView`, `TreeTable` | Auswahl, Zellbearbeitung, Scrollen, Sortieren, Spaltengröße ändern, Auf- und Zuklappen, Entfernen oder Umordnen von Zeilen, Fokus, die Drop-Anzeige. Eine Auswahlbewegung beschädigt nur die alte und die neue Zeile (toolkit v0.436.0), siehe unten |
 | `LogView` | angehängte Zeilen, Scrollen, Verdrängung, Größenänderung. Ein Anhängen ohne Scrollen beschädigt nur die neuen Zeilen und den Streifen der Bildlaufleiste (toolkit v0.437.0), siehe unten |
@@ -249,7 +249,8 @@ ihrer Zeilenbox liegt.
 Seit toolkit v0.453.0 werden auch die eigenen Zeichenfunktionen der Anwendung
 beschnitten: `ListBox.ItemRenderer` und `TreeView.RowRenderer` auf den Schaden
 der Zeile, der `Render` von `virtual.VirtualList` und `virtual.VirtualGrid` auf
-das übergebene Zeilen- oder Zellenrechteck.
+das übergebene Zeilen- oder Zellenrechteck. Ein Painter ohne Clipping setzt den
+Schnitt nicht durch.
 
 ## LogView, Terminal und Spreadsheet {#logview-terminal-spreadsheet}
 
@@ -381,8 +382,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 ```
 
 `Render` darf nur innerhalb des Rechtecks `r` zeichnen, das es erhält: nur die
-beschädigte Zelle wird neu gezeichnet, ein außerhalb von `r` gezeichneter
-Auswahlrahmen hinterlässt also veraltete Pixel, wenn die Auswahl wandert.
+beschädigte Zelle wird neu gezeichnet. Seit Toolkit v0.453.0 beschneidet das
+Gitter `Render` auf `r`, ein außerhalb von `r` gezeichneter Auswahlrahmen wird
+also abgeschnitten. Ein Painter ohne Clipping setzt den Schnitt nicht durch,
+und der Rahmen hinterlässt dann veraltete Pixel, wenn die Auswahl wandert.
 
 Das Gitter bietet keine Zuordnung Punkt zu Zelle: für Hover berechnet die
 Anwendung den Index selbst. Das Gitter legt `cols = Bounds().W / CellSize.W`

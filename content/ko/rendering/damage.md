@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 위젯은 변경할 때마다 애플리케이션이 `Scene.Invalidate`를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.452.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
+v0.453.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음
 `Scene.Render`는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.
 
@@ -111,7 +111,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 |---|---|
 | `Entry` | 입력, 커서 키, 포커스, `SetText`, 바인딩된 `Text()`, IME 조합 중 문자열. 캐럿 이동이나 깜박임은 캐럿 선만 보고합니다(toolkit v0.432.0). 아래를 참고하세요 |
 | `ListBox` | 선택, 스크롤, 포커스, 드래그 앤 드롭 표시. 스크롤 없는 선택 이동은 이전 행과 새 행만 손상 영역으로 보고합니다(toolkit v0.433.1, 200x400 목록에서 80000 px 대신 7200 px). 아래 참고 |
-| `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체). toolkit v0.442.0부터 줄 수가 그대로인 편집은 바뀐 행을, 줄을 추가하거나 삭제하는 편집은 처음 바뀐 줄부터 아래를 손상시킵니다. 내장 비트맵이 아닌 글꼴에서는 손상이 위아래로 글리프 높이만큼 더 포함되고(v0.446.0), 직접 만든 `Font`는 뷰 전체가 됩니다 |
+| `TextView` | 편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(`RowBackground`가 설정되면 뷰 전체). toolkit v0.442.0부터 줄 수가 그대로인 편집은 바뀐 행을, 줄을 추가하거나 삭제하는 편집은 처음 바뀐 줄부터 아래를 손상시킵니다. 내장 비트맵이 아닌 글꼴에서는 손상이 위아래로 글리프 높이만큼 더 포함됩니다. 다음 경우에는 편집이 뷰 전체를 다시 그립니다: 직접 만든 `Font`(v0.446.0), IME 미리보기, 직접 지정한 `RowBackground`나 `Highlighter`, `Syntax`를 쓰는 `CodeEditor`, 자동 완성 팝업이나 주석 패널이 열린 상태, 스크롤 위치·스크롤바·거터 너비의 변화, `Decorations`가 있을 때의 줄 수 변화, 선택, 외부에서 설정한 텍스트 |
 | `CodeEditor` | `TextView` 항목에 더해 일치 강조, 현재 일치 띠, 자동 완성 팝업(열기, 닫기, 선택, 스크롤, 새로 고침). 스크롤하지 않는 커서 이동은 이전과 새 현재 줄 띠, 그리고 이전과 새 커서 셀만 손상 영역으로 보고합니다(toolkit v0.433.0, 517x457 px 뷰에서 236269 px 대신 11330 px). 아래 참고 |
 | `Table`, `TreeView`, `TreeTable` | 선택, 셀 편집, 스크롤, 정렬, 열 크기 조절, 펼치기와 접기, 행 제거나 재정렬, 포커스, 드롭 표시. 선택 이동은 이전 행과 새 행만 손상 영역으로 보고합니다(toolkit v0.436.0). 아래 참고 |
 | `LogView` | 추가된 행, 스크롤, 밀려남, 크기 조절. 스크롤 없는 추가는 새 행과 스크롤바 띠만 손상 영역으로 보고합니다(toolkit v0.437.0). 아래 참고 |
@@ -221,7 +221,7 @@ toolkit v0.448.0부터 `ListBox`, `TreeView`, `TreeTable`, `LogView`의 손상�
 toolkit v0.453.0부터 애플리케이션의 그리기 함수도 클리핑됩니다.
 `ListBox.ItemRenderer`와 `TreeView.RowRenderer`는 행의 손상 영역으로,
 `virtual.VirtualList`와 `virtual.VirtualGrid`의 `Render`는 전달받는 행 또는 셀
-사각형으로 클리핑됩니다.
+사각형으로 클리핑됩니다. 클리핑을 지원하지 않는 painter는 이를 강제하지 않습니다.
 
 ## LogView, Terminal, Spreadsheet {#logview-terminal-spreadsheet}
 
@@ -333,8 +333,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
-`Render`는 전달받은 사각형 `r` 안에만 그려야 합니다. 손상된 셀만 다시 그려지므로,
-`r` 밖에 그린 선택 링은 선택이 움직일 때 오래된 픽셀을 남깁니다.
+`Render`는 전달받은 사각형 `r` 안에만 그려야 합니다. 손상된 셀만 다시 그려집니다.
+toolkit v0.453.0부터 그리드는 `Render`를 `r`로 클리핑하므로 `r` 밖에 그린 선택
+링은 잘립니다. 클리핑을 지원하지 않는 painter는 이를 강제하지 않으며, 그때는
+선택이 움직일 때 링이 오래된 픽셀을 남깁니다.
 
 그리드에는 포인트에서 셀로의 매핑이 없으므로, 호버는 애플리케이션이 인덱스를
 직접 계산합니다. 그리드는 `cols = Bounds().W / CellSize.W`개의 열(최소 1)로

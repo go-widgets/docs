@@ -7,7 +7,7 @@ tags: [rendering, toolkit, scene, testing]
 ---
 
 控件可以自己告诉场景哪里发生了变化，而不必由应用程序在每次改动后调用
-`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.452.0 发布（设计：
+`Scene.Invalidate`。该功能随 toolkit v0.424.0 至 v0.453.0 发布（设计：
 go-widgets/toolkit#662）。下一次 `Scene.Render` 只重绘被报告的区域，同一帧内
 的多次报告会被合并。
 
@@ -102,7 +102,7 @@ func TestMeterReportsItsOwnDamage(t *testing.T) {
 |---|---|
 | `Entry` | 输入、光标键、焦点、`SetText`、绑定的 `Text()`、输入法预编辑。光标移动或闪烁只报告光标线条（toolkit v0.432.0），见下文 |
 | `ListBox` | 选择、滚动、焦点、拖放指示。不滚动的选择移动只损坏旧行和新行（toolkit v0.433.1；200x400 的列表由 80000 px 降为 7200 px），见下文 |
-| `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图）。从 toolkit v0.442.0 起，不改变行数的编辑只损坏发生变化的行，增删行的编辑损坏从第一处变化行向下的部分；使用内置位图以外的字体时，损坏区域上下各多包含一个字形高度（v0.446.0），自定义的 `Font` 则损坏整个视图 |
+| `TextView` | 编辑、选择、滚动、焦点、输入法预览、注释、小地图标记、字体。光标移动或闪烁只损坏光标的两个单元格（设置了 `RowBackground` 时为整个视图）。从 toolkit v0.442.0 起，不改变行数的编辑只损坏发生变化的行，增删行的编辑损坏从第一处变化行向下的部分；使用内置位图以外的字体时，损坏区域上下各多包含一个字形高度。以下情况编辑仍会重绘整个视图：自定义的 `Font`（v0.446.0）、输入法预览、自定义的 `RowBackground` 或 `Highlighter`、带 `Syntax` 的 `CodeEditor`、补全弹窗或注释面板处于打开状态、滚动偏移、滚动条或行号栏宽度发生变化、设置了 `Decorations` 时行数变化、存在选区，或文本由外部设置 |
 | `CodeEditor` | `TextView` 的全部内容，外加匹配高亮、当前匹配的色带和补全弹窗（打开、关闭、选择、滚动、刷新）。不滚动的光标移动只报告旧的和新的当前行色带，以及旧的和新的光标单元格（toolkit v0.433.0；517x457 px 视图下由 236269 px 降为 11330 px），见下文 |
 | `Table`、`TreeView`、`TreeTable` | 选择、单元格编辑、滚动、排序、列宽调整、展开与折叠、行的删除或重排、焦点、放置指示。选择移动只损坏旧行和新行（toolkit v0.436.0），见下文 |
 | `LogView` | 追加的行、滚动、淘汰、调整大小。不滚动的追加只损坏新行和滚动条区域（toolkit v0.437.0），见下文 |
@@ -196,7 +196,7 @@ e.SetCaretVisible(!e.CaretVisible())
 
 从 toolkit v0.453.0 起，应用程序自己的绘制函数同样会被裁剪：`ListBox.ItemRenderer` 和
 `TreeView.RowRenderer` 裁剪到行的损坏区域，`virtual.VirtualList` 和
-`virtual.VirtualGrid` 的 `Render` 裁剪到传入的行或单元格矩形。
+`virtual.VirtualGrid` 的 `Render` 裁剪到传入的行或单元格矩形。不支持裁剪的 painter 不会强制这一点。
 
 ## LogView、Terminal 和 Spreadsheet {#logview-terminal-spreadsheet}
 
@@ -295,8 +295,9 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 }
 ```
 
-`Render` 只能在传给它的矩形 `r` 之内绘制：只有被损坏的单元格会被重绘，所以画在
-`r` 之外的选择环会在选择移动时留下过期的像素。
+`Render` 只能在传给它的矩形 `r` 之内绘制：只有被损坏的单元格会被重绘。自 toolkit
+v0.453.0 起，网格会把 `Render` 裁剪到 `r`，所以画在 `r` 之外的选择环会被切掉。
+不支持裁剪的 painter 不会强制这一点，此时选择环会在选择移动时留下过期的像素。
 
 网格不提供从点到单元格的映射：悬停时由应用程序自己计算索引。网格排成
 `cols = Bounds().W / CellSize.W` 列（至少 1 列），行则由滚动偏移得出。满足

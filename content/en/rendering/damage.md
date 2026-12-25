@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.452.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.453.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -115,7 +115,7 @@ pixels at that step.
 |---|---|
 | `Entry` | typing, caret keys, focus, `SetText`, a bound `Text()`, an IME preedit. A caret move or blink damages only the caret strokes (toolkit v0.432.0), see below |
 | `ListBox` | selection, scroll, focus, the drag-and-drop indicator. A selection move that does not scroll damages only the old and new rows (toolkit v0.433.1; 7200 px instead of 80000 px on a 200x400 list), see below |
-| `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set). Since toolkit v0.442.0 an edit that keeps the line count damages the changed rows, and one that adds or removes lines damages from the first changed line down; with a font other than the built-in bitmap the damage takes in a glyph height above and below (v0.446.0), and a `Font` of your own costs the whole view |
+| `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set). Since toolkit v0.442.0 an edit that keeps the line count damages the changed rows, and one that adds or removes lines damages from the first changed line down; with a font other than the built-in bitmap the damage takes in a glyph height above and below. An edit still repaints the whole view with a `Font` of your own (v0.446.0), an IME preview, a `RowBackground` or a `Highlighter` of your own, `CodeEditor` with `Syntax`, the completion popup or the annotation panel open, a change of scroll offset, scrollbars or gutter width, a line-count change with `Decorations`, a selection, or a text set from outside |
 | `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move that does not scroll damages only the old and new current-line bands and the old and new caret cells (toolkit v0.433.0; 11330 px instead of 236269 px on a 517x457 px view), see below |
 | `Table`, `TreeView`, `TreeTable` | selection, cell edits, scroll, sort, column resize, expand and collapse, row removal or reorder, focus, the drop indicator. A selection move damages only the old and new row (toolkit v0.436.0), see below |
 | `LogView` | appended rows, scroll, eviction, resize. An append that does not scroll damages only the new rows and the scrollbar strip (toolkit v0.437.0), see below |
@@ -229,7 +229,7 @@ metrics) above or below its line box.
 Since toolkit v0.453.0 the application's own row painters are clipped too:
 `ListBox.ItemRenderer` and `TreeView.RowRenderer` to the row's damage, the
 `Render` of `virtual.VirtualList` and `virtual.VirtualGrid` to the row or cell
-rectangle it is given.
+rectangle it is given. A painter without clipping does not enforce the cut.
 
 ## LogView, Terminal and Spreadsheet {#logview-terminal-spreadsheet}
 
@@ -350,8 +350,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 ```
 
 `Render` must paint only inside the rectangle `r` it is given: only the damaged
-cell is repainted, so a selection ring drawn outside `r` leaves stale pixels
-behind when the selection moves.
+cell is repainted. Since toolkit v0.453.0 the grid clips `Render` to `r`, so a
+selection ring drawn outside `r` is cut off. A painter without clipping does not
+enforce the cut, and the ring then leaves stale pixels behind when the selection
+moves.
 
 The grid has no point-to-cell mapping, so for hover the application computes the
 index itself: the grid lays out `cols = Bounds().W / CellSize.W` columns (at

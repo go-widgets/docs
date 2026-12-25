@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget peut dire à la scène ce qu'il a changé, au lieu que l'application
 appelle `Scene.Invalidate` après chaque changement. La fonction est livrée dans
-toolkit v0.424.0 à v0.452.0 (conception : go-widgets/toolkit#662). Le prochain
+toolkit v0.424.0 à v0.453.0 (conception : go-widgets/toolkit#662). Le prochain
 `Scene.Render` repeint exactement la région signalée, et plusieurs signalements
 dans une même image se fusionnent.
 
@@ -122,7 +122,7 @@ oublie son `MarkDirty` apparaît comme un nombre de pixels différents à cette
 |---|---|
 | `Entry` | frappe, touches de curseur, focus, `SetText`, un `Text()` lié, une préédition IME. Un déplacement ou un clignotement du curseur ne signale que les traits du curseur (toolkit v0.432.0), voir plus bas |
 | `ListBox` | sélection, défilement, focus, l'indicateur de glisser-déposer. Un déplacement de la sélection sans défilement n'endommage que l'ancienne et la nouvelle ligne (toolkit v0.433.1 ; 7200 px au lieu de 80000 px sur une liste de 200x400), voir plus bas |
-| `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé). Depuis toolkit v0.442.0, une édition qui conserve le nombre de lignes endommage les rangées modifiées, et une qui ajoute ou retire des lignes endommage à partir de la première ligne modifiée vers le bas ; avec une police autre que le bitmap intégré, les dégâts prennent une hauteur de glyphe au-dessus et au-dessous (v0.446.0), et une `Font` de votre cru coûte toute la vue |
+| `TextView` | éditions, sélection, défilement, focus, aperçu IME, annotations, repères de la minimap, police. Un déplacement ou clignotement du curseur ne touche que ses deux cellules (toute la vue si un `RowBackground` est posé). Depuis toolkit v0.442.0, une édition qui conserve le nombre de lignes endommage les rangées modifiées, et une qui ajoute ou retire des lignes endommage à partir de la première ligne modifiée vers le bas ; avec une police autre que le bitmap intégré, les dégâts prennent une hauteur de glyphe au-dessus et au-dessous. Une édition repeint quand même toute la vue avec une `Font` de votre cru (v0.446.0), un aperçu IME, un `RowBackground` ou un `Highlighter` de votre cru, `CodeEditor` avec `Syntax`, la fenêtre de complétion ou le panneau d'annotations ouvert, un changement de défilement, de barres de défilement ou de largeur de gouttière, un changement du nombre de lignes avec `Decorations`, une sélection ou un texte assigné de l'extérieur |
 | `CodeEditor` | l'ensemble de `TextView`, plus les surlignages de correspondances, la bande de la correspondance courante et la fenêtre de complétion (ouverture, fermeture, sélection, défilement, rafraîchissement). Un déplacement du curseur sans défilement n'endommage que les anciennes et nouvelles bandes de ligne courante et les anciennes et nouvelles cellules du curseur (toolkit v0.433.0 ; 11330 px au lieu de 236269 px sur une vue de 517x457 px), voir plus bas |
 | `Table`, `TreeView`, `TreeTable` | sélection, édition de cellule, défilement, tri, redimensionnement de colonne, dépliage et repliage, retrait ou réordonnancement de lignes, focus, l'indicateur de dépôt. Un déplacement de la sélection n'endommage que l'ancienne et la nouvelle ligne (toolkit v0.436.0), voir plus bas |
 | `LogView` | lignes ajoutées, défilement, éviction, redimensionnement. Un ajout sans défilement n'endommage que les nouvelles lignes et la bande de la barre de défilement (toolkit v0.437.0), voir plus bas |
@@ -248,7 +248,8 @@ ligne.
 Depuis toolkit v0.453.0, les fonctions de dessin de l'application sont elles
 aussi découpées : `ListBox.ItemRenderer` et `TreeView.RowRenderer` aux dégâts de
 la rangée, le `Render` de `virtual.VirtualList` et `virtual.VirtualGrid` au
-rectangle de rangée ou de cellule qu'il reçoit.
+rectangle de rangée ou de cellule qu'il reçoit. Un painter sans découpe n'impose
+pas cette coupe.
 
 ## LogView, Terminal et Spreadsheet {#logview-terminal-spreadsheet}
 
@@ -376,8 +377,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 ```
 
 `Render` ne doit peindre qu'à l'intérieur du rectangle `r` qu'on lui donne : seule
-la cellule endommagée est repeinte, donc un anneau de sélection tracé hors de `r`
-laisse des pixels périmés quand la sélection bouge.
+la cellule endommagée est repeinte. Depuis toolkit v0.453.0 la grille découpe
+`Render` à `r`, donc un anneau de sélection tracé hors de `r` est coupé. Un
+painter sans découpe n'impose pas cette coupe, et l'anneau laisse alors des
+pixels périmés quand la sélection bouge.
 
 La grille n'offre pas de correspondance point-vers-cellule : pour le survol,
 l'application calcule elle-même l'indice. La grille dispose
