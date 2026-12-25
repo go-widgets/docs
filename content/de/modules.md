@@ -12,7 +12,7 @@ Schreibens – maßgeblich ist die Tag-Liste des jeweiligen Repositorys.
 
 | Modul | Tag | Was es ist | Referenz |
 |---|---|---|---|
-| [`painter`](https://github.com/go-widgets/painter) | v0.24.0 | [die Zeichenschnittstelle]({{< relref "/rendering/painter.md" >}}): Pixel- und Zellen-Painter | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
+| [`painter`](https://github.com/go-widgets/painter) | v0.24.1 | [die Zeichenschnittstelle]({{< relref "/rendering/painter.md" >}}): Pixel- und Zellen-Painter | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
 | [`toolkit`](https://github.com/go-widgets/toolkit) | v0.364.0 | [der Widget-Satz]({{< relref "/rendering/toolkit.md" >}}), Themes, Layouts, Text | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/toolkit) |
 | [`skin`](https://github.com/go-widgets/skin) | v0.3.0 | [Widgets als Daten beschrieben]({{< relref "/rendering/skin.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/skin) |
 | [`gpupainter`](https://github.com/go-widgets/gpupainter) | v0.4.0 | ein `painter.Painter`, der ein Bild für die GPU aufzeichnet (go-gfx/gpu2d): [Metal oder WebGPU]({{< relref "/surfaces/browser.md" >}}), bytegleich mit dem CPU-Painter | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/gpupainter) |
