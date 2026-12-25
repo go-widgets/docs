@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 A widget can tell the scene what it changed, instead of the application calling
 `Scene.Invalidate` after every change. It shipped in toolkit v0.424.0 to
-v0.440.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
+v0.453.0 (design: go-widgets/toolkit#662). The next `Scene.Render` repaints
 exactly the reported region, and several reports inside one frame coalesce.
 
 ## What a widget must do
@@ -115,7 +115,7 @@ pixels at that step.
 |---|---|
 | `Entry` | typing, caret keys, focus, `SetText`, a bound `Text()`, an IME preedit. A caret move or blink damages only the caret strokes (toolkit v0.432.0), see below |
 | `ListBox` | selection, scroll, focus, the drag-and-drop indicator. A selection move that does not scroll damages only the old and new rows (toolkit v0.433.1; 7200 px instead of 80000 px on a 200x400 list), see below |
-| `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set) |
+| `TextView` | edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a `RowBackground` is set). Since toolkit v0.442.0 an edit that keeps the line count damages the changed rows, and one that adds or removes lines damages from the first changed line down; with a font other than the built-in bitmap the damage takes in a glyph height above and below. An edit still repaints the whole view with a `Font` of your own (v0.446.0), an IME preview, a `RowBackground` or a `Highlighter` of your own, `CodeEditor` with `Syntax`, the completion popup or the annotation panel open, a change of scroll offset, scrollbars or gutter width, a line-count change with `Decorations`, a selection, or a text set from outside |
 | `CodeEditor` | the `TextView` set, plus match highlights, the current-match band and the completion popup (open, close, selection, scroll, refresh). A caret move that does not scroll damages only the old and new current-line bands and the old and new caret cells (toolkit v0.433.0; 11330 px instead of 236269 px on a 517x457 px view), see below |
 | `Table`, `TreeView`, `TreeTable` | selection, cell edits, scroll, sort, column resize, expand and collapse, row removal or reorder, focus, the drop indicator. A selection move damages only the old and new row (toolkit v0.436.0), see below |
 | `LogView` | appended rows, scroll, eviction, resize. An append that does not scroll damages only the new rows and the scrollbar strip (toolkit v0.437.0), see below |
@@ -123,7 +123,7 @@ pixels at that step.
 | `Spreadsheet` | `SetCell`, selection, the inline editor, scroll, focus, resize. `SetCell` damages only the visible cells whose value changed (toolkit v0.437.0), see below |
 | `virtual.VirtualList` | wheel and programmatic scrolling, and every change to its model. Replacing one item with `mvvm.ListReplace` damages only that row when its height is unchanged (toolkit v0.435.0), see below |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` and the wheel, and every change to its model. Replacing one item damages only its cell; an insert, a removal, a move or a reset repaints the whole grid. `MarkCellDirty(i)` reports one cell for state the application keeps (selection, hover) |
-| `TerminalView` | one cell per write; each glyph is clipped to its cell |
+| `TerminalView` | one cell per write. With a non-bitmap font the damage is widened on each side by the margin glyph ink may reach into, and each glyph is clipped to that area (toolkit v0.452.0). `SetFont` after layout damages the whole view (v0.450.0) |
 
 ## ListBox: selection moves {#listbox-selection-moves}
 
@@ -216,6 +216,21 @@ damage the same way `ListBox` does:
 - A host that edits `Rows`, `Columns` or a node's `Cells`, `Label` or `Children`
   in place must call `MarkDirty()` (or `Scene.Invalidate`) itself.
 
+## Row damage and tall glyphs {#row-tall-glyphs}
+
+Since toolkit v0.448.0 a damaged row of `ListBox`, `TreeView`, `TreeTable` or
+`LogView` is padded by the room the font's glyphs may take outside their line box
+(one line height of a TrueType face, none for the built-in bitmap) and by what a
+font taller than the row sticks out. A `Font` of your own, whose ink cannot be
+bounded, costs the whole widget. To make that bound hold, the pixel renderer cuts
+TrueType ink lying more than one line height (the em size, for a face with no line
+metrics) above or below its line box.
+
+Since toolkit v0.453.0 the application's own row painters are clipped too:
+`ListBox.ItemRenderer` and `TreeView.RowRenderer` to the row's damage, the
+`Render` of `virtual.VirtualList` and `virtual.VirtualGrid` to the row or cell
+rectangle it is given. A painter without clipping does not enforce the cut.
+
 ## LogView, Terminal and Spreadsheet {#logview-terminal-spreadsheet}
 
 Since toolkit v0.437.0 these three report their own damage:
@@ -226,7 +241,7 @@ Since toolkit v0.437.0 these three report their own damage:
 - **`Terminal`**: a write damages one band per changed row, from the first to the
   last changed cell, cursor cells included. A scroll or a resize damages the
   whole view, and a selection change the cells whose highlight flipped. Each
-  glyph is clipped to its cell, as in `TerminalView`, so a wide or proportional
+  glyph is clipped to its cell, so a wide or proportional
   glyph cannot leave the cell that is damaged. A host that writes to `Screen()`
   directly, or changes `Palette`, must call `MarkDirty()` itself.
 - **`Spreadsheet`**: `SetCell` damages the visible cells whose value changed,
@@ -335,8 +350,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 ```
 
 `Render` must paint only inside the rectangle `r` it is given: only the damaged
-cell is repainted, so a selection ring drawn outside `r` leaves stale pixels
-behind when the selection moves.
+cell is repainted. Since toolkit v0.453.0 the grid clips `Render` to `r`, so a
+selection ring drawn outside `r` is cut off. A painter without clipping does not
+enforce the cut, and the ring then leaves stale pixels behind when the selection
+moves.
 
 The grid has no point-to-cell mapping, so for hover the application computes the
 index itself: the grid lays out `cols = Bounds().W / CellSize.W` columns (at

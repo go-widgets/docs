@@ -8,7 +8,7 @@ tags: [rendering, toolkit, scene, testing]
 
 Un widget puede decirle a la escena qué cambió, en lugar de que la aplicación
 llame a `Scene.Invalidate` tras cada cambio. Llegó en toolkit v0.424.0 a
-v0.440.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
+v0.453.0 (diseño: go-widgets/toolkit#662). El siguiente `Scene.Render` repinta
 exactamente la región notificada, y varias notificaciones dentro de un mismo
 fotograma se fusionan.
 
@@ -121,7 +121,7 @@ como un número de píxeles distintos en ese paso.
 |---|---|
 | `Entry` | escritura, teclas de cursor, foco, `SetText`, un `Text()` enlazado, una preedición IME. Mover o hacer parpadear el cursor notifica solo los trazos del cursor (toolkit v0.432.0), véase más abajo |
 | `ListBox` | selección, desplazamiento, foco, el indicador de arrastrar y soltar. Un movimiento de la selección sin desplazamiento daña solo la fila antigua y la nueva (toolkit v0.433.1; 7200 px en lugar de 80000 px en una lista de 200x400), véase más abajo |
-| `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`) |
+| `TextView` | ediciones, selección, desplazamiento, foco, vista previa IME, anotaciones, marcas del minimapa, fuente. Un movimiento o parpadeo del cursor daña solo sus dos celdas (toda la vista si hay un `RowBackground`). Desde toolkit v0.442.0, una edición que conserva el número de líneas daña las filas modificadas, y una que añade o quita líneas daña desde la primera línea modificada hacia abajo; con una fuente distinta del mapa de bits integrado, el daño abarca la altura de un glifo por encima y por debajo. Una edición repinta aun así toda la vista con una `Font` propia (v0.446.0), una vista previa IME, un `RowBackground` o un `Highlighter` propios, `CodeEditor` con `Syntax`, la ventana de autocompletado o el panel de anotaciones abiertos, un cambio de desplazamiento, de barras de desplazamiento o de ancho del margen, un cambio del número de líneas con `Decorations`, una selección o un texto asignado desde fuera |
 | `CodeEditor` | el conjunto de `TextView`, más los resaltados de coincidencias, la banda de la coincidencia actual y la ventana de autocompletado (abrir, cerrar, selección, desplazamiento, refresco). Un movimiento del cursor sin desplazamiento daña solo las bandas anterior y nueva de la línea actual y las celdas anterior y nueva del cursor (toolkit v0.433.0; 11330 px en lugar de 236269 px en una vista de 517x457 px), véase más abajo |
 | `Table`, `TreeView`, `TreeTable` | selección, edición de celdas, desplazamiento, ordenación, cambio de tamaño de columnas, expandir y contraer, eliminación o reordenación de filas, foco, el indicador de soltar. Un movimiento de la selección daña solo la fila antigua y la nueva (toolkit v0.436.0), véase más abajo |
 | `LogView` | filas añadidas, desplazamiento, expulsión, cambio de tamaño. Una adición sin desplazamiento daña solo las filas nuevas y la franja de la barra de desplazamiento (toolkit v0.437.0), véase más abajo |
@@ -129,7 +129,7 @@ como un número de píxeles distintos en ese paso.
 | `Spreadsheet` | `SetCell`, selección, el editor en línea, desplazamiento, foco, cambio de tamaño. `SetCell` daña solo las celdas visibles cuyo valor cambió (toolkit v0.437.0), véase más abajo |
 | `virtual.VirtualList` | desplazamiento con rueda y por programa, y cada cambio de su modelo. Reemplazar un elemento con `mvvm.ListReplace` daña solo su fila si su altura no cambia (toolkit v0.435.0), véase más abajo |
 | `virtual.VirtualGrid` | `ScrollTo`, `ScrollBy`, `ScrollByRows` y la rueda, y cada cambio de su modelo. Reemplazar un elemento daña solo su celda; una inserción, una eliminación, un movimiento o un reinicio repinta toda la cuadrícula. `MarkCellDirty(i)` notifica una celda por estado que guarda la aplicación (selección, hover) |
-| `TerminalView` | una celda por escritura; cada glifo se recorta a su celda |
+| `TerminalView` | una celda por escritura. Con una fuente que no es de mapa de bits, el daño se ensancha a cada lado con el margen al que puede llegar la tinta del glifo, y cada glifo se recorta a esa zona (toolkit v0.452.0). `SetFont` después de la disposición daña toda la vista (v0.450.0) |
 
 ## ListBox: movimientos de la selección {#listbox-selection-moves}
 
@@ -231,6 +231,22 @@ daño igual que `ListBox`:
 - Un host que edita `Rows`, `Columns` o los `Cells`, `Label` o `Children` de un
   nodo en el sitio debe llamar él mismo a `MarkDirty()` (o a `Scene.Invalidate`).
 
+## Daño de filas y glifos altos {#row-tall-glyphs}
+
+Desde toolkit v0.448.0, una fila dañada de `ListBox`, `TreeView`, `TreeTable` o
+`LogView` se amplía con el espacio que los glifos de la fuente pueden ocupar
+fuera de su caja de línea (una altura de línea de una fuente TrueType, nada para
+el mapa de bits integrado) y con lo que sobresale una fuente más alta que la
+fila. Una `Font` propia, cuya tinta no se puede acotar, cuesta todo el widget.
+Para que la cota se cumpla, el renderizador de píxeles corta la tinta TrueType
+situada a más de una altura de línea (el tamaño em, para una fuente sin métricas
+de línea) por encima o por debajo de su caja de línea.
+
+Desde toolkit v0.453.0 también se recortan las funciones de pintado de la
+aplicación: `ListBox.ItemRenderer` y `TreeView.RowRenderer` al daño de la fila,
+y el `Render` de `virtual.VirtualList` y `virtual.VirtualGrid` al rectángulo de
+fila o celda que recibe. Un painter sin recorte no impone ese corte.
+
 ## LogView, Terminal y Spreadsheet {#logview-terminal-spreadsheet}
 
 Desde toolkit v0.437.0, estos tres notifican su propio daño:
@@ -242,7 +258,7 @@ Desde toolkit v0.437.0, estos tres notifican su propio daño:
   a la última celda modificada, incluidas las celdas del cursor. Un
   desplazamiento o un cambio de tamaño daña toda la vista, y un cambio de
   selección las celdas cuyo resaltado cambió. Cada glifo se recorta a su celda,
-  como en `TerminalView`, de modo que un glifo ancho o proporcional no puede salir
+  de modo que un glifo ancho o proporcional no puede salir
   de la celda dañada. Un host que escribe directamente en `Screen()` o cambia
   `Palette` debe llamar él mismo a `MarkDirty()`.
 - **`Spreadsheet`**: `SetCell` daña las celdas visibles cuyo valor cambió,
@@ -354,8 +370,10 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 ```
 
 `Render` debe pintar solo dentro del rectángulo `r` que recibe: únicamente se
-repinta la celda dañada, así que un anillo de selección dibujado fuera de `r`
-deja píxeles obsoletos cuando la selección se mueve.
+repinta la celda dañada. Desde toolkit v0.453.0 la cuadrícula recorta `Render`
+a `r`, así que un anillo de selección dibujado fuera de `r` queda cortado. Un
+painter sin recorte no impone ese corte, y entonces el anillo deja píxeles
+obsoletos cuando la selección se mueve.
 
 La cuadrícula no ofrece una correspondencia punto a celda: para el hover, la
 aplicación calcula el índice por sí misma. La cuadrícula dispone
