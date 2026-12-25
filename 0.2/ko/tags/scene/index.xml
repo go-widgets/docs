@@ -1,7 +1,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Scene</title><link>https://go-widgets.github.io/docs/0.2/ko/tags/scene/</link><description>Recent content in Scene on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>ko</language><atom:link href="https://go-widgets.github.io/docs/0.2/ko/tags/scene/index.xml" rel="self" type="application/rss+xml"/><item><title>자체 보고 손상</title><link>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/ko/rendering/damage/</guid><description>
 &lt;p&gt;위젯은 변경할 때마다 애플리케이션이 &lt;code&gt;Scene.Invalidate&lt;/code&gt;를 호출하는 대신, 무엇이
 바뀌었는지 스스로 씬에 알릴 수 있습니다. 이 기능은 toolkit v0.424.0부터
-v0.440.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
+v0.453.0까지 제공되었습니다(설계: go-widgets/toolkit#662). 다음&lt;code&gt;Scene.Render&lt;/code&gt;는 보고된 영역만 다시 그리며, 한 프레임 안의 여러 보고는
 병합됩니다.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;toolkit.Damager&lt;/code&gt;를 정확히 한 번 임베드하고, 그리는 내용이 바뀔 때마다&lt;code&gt;MarkDirty()&lt;/code&gt;(위젯 전체) 또는 &lt;code&gt;MarkDirtyRect(r)&lt;/code&gt;를 호출합니다. &lt;code&gt;r&lt;/code&gt;은 위젯의
@@ -115,7 +115,7 @@ data-copied-label="복사됨!"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(&lt;code&gt;RowBackground&lt;/code&gt;가 설정되면 뷰 전체)&lt;/td&gt;
+&lt;td&gt;편집, 선택, 스크롤, 포커스, IME 미리보기, 주석, 미니맵 표시, 글꼴. 커서 이동이나 깜박임은 커서의 두 셀만 손상시킵니다(&lt;code&gt;RowBackground&lt;/code&gt;가 설정되면 뷰 전체). toolkit v0.442.0부터 줄 수가 그대로인 편집은 바뀐 행을, 줄을 추가하거나 삭제하는 편집은 처음 바뀐 줄부터 아래를 손상시킵니다. 내장 비트맵이 아닌 글꼴에서는 손상이 위아래로 글리프 높이만큼 더 포함됩니다. 다음 경우에는 편집이 뷰 전체를 다시 그립니다: 직접 만든 &lt;code&gt;Font&lt;/code&gt;(v0.446.0), IME 미리보기, 직접 지정한 &lt;code&gt;RowBackground&lt;/code&gt;나 &lt;code&gt;Highlighter&lt;/code&gt;, &lt;code&gt;Syntax&lt;/code&gt;를 쓰는 &lt;code&gt;CodeEditor&lt;/code&gt;, 자동 완성 팝업이나 주석 패널이 열린 상태, 스크롤 위치·스크롤바·거터 너비의 변화, &lt;code&gt;Decorations&lt;/code&gt;가 있을 때의 줄 수 변화, 선택, 외부에서 설정한 텍스트&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
@@ -147,7 +147,7 @@ data-copied-label="복사됨!"
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;쓰기마다 한 셀. 각 글리프는 자기 셀로 클리핑됩니다&lt;/td&gt;
+&lt;td&gt;쓰기마다 한 셀. 비트맵이 아닌 글꼴에서는 손상이 글리프 잉크가 닿을 수 있는 여백만큼 양옆으로 넓어지고, 각 글리프는 그 영역으로 클리핑됩니다(toolkit v0.452.0). 레이아웃 뒤의 &lt;code&gt;SetFont&lt;/code&gt;는 뷰 전체를 손상시킵니다(v0.450.0)&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
@@ -238,6 +238,15 @@ data-copied-label="복사됨!"
 &lt;li&gt;&lt;code&gt;Rows&lt;/code&gt;, &lt;code&gt;Columns&lt;/code&gt; 또는 노드의 &lt;code&gt;Cells&lt;/code&gt;, &lt;code&gt;Label&lt;/code&gt;, &lt;code&gt;Children&lt;/code&gt;을 제자리에서 편집하는
 호스트는 직접 &lt;code&gt;MarkDirty()&lt;/code&gt;(또는 &lt;code&gt;Scene.Invalidate&lt;/code&gt;)를 호출해야 합니다.&lt;/li&gt;
 &lt;/ul&gt;
+&lt;h2 data-hextra-search-id="row-tall-glyphs"&gt;행 손상과 키 큰 글리프&lt;span class="hx:absolute hx:-mt-20" id="row-tall-glyphs"&gt;&lt;/span&gt;
+&lt;a href="#row-tall-glyphs" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.448.0부터 &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;TreeView&lt;/code&gt;, &lt;code&gt;TreeTable&lt;/code&gt;, &lt;code&gt;LogView&lt;/code&gt;의 손상된 행은 글꼴의
+글리프가 줄 상자 밖으로 나갈 수 있는 만큼(TrueType 글꼴은 줄 높이 하나, 내장 비트맵은
+없음), 그리고 행보다 큰 글꼴이 튀어나오는 만큼 넓어집니다. 잉크 범위를 제한할 수 없는
+직접 만든 &lt;code&gt;Font&lt;/code&gt;는 위젯 전체가 됩니다. 이 한계를 지키기 위해 픽셀 렌더러는 줄 상자
+위아래로 줄 높이 하나(줄 메트릭이 없는 글꼴은 em 크기)를 넘는 TrueType 잉크를
+잘라냅니다.&lt;/p&gt;
+&lt;p&gt;toolkit v0.453.0부터 애플리케이션의 그리기 함수도 클리핑됩니다.&lt;code&gt;ListBox.ItemRenderer&lt;/code&gt;와 &lt;code&gt;TreeView.RowRenderer&lt;/code&gt;는 행의 손상 영역으로,&lt;code&gt;virtual.VirtualList&lt;/code&gt;와 &lt;code&gt;virtual.VirtualGrid&lt;/code&gt;의 &lt;code&gt;Render&lt;/code&gt;는 전달받는 행 또는 셀
+사각형으로 클리핑됩니다. 클리핑을 지원하지 않는 painter는 이를 강제하지 않습니다.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="logview-terminal-spreadsheet"&gt;LogView, Terminal, Spreadsheet&lt;span class="hx:absolute hx:-mt-20" id="logview-terminal-spreadsheet"&gt;&lt;/span&gt;
 &lt;a href="#logview-terminal-spreadsheet" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.437.0부터 이 셋은 자신의 손상을 보고합니다.&lt;/p&gt;
 &lt;ul&gt;
@@ -245,7 +254,7 @@ data-copied-label="복사됨!"
 띠도 보고합니다. 스크롤, 밀려남, 크기 조절은 뷰 전체를 손상시킵니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/strong&gt;: 쓰기는 바뀐 행마다 첫 번째부터 마지막으로 바뀐 셀(커서 셀 포함)까지의
 띠 하나를 손상시킵니다. 스크롤과 크기 조절은 뷰 전체를, 선택 변경은 강조가
-바뀐 셀을 손상시킵니다. 각 글리프는 &lt;code&gt;TerminalView&lt;/code&gt;와 같이 자기 셀로 클리핑되므로
+바뀐 셀을 손상시킵니다. 각 글리프는 자기 셀로 클리핑되므로
 폭이 넓거나 비례 폭인 글리프가 손상된 셀 밖에 남지 않습니다. &lt;code&gt;Screen()&lt;/code&gt;에 직접
 쓰거나 &lt;code&gt;Palette&lt;/code&gt;를 바꾸는 호스트는 직접 &lt;code&gt;MarkDirty()&lt;/code&gt;를 호출합니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt;은 값이 바뀐 보이는 셀(의존하는 셀 포함)을 손상시키고,8개를 넘게 바뀌면 시트 전체를 손상시킵니다. 선택 이동은 이전 셀과 새 셀 및 그
@@ -337,7 +346,9 @@ data-copied-label="복사됨!"
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;/div&gt;
-&lt;p&gt;&lt;code&gt;Render&lt;/code&gt;는 전달받은 사각형 &lt;code&gt;r&lt;/code&gt; 안에만 그려야 합니다. 손상된 셀만 다시 그려지므로,&lt;code&gt;r&lt;/code&gt; 밖에 그린 선택 링은 선택이 움직일 때 오래된 픽셀을 남깁니다.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;Render&lt;/code&gt;는 전달받은 사각형 &lt;code&gt;r&lt;/code&gt; 안에만 그려야 합니다. 손상된 셀만 다시 그려집니다.toolkit v0.453.0부터 그리드는 &lt;code&gt;Render&lt;/code&gt;를 &lt;code&gt;r&lt;/code&gt;로 클리핑하므로 &lt;code&gt;r&lt;/code&gt; 밖에 그린 선택
+링은 잘립니다. 클리핑을 지원하지 않는 painter는 이를 강제하지 않으며, 그때는
+선택이 움직일 때 링이 오래된 픽셀을 남깁니다.&lt;/p&gt;
 &lt;p&gt;그리드에는 포인트에서 셀로의 매핑이 없으므로, 호버는 애플리케이션이 인덱스를
 직접 계산합니다. 그리드는 &lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt;개의 열(최소 1)로
 배치하고, 행은 스크롤 오프셋에서 구합니다. &lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt;인 점은 마지막

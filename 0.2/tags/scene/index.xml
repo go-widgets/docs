@@ -1,6 +1,6 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>go-widgets – Scene</title><link>https://go-widgets.github.io/docs/0.2/tags/scene/</link><description>Recent content in Scene on go-widgets</description><generator>Hugo -- gohugo.io</generator><language>en</language><atom:link href="https://go-widgets.github.io/docs/0.2/tags/scene/index.xml" rel="self" type="application/rss+xml"/><item><title>Self-reported damage</title><link>https://go-widgets.github.io/docs/0.2/rendering/damage/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://go-widgets.github.io/docs/0.2/rendering/damage/</guid><description>
 &lt;p&gt;A widget can tell the scene what it changed, instead of the application calling&lt;code&gt;Scene.Invalidate&lt;/code&gt; after every change. It shipped in toolkit v0.424.0 to
-v0.440.0 (design: go-widgets/toolkit#662). The next &lt;code&gt;Scene.Render&lt;/code&gt; repaints
+v0.453.0 (design: go-widgets/toolkit#662). The next &lt;code&gt;Scene.Render&lt;/code&gt; repaints
 exactly the reported region, and several reports inside one frame coalesce.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="what-a-widget-must-do"&gt;What a widget must do&lt;span class="hx:absolute hx:-mt-20" id="what-a-widget-must-do"&gt;&lt;/span&gt;
 &lt;a href="#what-a-widget-must-do" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Embed &lt;code&gt;toolkit.Damager&lt;/code&gt; once, and call &lt;code&gt;MarkDirty()&lt;/code&gt; (the whole widget) or&lt;code&gt;MarkDirtyRect(r)&lt;/code&gt; after every change to what it draws. &lt;code&gt;r&lt;/code&gt; is in the widget&amp;rsquo;s
@@ -121,7 +121,7 @@ pixels at that step.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TextView&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a &lt;code&gt;RowBackground&lt;/code&gt; is set)&lt;/td&gt;
+&lt;td&gt;edits, selection, scroll, focus, IME preview, annotations, minimap marks, font. A caret move or blink damages only the two caret cells (the whole view when a &lt;code&gt;RowBackground&lt;/code&gt; is set). Since toolkit v0.442.0 an edit that keeps the line count damages the changed rows, and one that adds or removes lines damages from the first changed line down; with a font other than the built-in bitmap the damage takes in a glyph height above and below. An edit still repaints the whole view with a &lt;code&gt;Font&lt;/code&gt; of your own (v0.446.0), an IME preview, a &lt;code&gt;RowBackground&lt;/code&gt; or a &lt;code&gt;Highlighter&lt;/code&gt; of your own, &lt;code&gt;CodeEditor&lt;/code&gt; with &lt;code&gt;Syntax&lt;/code&gt;, the completion popup or the annotation panel open, a change of scroll offset, scrollbars or gutter width, a line-count change with &lt;code&gt;Decorations&lt;/code&gt;, a selection, or a text set from outside&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;CodeEditor&lt;/code&gt;&lt;/td&gt;
@@ -153,7 +153,7 @@ pixels at that step.&lt;/p&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;TerminalView&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;one cell per write; each glyph is clipped to its cell&lt;/td&gt;
+&lt;td&gt;one cell per write. With a non-bitmap font the damage is widened on each side by the margin glyph ink may reach into, and each glyph is clipped to that area (toolkit v0.452.0). &lt;code&gt;SetFont&lt;/code&gt; after layout damages the whole view (v0.450.0)&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
 &lt;/table&gt;
@@ -243,6 +243,14 @@ widget repaints.&lt;/li&gt;
 &lt;li&gt;A host that edits &lt;code&gt;Rows&lt;/code&gt;, &lt;code&gt;Columns&lt;/code&gt; or a node&amp;rsquo;s &lt;code&gt;Cells&lt;/code&gt;, &lt;code&gt;Label&lt;/code&gt; or &lt;code&gt;Children&lt;/code&gt;
 in place must call &lt;code&gt;MarkDirty()&lt;/code&gt; (or &lt;code&gt;Scene.Invalidate&lt;/code&gt;) itself.&lt;/li&gt;
 &lt;/ul&gt;
+&lt;h2 data-hextra-search-id="row-tall-glyphs"&gt;Row damage and tall glyphs&lt;span class="hx:absolute hx:-mt-20" id="row-tall-glyphs"&gt;&lt;/span&gt;
+&lt;a href="#row-tall-glyphs" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Since toolkit v0.448.0 a damaged row of &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;TreeView&lt;/code&gt;, &lt;code&gt;TreeTable&lt;/code&gt; or&lt;code&gt;LogView&lt;/code&gt; is padded by the room the font&amp;rsquo;s glyphs may take outside their line box(one line height of a TrueType face, none for the built-in bitmap) and by what a
+font taller than the row sticks out. A &lt;code&gt;Font&lt;/code&gt; of your own, whose ink cannot be
+bounded, costs the whole widget. To make that bound hold, the pixel renderer cuts
+TrueType ink lying more than one line height (the em size, for a face with no line
+metrics) above or below its line box.&lt;/p&gt;
+&lt;p&gt;Since toolkit v0.453.0 the application&amp;rsquo;s own row painters are clipped too:&lt;code&gt;ListBox.ItemRenderer&lt;/code&gt; and &lt;code&gt;TreeView.RowRenderer&lt;/code&gt; to the row&amp;rsquo;s damage, the&lt;code&gt;Render&lt;/code&gt; of &lt;code&gt;virtual.VirtualList&lt;/code&gt; and &lt;code&gt;virtual.VirtualGrid&lt;/code&gt; to the row or cell
+rectangle it is given. A painter without clipping does not enforce the cut.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="logview-terminal-spreadsheet"&gt;LogView, Terminal and Spreadsheet&lt;span class="hx:absolute hx:-mt-20" id="logview-terminal-spreadsheet"&gt;&lt;/span&gt;
 &lt;a href="#logview-terminal-spreadsheet" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Since toolkit v0.437.0 these three report their own damage:&lt;/p&gt;
 &lt;ul&gt;
@@ -252,7 +260,7 @@ the whole view.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/strong&gt;: a write damages one band per changed row, from the first to the
 last changed cell, cursor cells included. A scroll or a resize damages the
 whole view, and a selection change the cells whose highlight flipped. Each
-glyph is clipped to its cell, as in &lt;code&gt;TerminalView&lt;/code&gt;, so a wide or proportional
+glyph is clipped to its cell, so a wide or proportional
 glyph cannot leave the cell that is damaged. A host that writes to &lt;code&gt;Screen()&lt;/code&gt;
 directly, or changes &lt;code&gt;Palette&lt;/code&gt;, must call &lt;code&gt;MarkDirty()&lt;/code&gt; itself.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt; damages the visible cells whose value changed,dependents included, and the whole sheet when more than 8 changed. A selection
@@ -346,8 +354,10 @@ data-copied-label="Copied!"
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;p&gt;&lt;code&gt;Render&lt;/code&gt; must paint only inside the rectangle &lt;code&gt;r&lt;/code&gt; it is given: only the damaged
-cell is repainted, so a selection ring drawn outside &lt;code&gt;r&lt;/code&gt; leaves stale pixels
-behind when the selection moves.&lt;/p&gt;
+cell is repainted. Since toolkit v0.453.0 the grid clips &lt;code&gt;Render&lt;/code&gt; to &lt;code&gt;r&lt;/code&gt;, so a
+selection ring drawn outside &lt;code&gt;r&lt;/code&gt; is cut off. A painter without clipping does not
+enforce the cut, and the ring then leaves stale pixels behind when the selection
+moves.&lt;/p&gt;
 &lt;p&gt;The grid has no point-to-cell mapping, so for hover the application computes the
 index itself: the grid lays out &lt;code&gt;cols = Bounds().W / CellSize.W&lt;/code&gt; columns (at
 least 1), and the row follows from the scroll offset. A point with&lt;code&gt;x &amp;gt;= cols*CellSize.W&lt;/code&gt; lies in the leftover strip right of the last column and
