@@ -12,7 +12,7 @@ writing — the repository's own tag list is the authority.
 
 | Module | Tag | What it is | Reference |
 |---|---|---|---|
-| [`painter`](https://github.com/go-widgets/painter) | v0.24.0 | [the drawing seam]({{< relref "/rendering/painter.md" >}}): pixel and cell painters | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
+| [`painter`](https://github.com/go-widgets/painter) | v0.24.1 | [the drawing seam]({{< relref "/rendering/painter.md" >}}): pixel and cell painters | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
 | [`toolkit`](https://github.com/go-widgets/toolkit) | v0.364.0 | [the widget set]({{< relref "/rendering/toolkit.md" >}}), themes, layouts, text | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/toolkit) |
 | [`skin`](https://github.com/go-widgets/skin) | v0.3.0 | [widgets described as data]({{< relref "/rendering/skin.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/skin) |
 | [`gpupainter`](https://github.com/go-widgets/gpupainter) | v0.4.0 | a `painter.Painter` that records a frame for the GPU (go-gfx/gpu2d): [Metal or WebGPU]({{< relref "/surfaces/browser.md" >}}), byte-identical to the CPU painter | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/gpupainter) |

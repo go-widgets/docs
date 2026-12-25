@@ -9,7 +9,7 @@ API リファレンスは [pkg.go.dev](https://pkg.go.dev/) がソースから�
 
 | モジュール | タグ | 概要 | リファレンス |
 |---|---|---|---|
-| [`painter`](https://github.com/go-widgets/painter) | v0.24.0 | [描画の継ぎ目]({{< relref "/rendering/painter.md" >}}): ピクセルペインタとセルペインタ | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
+| [`painter`](https://github.com/go-widgets/painter) | v0.24.1 | [描画の継ぎ目]({{< relref "/rendering/painter.md" >}}): ピクセルペインタとセルペインタ | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/painter) |
 | [`toolkit`](https://github.com/go-widgets/toolkit) | v0.364.0 | [ウィジェットセット]({{< relref "/rendering/toolkit.md" >}})、テーマ、レイアウト、テキスト | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/toolkit) |
 | [`skin`](https://github.com/go-widgets/skin) | v0.3.0 | [データとして記述されたウィジェット]({{< relref "/rendering/skin.md" >}}) | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/skin) |
 | [`gpupainter`](https://github.com/go-widgets/gpupainter) | v0.4.0 | GPU 向けにフレームを記録する `painter.Painter`（go-gfx/gpu2d）。[Metal または WebGPU]({{< relref "/surfaces/browser.md" >}}) で描画し、CPU ペインタとバイト単位で同一 | [pkg.go.dev](https://pkg.go.dev/github.com/go-widgets/gpupainter) |
