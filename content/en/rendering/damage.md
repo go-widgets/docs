@@ -226,6 +226,11 @@ bounded, costs the whole widget. To make that bound hold, the pixel renderer cut
 TrueType ink lying more than one line height (the em size, for a face with no line
 metrics) above or below its line box.
 
+Since toolkit v0.453.0 the application's own row painters are clipped too:
+`ListBox.ItemRenderer` and `TreeView.RowRenderer` to the row's damage, the
+`Render` of `virtual.VirtualList` and `virtual.VirtualGrid` to the row or cell
+rectangle it is given.
+
 ## LogView, Terminal and Spreadsheet {#logview-terminal-spreadsheet}
 
 Since toolkit v0.437.0 these three report their own damage:

@@ -218,6 +218,11 @@ toolkit v0.448.0부터 `ListBox`, `TreeView`, `TreeTable`, `LogView`의 손상�
 위아래로 줄 높이 하나(줄 메트릭이 없는 글꼴은 em 크기)를 넘는 TrueType 잉크를
 잘라냅니다.
 
+toolkit v0.453.0부터 애플리케이션의 그리기 함수도 클리핑됩니다.
+`ListBox.ItemRenderer`와 `TreeView.RowRenderer`는 행의 손상 영역으로,
+`virtual.VirtualList`와 `virtual.VirtualGrid`의 `Render`는 전달받는 행 또는 셀
+사각형으로 클리핑됩니다.
+
 ## LogView, Terminal, Spreadsheet {#logview-terminal-spreadsheet}
 
 toolkit v0.437.0부터 이 셋은 자신의 손상을 보고합니다.

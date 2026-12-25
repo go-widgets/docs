@@ -246,6 +246,11 @@ hält, schneidet der Pixel-Renderer TrueType-Tinte ab, die mehr als eine
 Zeilenhöhe (bei einer Schrift ohne Zeilenmetriken die Em-Größe) über oder unter
 ihrer Zeilenbox liegt.
 
+Seit toolkit v0.453.0 werden auch die eigenen Zeichenfunktionen der Anwendung
+beschnitten: `ListBox.ItemRenderer` und `TreeView.RowRenderer` auf den Schaden
+der Zeile, der `Render` von `virtual.VirtualList` und `virtual.VirtualGrid` auf
+das übergebene Zeilen- oder Zellenrechteck.
+
 ## LogView, Terminal und Spreadsheet {#logview-terminal-spreadsheet}
 
 Seit toolkit v0.437.0 melden diese drei ihre eigene Beschädigung:

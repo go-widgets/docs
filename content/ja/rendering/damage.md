@@ -227,6 +227,11 @@ toolkit v0.448.0 以降、`ListBox`、`TreeView`、`TreeTable`、`LogView` の�
 守るため、ピクセルレンダラーは行ボックスの上下に行の高さ 1 つ分 (行メトリクスのない
 フォントでは em サイズ) を超える TrueType のインクを切り取ります。
 
+toolkit v0.453.0 以降、アプリケーション側の描画関数もクリップされます。
+`ListBox.ItemRenderer` と `TreeView.RowRenderer` は行の損傷範囲に、
+`virtual.VirtualList` と `virtual.VirtualGrid` の `Render` は渡される行または
+セルの矩形にクリップされます。
+
 ## LogView、Terminal、Spreadsheet {#logview-terminal-spreadsheet}
 
 toolkit v0.437.0 以降、この 3 つは自分の損傷を報告します。

@@ -194,6 +194,10 @@ e.SetCaretVisible(!e.CaretVisible())
 的部分进行扩展。无法界定墨迹范围的自定义 `Font` 会损坏整个控件。为使该界限成立，像素
 渲染器会裁掉超出行框上下一个行高（没有行度量的字体为 em 大小）的 TrueType 墨迹。
 
+从 toolkit v0.453.0 起，应用程序自己的绘制函数同样会被裁剪：`ListBox.ItemRenderer` 和
+`TreeView.RowRenderer` 裁剪到行的损坏区域，`virtual.VirtualList` 和
+`virtual.VirtualGrid` 的 `Render` 裁剪到传入的行或单元格矩形。
+
 ## LogView、Terminal 和 Spreadsheet {#logview-terminal-spreadsheet}
 
 自 toolkit v0.437.0 起，这三个控件报告自己的损坏：

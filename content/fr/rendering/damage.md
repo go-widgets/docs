@@ -245,6 +245,11 @@ pixels coupe l'encre TrueType située à plus d'une hauteur de ligne (le cadrati
 pour une police sans métriques de ligne) au-dessus ou au-dessous de sa boîte de
 ligne.
 
+Depuis toolkit v0.453.0, les fonctions de dessin de l'application sont elles
+aussi découpées : `ListBox.ItemRenderer` et `TreeView.RowRenderer` aux dégâts de
+la rangée, le `Render` de `virtual.VirtualList` et `virtual.VirtualGrid` au
+rectangle de rangée ou de cellule qu'il reçoit.
+
 ## LogView, Terminal et Spreadsheet {#logview-terminal-spreadsheet}
 
 Depuis toolkit v0.437.0, ces trois widgets signalent leur propre dommage :

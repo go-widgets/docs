@@ -242,6 +242,11 @@ Para que la cota se cumpla, el renderizador de píxeles corta la tinta TrueType
 situada a más de una altura de línea (el tamaño em, para una fuente sin métricas
 de línea) por encima o por debajo de su caja de línea.
 
+Desde toolkit v0.453.0 también se recortan las funciones de pintado de la
+aplicación: `ListBox.ItemRenderer` y `TreeView.RowRenderer` al daño de la fila,
+y el `Render` de `virtual.VirtualList` y `virtual.VirtualGrid` al rectángulo de
+fila o celda que recibe.
+
 ## LogView, Terminal y Spreadsheet {#logview-terminal-spreadsheet}
 
 Desde toolkit v0.437.0, estos tres notifican su propio daño:
