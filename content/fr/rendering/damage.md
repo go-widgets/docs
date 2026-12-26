@@ -261,9 +261,12 @@ Depuis toolkit v0.437.0, ces trois widgets signalent leur propre dommage :
 - **`Terminal`** : une écriture endommage une bande par ligne modifiée, de la
   première à la dernière cellule modifiée, cellules du curseur comprises. Un
   défilement ou un redimensionnement endommage toute la vue, et un changement de
-  sélection les cellules dont la surbrillance a basculé. Chaque glyphe est rogné
-  à sa cellule, si bien qu'un glyphe large ou
-  proportionnel ne peut pas sortir de la cellule endommagée. Un hôte qui écrit
+  sélection les cellules dont la surbrillance a basculé. Depuis
+  toolkit v0.456.0, l'encre d'un glyphe peut dépasser sa cellule (l'inclinaison
+  d'une italique, le crochet d'un `j`), jusqu'à la marge qu'admet
+  `TerminalView`, et les dégâts prennent cette marge. Depuis v0.458.0, une
+  cellule plus grande que le widget est coupée au bord du widget. Un hôte qui
+  écrit
   directement dans `Screen()` ou change `Palette` doit appeler lui-même
   `MarkDirty()`.
 - **`Spreadsheet`** : `SetCell` endommage les cellules visibles dont la valeur a
@@ -337,7 +340,8 @@ list.Items = newItems        // de même
   longueur sur le même tableau (`l.Items = append(l.Items[:0], ...)`). Un champ
   func (`ItemRenderer`, `Render`, `CacheKey`) n'est comparé qu'à nil : le poser ou
   l'effacer est vu, remplacer une func par une autre ne l'est pas. `Font` n'est
-  pas comparé. `VirtualList.RowHeight` non plus : appelez `InvalidateHeights()`.
+  pas comparé, sauf par `Terminal` et `TerminalView` (toolkit v0.457.0), qui
+  refont leur grille quand la police effective change. `VirtualList.RowHeight` non plus : appelez `InvalidateHeights()`.
   `virtual.CardList` vérifie aussi ses propres champs, depuis v0.439.0 :
   `Selected`, `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel`, et si
   `Dimmed` et `CardRender` sont nil. Remplacer une func par une autre exige
@@ -420,7 +424,8 @@ Toutes sont suivies dans go-widgets/toolkit#672.
 - **Les écritures dans la plupart des champs publics ne sont pas signalées.**
   Seuls `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` et
   `virtual.VirtualGrid` vérifient leurs champs (voir
-  [Affecter un champ public](#assigning-a-public-field)). Affecter directement
+  [Affecter un champ public](#assigning-a-public-field)) ; `Terminal` et
+  `TerminalView` ne vérifient que `Font`. Affecter directement
   un champ d'un autre widget, comme `TextView.ShowLineNumbers` ou
   `CodeEditor.Language`, ne repeint rien ; appelez `MarkDirty()` ou
   `Scene.Invalidate`, ou utilisez le setter quand il existe. La liste de #672

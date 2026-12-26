@@ -243,8 +243,10 @@ toolkit v0.437.0 以降、この 3 つは自分の損傷を報告します。
 - **`Terminal`**: 書き込みは、変化した行ごとに、最初から最後に変化したセル
   (カーソルのセルを含む)までの 1 つの帯を損傷として報告します。スクロールと
   リサイズはビュー全体を、選択の変更はハイライトが切り替わったセルを損傷させます。
-  各グリフはそのセルにクリップされるため、幅の広いグリフや
-  プロポーショナルなグリフが、損傷したセルの外に残ることはありません。`Screen()` に
+  toolkit v0.456.0 以降、グリフのインク(イタリックの傾きや `j` のかぎ)は、
+  `TerminalView` が許す余白の範囲でセルの外に出ることがあり、損傷はその余白を
+  含みます。v0.458.0 以降、ウィジェットより大きいセルはウィジェットの端で
+  切り取られます。`Screen()` に
   直接書き込むホストや `Palette` を変更するホストは、自分で `MarkDirty()` を呼びます。
 - **`Spreadsheet`**: `SetCell` は、値が変わった可視セル(依存するセルを含む)を
   損傷として報告し、変わったセルが 8 個を超える場合はシート全体を損傷させます。
@@ -311,7 +313,8 @@ list.Items = newItems        // これも同様
   (`l.Items = append(l.Items[:0], ...)`) も検知されません。func フィールド
   (`ItemRenderer`、`Render`、`CacheKey`) は nil との比較だけです。設定や解除は
   検知されますが、ある func を別の func に差し替えても検知されません。`Font` は
-  比較されません。`VirtualList.RowHeight` も比較されないため、
+  比較されません。ただし `Terminal` と `TerminalView` (toolkit v0.457.0) は
+  実効フォントを比較し、変化すればグリッドを組み直します。`VirtualList.RowHeight` も比較されないため、
   `InvalidateHeights()` を呼んでください。`virtual.CardList` は v0.439.0 から
   固有のフィールドも検査します。対象は `Selected`、`FetchingTop`、
   `FetchingBottom`、`TopLabel`、`BottomLabel`、そして `Dimmed` と `CardRender`
@@ -393,7 +396,8 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 - **ほとんどの公開フィールドへの書き込みは報告されません。** フィールドを検査
   するのは `Entry`、`ListBox`、`virtual.VirtualList`、`virtual.CardList`、
   `virtual.VirtualGrid` だけです
-  ([公開フィールドへの代入](#assigning-a-public-field)を参照)。
+  ([公開フィールドへの代入](#assigning-a-public-field)を参照)。`Terminal` と
+  `TerminalView` は `Font` だけを検査します。
   `TextView.ShowLineNumbers` や `CodeEditor.Language` など他のウィジェットの
   フィールドへ直接代入しても再描画されません。`MarkDirty()` または
   `Scene.Invalidate` を呼ぶか、セッターがあればそれを使ってください。#672 の

@@ -231,8 +231,9 @@ toolkit v0.437.0부터 이 셋은 자신의 손상을 보고합니다.
   띠도 보고합니다. 스크롤, 밀려남, 크기 조절은 뷰 전체를 손상시킵니다.
 - **`Terminal`**: 쓰기는 바뀐 행마다 첫 번째부터 마지막으로 바뀐 셀(커서 셀 포함)까지의
   띠 하나를 손상시킵니다. 스크롤과 크기 조절은 뷰 전체를, 선택 변경은 강조가
-  바뀐 셀을 손상시킵니다. 각 글리프는 자기 셀로 클리핑되므로
-  폭이 넓거나 비례 폭인 글리프가 손상된 셀 밖에 남지 않습니다. `Screen()`에 직접
+  바뀐 셀을 손상시킵니다. toolkit v0.456.0부터 글리프 잉크(이탤릭의 기울기, `j`의 갈고리)는
+  `TerminalView`가 허용하는 여백까지 셀 밖으로 나갈 수 있고, 손상은 그 여백을
+  포함합니다. v0.458.0부터 위젯보다 큰 셀은 위젯 가장자리에서 잘립니다. `Screen()`에 직접
   쓰거나 `Palette`를 바꾸는 호스트는 직접 `MarkDirty()`를 호출합니다.
 - **`Spreadsheet`**: `SetCell`은 값이 바뀐 보이는 셀(의존하는 셀 포함)을 손상시키고,
   8개를 넘게 바뀌면 시트 전체를 손상시킵니다. 선택 이동은 이전 셀과 새 셀 및 그
@@ -295,7 +296,8 @@ list.Items = newItems        // 이것도 마찬가지
   (`l.Items = append(l.Items[:0], ...)`)도 감지되지 않습니다. func 필드
   (`ItemRenderer`, `Render`, `CacheKey`)는 nil과만 비교됩니다. 설정하거나 지우는
   것은 감지되지만 한 func를 다른 func로 바꾸는 것은 감지되지 않습니다. `Font`는
-  비교되지 않습니다. `VirtualList.RowHeight`도 비교되지 않으므로
+  비교되지 않습니다. 다만 `Terminal`과 `TerminalView`(toolkit v0.457.0)는
+  적용 중인 글꼴을 비교해 바뀌면 격자를 다시 만듭니다. `VirtualList.RowHeight`도 비교되지 않으므로
   `InvalidateHeights()`를 호출하세요. `virtual.CardList`는 v0.439.0부터
   자체 필드도 검사합니다. 대상은 `Selected`, `FetchingTop`, `FetchingBottom`,
   `TopLabel`, `BottomLabel`, 그리고 `Dimmed`와 `CardRender`가 nil인지 여부입니다.
@@ -371,7 +373,8 @@ toolkit v0.453.0부터 그리드는 `Render`를 `r`로 클리핑하므로 `r` �
 - **대부분의 공개 필드에 대한 쓰기는 보고되지 않습니다.** 필드를 검사하는
   위젯은 `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList`,
   `virtual.VirtualGrid`뿐입니다
-  ([공개 필드 대입](#assigning-a-public-field) 참고). `TextView.ShowLineNumbers`나
+  ([공개 필드 대입](#assigning-a-public-field) 참고). `Terminal`과
+  `TerminalView`는 `Font`만 검사합니다. `TextView.ShowLineNumbers`나
   `CodeEditor.Language`처럼 다른 위젯의 필드를 직접 대입하면 다시 그려지지
   않습니다. `MarkDirty()` 또는 `Scene.Invalidate`를 호출하거나 setter가 있으면
   그것을 쓰세요. #672의 목록에 위젯별 필드가 나와 있습니다.

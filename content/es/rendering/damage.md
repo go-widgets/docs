@@ -257,9 +257,11 @@ Desde toolkit v0.437.0, estos tres notifican su propio daño:
 - **`Terminal`**: una escritura daña una banda por fila modificada, de la primera
   a la última celda modificada, incluidas las celdas del cursor. Un
   desplazamiento o un cambio de tamaño daña toda la vista, y un cambio de
-  selección las celdas cuyo resaltado cambió. Cada glifo se recorta a su celda,
-  de modo que un glifo ancho o proporcional no puede salir
-  de la celda dañada. Un host que escribe directamente en `Screen()` o cambia
+  selección las celdas cuyo resaltado cambió. Desde
+  toolkit v0.456.0 la tinta de un glifo puede sobresalir de su celda (una
+  inclinación cursiva, el gancho de una `j`), hasta el margen que admite
+  `TerminalView`, y el daño incluye ese margen. Desde v0.458.0 una celda mayor
+  que el widget se corta en el borde del widget. Un host que escribe directamente en `Screen()` o cambia
   `Palette` debe llamar él mismo a `MarkDirty()`.
 - **`Spreadsheet`**: `SetCell` daña las celdas visibles cuyo valor cambió,
   dependientes incluidas, y toda la hoja si cambian más de 8. Un movimiento de la
@@ -329,7 +331,8 @@ list.Items = newItems        // igual aquí
   misma longitud sobre el mismo array (`l.Items = append(l.Items[:0], ...)`). Un
   campo func (`ItemRenderer`, `Render`, `CacheKey`) solo se compara con nil:
   asignarlo o borrarlo se detecta, cambiar una func por otra no. `Font` no se
-  compara. `VirtualList.RowHeight` tampoco: llame a `InvalidateHeights()`.
+  compara, salvo en `Terminal` y `TerminalView` (toolkit v0.457.0), que rehacen
+  la rejilla cuando cambia la fuente efectiva. `VirtualList.RowHeight` tampoco: llame a `InvalidateHeights()`.
   `virtual.CardList` comprueba también sus propios campos, desde v0.439.0:
   `Selected`, `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel` y si
   `Dimmed` y `CardRender` son nil. Cambiar una func por otra sigue requiriendo
@@ -413,7 +416,8 @@ Todos se siguen en go-widgets/toolkit#672.
 - **Las escrituras en la mayoría de los campos públicos no se notifican.** Solo
   `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` y
   `virtual.VirtualGrid` comprueban sus campos (véase
-  [Asignar un campo público](#assigning-a-public-field)). Asignar directamente un
+  [Asignar un campo público](#assigning-a-public-field)); `Terminal` y
+  `TerminalView` comprueban solo `Font`. Asignar directamente un
   campo de otro widget, como `TextView.ShowLineNumbers` o `CodeEditor.Language`,
   no repinta nada; llame a `MarkDirty()` o a `Scene.Invalidate`, o use el setter
   cuando exista. La lista de #672 nombra cada campo por widget.

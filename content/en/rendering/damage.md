@@ -240,9 +240,11 @@ Since toolkit v0.437.0 these three report their own damage:
   the whole view.
 - **`Terminal`**: a write damages one band per changed row, from the first to the
   last changed cell, cursor cells included. A scroll or a resize damages the
-  whole view, and a selection change the cells whose highlight flipped. Each
-  glyph is clipped to its cell, so a wide or proportional
-  glyph cannot leave the cell that is damaged. A host that writes to `Screen()`
+  whole view, and a selection change the cells whose highlight flipped. Since
+  toolkit v0.456.0 glyph ink may reach past its cell (an italic lean, the hook
+  of a `j`), as far as the margin `TerminalView` allows, and the damage takes in
+  that margin. Since v0.458.0 a cell larger than the widget is cut at the
+  widget's edge. A host that writes to `Screen()`
   directly, or changes `Palette`, must call `MarkDirty()` itself.
 - **`Spreadsheet`**: `SetCell` damages the visible cells whose value changed,
   dependents included, and the whole sheet when more than 8 changed. A selection
@@ -309,7 +311,9 @@ list.Items = newItems        // so is this
   in place is not, nor is refilling it at the same length over the same backing
   array (`l.Items = append(l.Items[:0], ...)`). A func field (`ItemRenderer`,
   `Render`, `CacheKey`) is compared only against nil: setting or clearing it is
-  seen, replacing one func by another is not. `Font` is not compared.
+  seen, replacing one func by another is not. `Font` is not compared, except by `Terminal` and
+  `TerminalView` (toolkit v0.457.0), which re-tile when the effective font
+  changed.
   `VirtualList.RowHeight` is not compared either: call `InvalidateHeights()`.
   `virtual.CardList` checks its own fields too, from v0.439.0: `Selected`,
   `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel`, and whether
@@ -390,7 +394,8 @@ All of these are tracked in go-widgets/toolkit#672.
 - **Writes to most public fields are not reported.** Only `Entry`, `ListBox`,
   `virtual.VirtualList`, `virtual.CardList` and `virtual.VirtualGrid` check their
   fields (see
-  [Assigning a public field](#assigning-a-public-field)). Assigning a field
+  [Assigning a public field](#assigning-a-public-field)); `Terminal` and
+  `TerminalView` check `Font` only. Assigning a field
   directly on another widget, such as `TextView.ShowLineNumbers` or
   `CodeEditor.Language`, repaints nothing; call `MarkDirty()` or
   `Scene.Invalidate`, or use the setter where one exists. The list in #672 names
