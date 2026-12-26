@@ -88,4 +88,4 @@ rappeler.
 Depuis application v0.20.0, `go-widgets/application` le fait lui-même pour une
 fenêtre : voir
 [suivre le mode clair ou sombre du système]({{< relref "/surfaces/application.md#light-and-dark" >}}).
-Le bureau et le navigateur suivent ; Android pas encore.
+Le bureau et le navigateur suivent ; Android suit aussi depuis application v0.21.0.

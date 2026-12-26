@@ -71,4 +71,4 @@ m.SetMode(toolkit.ThemeDark)
 
 从 application v0.20.0 起，对于窗口，`go-widgets/application` 会自行完成这一切，参见
 [跟随系统的浅色/深色模式]({{< relref "/surfaces/application.md#light-and-dark" >}})。
-桌面和浏览器会跟随；Android 尚未支持。
+桌面和浏览器会跟随；自 application v0.21.0 起，Android 也会跟随。

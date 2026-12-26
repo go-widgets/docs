@@ -85,4 +85,4 @@ run outside its lock, so they may call back into it.
 Since application v0.20.0, `go-widgets/application` does this itself for a
 window: see
 [following the system's light or dark mode]({{< relref "/surfaces/application.md#light-and-dark" >}}).
-The desktop and the browser follow; Android does not yet.
+The desktop and the browser follow; Android follows too since application v0.21.0.

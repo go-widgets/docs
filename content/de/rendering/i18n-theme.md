@@ -89,4 +89,4 @@ außerhalb seiner Sperre, dürfen ihn also wieder aufrufen.
 Seit application v0.20.0 erledigt `go-widgets/application` das für ein Fenster
 selbst: siehe
 [dem hellen oder dunklen Modus des Systems folgen]({{< relref "/surfaces/application.md#light-and-dark" >}}).
-Desktop und Browser folgen; Android noch nicht.
+Desktop und Browser folgen; Android folgt ebenfalls seit application v0.21.0.

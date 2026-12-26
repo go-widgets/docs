@@ -79,7 +79,7 @@ cfg := application.Config{Title: "App", Theme: themes}
 | X11、Wayland、GTK4 | はい(XDG デスクトップポータルが指定する場合) | はい(ポータルを再読み込み、キャッシュ 500 ms) |
 | ブラウザータブ | はい | はい |
 | wasmbox クライアント | はい(コンポジターが `color_scheme` を送る場合) | はい |
-| Android | いいえ | いいえ |
+| Android | はい(ホストが通知する場合) | はい(切り替えでウィンドウを再描画) |
 
 何も指定しないシステムがライトと解釈されることはありません。アプリケーションは
 システムが最後に指定したモードを保ち、一度も指定がなければテーマの既定値を使います。
@@ -87,17 +87,21 @@ cfg := application.Config{Title: "App", Theme: themes}
 GTK4 は XDG デスクトップポータルに問い合わせ、0 から 1 の範囲外のアクセントカラーは
 未設定とみなし、ポータルが応答しない読み取りでは直前の値を保ちます。
 
-### go-widgets/window にはあるが、application のリリースにはまだ含まれないもの
+この表は application v0.21.0 のものです。go-widgets/window v0.116.0 と
+go-widgets/android v0.18.1 が必要で、Android はこのバージョンから追従します。
+Linux では、ポータルが `NotFound` を返した場合は設定なしとみなし、失われたセッション
+バスへの再接続は 10 秒に 1 回まで、ポータルの `SettingChanged` シグナルを購読し
+(これをきっかけにした読み取りは 500 ms に 1 回まで)、`dbus-launch` は起動しません。
 
-application v0.20.0 が要求するのは go-widgets/window v0.114.1 です。次の内容は
-それより新しい `window` のリリースに含まれます。
+Android では APK の Java ホストがモードを通知するので、`go.mod` が要求するのと同じ
+バージョンの `go-widgets/android` でビルドしてください。android v0.17.0 より前の
+ホストは何も通知しません。アクセントカラーとシステムフォントはありません。システム
+バーとキーボードの下の余白は、`UseTheme` が受け取るのと同じテーマ、または
+`Config.Theme` のマネージャーのテーマで描かれます。ライトやダークを強制した場合も
+同じです。
 
-- window v0.115.0: ポータルが `NotFound` を返した場合は設定なしとみなします。
-  失われたセッションバスへの再接続は 10 秒に 1 回までです。ポータルの
-  `SettingChanged` シグナルを購読します。`dbus-launch` は起動しません。
-- window v0.116.0: Android バックエンドが `AppearanceReader` を実装します
-  (ライトかダークのみで、アクセントカラーとシステムフォントはありません)。
-  ポータルのシグナルをきっかけにした読み取りは 500 ms に 1 回までです。
+既知の制限: Android では、`ThemeSink` も `Config.Theme` もないアプリケーションの
+余白は暗いままです。`ThemeSink` を実装するか、`Config.Theme` を設定してください。
 
 未検証: 実際のデスクトップポータル、実際の Android 端末、動作中のデスクトップでの
 テーマ切り替え。

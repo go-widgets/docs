@@ -86,7 +86,7 @@ das Theme seines Handlers selbst.
 | X11, Wayland, GTK4 | ja, wenn das XDG-Desktop-Portal einen angibt | ja (Portal wird neu gelesen, 500 ms Cache) |
 | Browser-Tab | ja | ja |
 | wasmbox-Client | ja, wenn der Compositor `color_scheme` sendet | ja |
-| Android | nein | nein |
+| Android | ja, wenn der Host einen angibt | ja (der Wechsel zeichnet das Fenster neu) |
 
 Ein System, das nichts angibt, wird nie als hell gelesen: Die Anwendung behält
 den zuletzt vom System genannten Modus oder, wenn es nie einen gab, die Vorgabe
@@ -95,18 +95,24 @@ Linux fragt GTK4 das XDG-Desktop-Portal ab, eine Akzentfarbe außerhalb des
 Bereichs 0 bis 1 gilt als nicht gesetzt, und ein vom Portal nicht beantworteter
 Lesevorgang behält den letzten Wert.
 
-### In go-widgets/window, noch in keiner application-Version
+Die Tabelle beschreibt application v0.21.0, das go-widgets/window v0.116.0 und
+go-widgets/android v0.18.1 verlangt; Android folgt seit dieser Version. Unter
+Linux bedeutet die Antwort `NotFound` des Portals, dass die Einstellung nicht
+gesetzt ist, ein verlorener Sitzungsbus wird höchstens einmal in 10 s neu
+angewählt, das Portalsignal `SettingChanged` wird abonniert (davon ausgelöste
+Lesevorgänge erfolgen höchstens einmal je 500 ms), und `dbus-launch` wird nie
+gestartet.
 
-application v0.20.0 verlangt go-widgets/window v0.114.1. Folgendes steckt in
-neueren `window`-Versionen:
+Unter Android gibt der Java-Host der APK den Modus an. Bauen Sie ihn daher aus
+derselben `go-widgets/android`-Version, die `go.mod` verlangt: Ein Host aus der
+Zeit vor android v0.17.0 gibt keinen an. Eine Akzentfarbe und eine
+Systemschrift gibt es dort nicht. Die Ränder unter den Systemleisten und der
+Tastatur werden mit demselben Theme gezeichnet, das `UseTheme` erhält, oder mit
+dem des `Config.Theme`-Managers, auch bei erzwungenem Hell oder Dunkel.
 
-- window v0.115.0: Antwortet das Portal mit `NotFound`, ist die Einstellung
-  nicht gesetzt; ein verlorener Sitzungsbus wird höchstens einmal in 10 s neu
-  angewählt; das Portalsignal `SettingChanged` wird abonniert; `dbus-launch`
-  wird nie gestartet.
-- window v0.116.0: Das Android-Backend implementiert `AppearanceReader` (hell
-  oder dunkel, keine Akzentfarbe und keine Systemschrift), und durch das
-  Portalsignal ausgelöste Lesevorgänge erfolgen höchstens einmal je 500 ms.
+Bekannte Einschränkung: Unter Android behält eine Anwendung ohne `ThemeSink` und
+ohne `Config.Theme` dunkle Ränder. Implementieren Sie `ThemeSink` oder setzen
+Sie `Config.Theme`.
 
 Nicht überprüft: ein echtes Desktop-Portal, ein echtes Android-Gerät oder ein
 Themenwechsel zur Laufzeit auf einem laufenden Desktop.

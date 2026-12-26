@@ -86,7 +86,7 @@ utilise `Bind` applique lui-même le thème à son handler.
 | X11, Wayland, GTK4 | oui, quand le portail de bureau XDG en indique un | oui (relecture du portail, cache de 500 ms) |
 | onglet de navigateur | oui | oui |
 | client wasmbox | oui, quand le compositeur envoie `color_scheme` | oui |
-| Android | non | non |
+| Android | oui, quand l'hôte l'annonce | oui (la bascule repeint la fenêtre) |
 
 Un système qui ne dit rien n'est jamais lu comme clair : l'application garde le
 dernier mode indiqué par le système, ou le mode par défaut de son thème s'il n'y
@@ -95,18 +95,22 @@ Linux, GTK4 interroge le portail de bureau XDG, une couleur d'accent hors de
 l'intervalle 0 à 1 compte comme non définie, et une lecture à laquelle le
 portail ne répond pas conserve la dernière valeur.
 
-### Dans go-widgets/window, pas encore dans une version d'application
+Le tableau décrit application v0.21.0, qui exige go-widgets/window v0.116.0 et
+go-widgets/android v0.18.1 ; Android suit depuis cette version. Sous Linux, une
+réponse `NotFound` du portail signifie que le réglage n'est pas défini, un bus
+de session perdu est recontacté au plus une fois toutes les 10 s, le signal
+`SettingChanged` du portail est écouté (les lectures qu'il déclenche ont lieu au
+plus une fois toutes les 500 ms) et `dbus-launch` n'est jamais lancé.
 
-application v0.20.0 exige go-widgets/window v0.114.1. Ce qui suit figure dans
-des versions de `window` plus récentes que celle-là :
+Sous Android, c'est l'hôte Java de l'APK qui annonce le mode : construisez-le à
+partir de la même version de `go-widgets/android` que celle qu'exige `go.mod`,
+un hôte antérieur à android v0.17.0 n'en annonce aucun. Il n'y a là ni couleur
+d'accent ni police système. Les marges sous les barres système et le clavier
+sont peintes avec le même thème que celui reçu par `UseTheme`, ou avec celui du
+gestionnaire `Config.Theme`, modes clair et sombre forcés compris.
 
-- window v0.115.0 : une réponse `NotFound` du portail signifie que le réglage
-  n'est pas défini ; un bus de session perdu est recontacté au plus une fois
-  toutes les 10 s ; le signal `SettingChanged` du portail est écouté ;
-  `dbus-launch` n'est jamais lancé.
-- window v0.116.0 : le back-end Android implémente `AppearanceReader` (clair ou
-  sombre, sans couleur d'accent ni police système), et les lectures déclenchées
-  par le signal du portail ont lieu au plus une fois toutes les 500 ms.
+Limite connue : sous Android, une application sans `ThemeSink` ni `Config.Theme`
+garde des marges sombres. Implémentez `ThemeSink` ou définissez `Config.Theme`.
 
 Non vérifié : un portail de bureau réel, un appareil Android réel, ni une
 bascule de thème en direct sur un bureau en fonctionnement.

@@ -74,22 +74,26 @@ cfg := application.Config{Title: "App", Theme: themes}
 | X11、Wayland、GTK4 | 是（当 XDG 桌面门户给出时） | 是（重新读取门户，缓存 500 ms） |
 | 浏览器标签页 | 是 | 是 |
 | wasmbox 客户端 | 是（当合成器发送 `color_scheme` 时） | 是 |
-| Android | 否 | 否 |
+| Android | 是（宿主给出时） | 是（切换时重绘窗口） |
 
 系统未给出设置时，绝不会当作浅色处理：应用保留系统最后一次给出的模式；如果从未
 给出过，则使用主题的默认值。`AppearanceSink` 看到的是
 `SystemAppearance.Unknown`。在 Linux 上，GTK4 向 XDG 桌面门户查询；超出 0 到 1
 范围的强调色视为未设置；门户未应答的读取保留上一次的值。
 
-### 已在 go-widgets/window 中、但尚无 application 版本包含的内容
+上表对应 application v0.21.0，它要求 go-widgets/window v0.116.0 和
+go-widgets/android v0.18.1；Android 从该版本起跟随系统。在 Linux 上，门户回复
+`NotFound` 表示该设置未设定，丢失的会话总线最多每 10 秒重拨一次，订阅门户的
+`SettingChanged` 信号（由它触发的读取最多每 500 ms 一次），并且从不启动
+`dbus-launch`。
 
-application v0.20.0 要求的是 go-widgets/window v0.114.1。以下内容位于更新的
-`window` 版本中：
+在 Android 上，模式由 APK 的 Java 宿主给出，因此请用 `go.mod` 所要求的同一版本的
+`go-widgets/android` 构建它：android v0.17.0 之前的宿主不会给出任何模式。那里没有
+强调色，也没有系统字体。系统栏和键盘下方的边距使用 `UseTheme` 收到的同一主题，或
+`Config.Theme` 管理器的主题绘制，强制浅色或深色时也一样。
 
-- window v0.115.0：门户回复 `NotFound` 表示该设置未设定；丢失的会话总线最多每
-  10 秒重拨一次；订阅门户的 `SettingChanged` 信号；从不启动 `dbus-launch`。
-- window v0.116.0：Android 后端实现了 `AppearanceReader`（只有浅色或深色，没有
-  强调色和系统字体）；由门户信号触发的读取最多每 500 ms 一次。
+已知限制：在 Android 上，既没有 `ThemeSink` 也没有 `Config.Theme` 的应用，其边距保持
+深色。请实现 `ThemeSink` 或设置 `Config.Theme`。
 
 未验证：真实的桌面门户、真实的 Android 设备，以及在运行中的桌面上实时切换主题。
 

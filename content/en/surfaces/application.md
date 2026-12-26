@@ -83,7 +83,7 @@ into the theme. A host that uses `Bind` themes its handler itself.
 | X11, Wayland, GTK4 | yes, when the XDG desktop portal states one | yes (portal re-read, 500 ms cache) |
 | browser tab | yes | yes |
 | wasmbox client | yes, when the compositor sends `color_scheme` | yes |
-| Android | no | no |
+| Android | yes, when the host announces one | yes (the switch repaints the window) |
 
 A system that does not say is never read as light: the application keeps the
 last mode the system stated, or its theme's default when there never was one.
@@ -91,17 +91,22 @@ last mode the system stated, or its theme's default when there never was one.
 the XDG desktop portal, an accent colour outside the range 0 to 1 counts as
 unset, and a read the portal does not answer keeps the last value.
 
-### In go-widgets/window, not yet in an application release
+The table describes application v0.21.0, which requires go-widgets/window
+v0.116.0 and go-widgets/android v0.18.1; Android follows since that version. On
+Linux, a `NotFound` answer from the portal means the setting is unset, a lost
+session bus is dialled again at most once per 10 s, the portal's
+`SettingChanged` signal is subscribed to (reads it triggers happen at most once
+per 500 ms), and `dbus-launch` is never started.
 
-application v0.20.0 requires go-widgets/window v0.114.1. The following is in
-`window` releases newer than that one:
+On Android the APK's Java host announces the mode, so build it from the same
+`go-widgets/android` version as `go.mod` requires: a host from before android
+v0.17.0 announces none. There is no accent colour and no system font there. The
+margins under the system bars and the keyboard are painted with the same theme
+`UseTheme` gets, or the `Config.Theme` manager's, forced Light and Dark
+included.
 
-- window v0.115.0: the portal answering `NotFound` means the setting is unset;
-  a lost session bus is dialled again at most once per 10 s; the portal's
-  `SettingChanged` signal is subscribed to; `dbus-launch` is never started.
-- window v0.116.0: the Android back-end implements `AppearanceReader` (light or
-  dark, no accent colour and no system font), and reads triggered by the portal
-  signal happen at most once per 500 ms.
+Known limit: on Android, an application with neither `ThemeSink` nor
+`Config.Theme` keeps dark margins. Implement `ThemeSink` or set `Config.Theme`.
 
 Not verified: a real desktop portal, a real Android device, or a live theme
 switch on a running desktop.

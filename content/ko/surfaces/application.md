@@ -80,7 +80,7 @@ cfg := application.Config{Title: "App", Theme: themes}
 | X11, Wayland, GTK4 | 예(XDG 데스크톱 포털이 알려 줄 때) | 예(포털 다시 읽기, 500 ms 캐시) |
 | 브라우저 탭 | 예 | 예 |
 | wasmbox 클라이언트 | 예(컴포지터가 `color_scheme`을 보낼 때) | 예 |
-| Android | 아니요 | 아니요 |
+| Android | 예(호스트가 알려 주는 경우) | 예(전환 시 창을 다시 그림) |
 
 아무것도 알려 주지 않는 시스템은 라이트로 해석되지 않습니다. 애플리케이션은
 시스템이 마지막으로 알려 준 모드를 유지하고, 한 번도 없었다면 테마의 기본값을
@@ -88,17 +88,21 @@ cfg := application.Config{Title: "App", Theme: themes}
 GTK4는 XDG 데스크톱 포털에 묻고, 0에서 1 범위를 벗어난 강조 색은 설정되지 않은
 것으로 보며, 포털이 응답하지 않는 읽기는 마지막 값을 유지합니다.
 
-### go-widgets/window에는 있지만 application 릴리스에는 아직 없는 것
+이 표는 application v0.21.0 기준입니다. go-widgets/window v0.116.0과
+go-widgets/android v0.18.1이 필요하며, Android는 이 버전부터 따라갑니다.
+Linux에서는 포털이 `NotFound`로 답하면 설정되지 않은 것으로 보고, 끊어진 세션
+버스는 10초에 한 번까지만 다시 연결하며, 포털의 `SettingChanged` 시그널을
+구독하고(이 시그널로 시작되는 읽기는 500 ms에 한 번까지), `dbus-launch`는 실행하지
+않습니다.
 
-application v0.20.0이 요구하는 것은 go-widgets/window v0.114.1입니다. 다음 내용은
-그보다 새로운 `window` 릴리스에 있습니다.
+Android에서는 APK의 Java 호스트가 모드를 알려 주므로, `go.mod`가 요구하는 것과 같은
+`go-widgets/android` 버전으로 빌드하십시오. android v0.17.0 이전의 호스트는 아무것도
+알려 주지 않습니다. 강조 색과 시스템 글꼴은 없습니다. 시스템 표시줄과 키보드 아래의
+여백은 `UseTheme`가 받는 것과 같은 테마, 또는 `Config.Theme` 관리자의 테마로
+그려지며, 라이트나 다크를 강제한 경우도 마찬가지입니다.
 
-- window v0.115.0: 포털이 `NotFound`로 답하면 설정되지 않은 것으로 봅니다. 끊어진
-  세션 버스는 10초에 한 번까지만 다시 연결합니다. 포털의 `SettingChanged` 시그널을
-  구독합니다. `dbus-launch`는 실행하지 않습니다.
-- window v0.116.0: Android 백엔드가 `AppearanceReader`를 구현합니다(라이트 또는
-  다크만 있으며 강조 색과 시스템 글꼴은 없습니다). 포털 시그널로 시작되는 읽기는
-  500 ms에 한 번까지입니다.
+알려진 제한: Android에서 `ThemeSink`도 `Config.Theme`도 없는 애플리케이션은 여백이
+어두운 상태로 남습니다. `ThemeSink`를 구현하거나 `Config.Theme`를 설정하십시오.
 
 확인하지 않은 것: 실제 데스크톱 포털, 실제 Android 기기, 실행 중인 데스크톱에서의
 테마 전환.

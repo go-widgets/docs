@@ -75,4 +75,4 @@ m.SetMode(toolkit.ThemeDark)
 
 application v0.20.0 以降、ウィンドウについては `go-widgets/application` がこれを自分で行います。
 [システムのライト/ダークモードに追従する]({{< relref "/surfaces/application.md#light-and-dark" >}})を
-参照してください。デスクトップとブラウザーは追従しますが、Android はまだ追従しません。
+参照してください。デスクトップとブラウザーは追従しますが、Android も application v0.21.0 から追従します。

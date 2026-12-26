@@ -87,4 +87,4 @@ llamarlo.
 Desde application v0.20.0, `go-widgets/application` lo hace por sí mismo para
 una ventana: véase
 [seguir el modo claro u oscuro del sistema]({{< relref "/surfaces/application.md#light-and-dark" >}}).
-El escritorio y el navegador lo siguen; Android todavía no.
+El escritorio y el navegador lo siguen; Android también lo sigue desde application v0.21.0.

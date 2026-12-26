@@ -77,4 +77,4 @@ m.SetMode(toolkit.ThemeDark)
 
 application v0.20.0부터 창에 대해서는 `go-widgets/application`이 이 일을 직접 합니다.
 [시스템의 라이트/다크 모드 따르기]({{< relref "/surfaces/application.md#light-and-dark" >}})를
-참고하십시오. 데스크톱과 브라우저는 따라가며, Android는 아직 아닙니다.
+참고하십시오. 데스크톱과 브라우저는 따라가며, Android도 application v0.21.0부터 따라갑니다.
