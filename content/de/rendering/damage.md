@@ -429,7 +429,8 @@ Alle sind in go-widgets/toolkit#672 erfasst.
 - **Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.**
   Nur `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` und
   `virtual.VirtualGrid` prüfen ihre Felder (siehe
-  [Ein öffentliches Feld zuweisen](#assigning-a-public-field)). Ein Feld eines
+  [Ein öffentliches Feld zuweisen](#assigning-a-public-field)); `Terminal` und
+  `TerminalView` prüfen nur `Font`. Ein Feld eines
   anderen Widgets direkt zuzuweisen, etwa `TextView.ShowLineNumbers` oder
   `CodeEditor.Language`, zeichnet nichts neu; rufen Sie `MarkDirty()` oder
   `Scene.Invalidate` auf oder nutzen Sie den Setter, wo es einen gibt. Die Liste

@@ -416,7 +416,8 @@ Todos se siguen en go-widgets/toolkit#672.
 - **Las escrituras en la mayoría de los campos públicos no se notifican.** Solo
   `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` y
   `virtual.VirtualGrid` comprueban sus campos (véase
-  [Asignar un campo público](#assigning-a-public-field)). Asignar directamente un
+  [Asignar un campo público](#assigning-a-public-field)); `Terminal` y
+  `TerminalView` comprueban solo `Font`. Asignar directamente un
   campo de otro widget, como `TextView.ShowLineNumbers` o `CodeEditor.Language`,
   no repinta nada; llame a `MarkDirty()` o a `Scene.Invalidate`, o use el setter
   cuando exista. La lista de #672 nombra cada campo por widget.

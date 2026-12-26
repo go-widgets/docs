@@ -373,7 +373,8 @@ toolkit v0.453.0부터 그리드는 `Render`를 `r`로 클리핑하므로 `r` �
 - **대부분의 공개 필드에 대한 쓰기는 보고되지 않습니다.** 필드를 검사하는
   위젯은 `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList`,
   `virtual.VirtualGrid`뿐입니다
-  ([공개 필드 대입](#assigning-a-public-field) 참고). `TextView.ShowLineNumbers`나
+  ([공개 필드 대입](#assigning-a-public-field) 참고). `Terminal`과
+  `TerminalView`는 `Font`만 검사합니다. `TextView.ShowLineNumbers`나
   `CodeEditor.Language`처럼 다른 위젯의 필드를 직접 대입하면 다시 그려지지
   않습니다. `MarkDirty()` 또는 `Scene.Invalidate`를 호출하거나 setter가 있으면
   그것을 쓰세요. #672의 목록에 위젯별 필드가 나와 있습니다.

@@ -396,7 +396,8 @@ func selectCell(g *virtual.VirtualGrid[Photo], old, i int) {
 - **ほとんどの公開フィールドへの書き込みは報告されません。** フィールドを検査
   するのは `Entry`、`ListBox`、`virtual.VirtualList`、`virtual.CardList`、
   `virtual.VirtualGrid` だけです
-  ([公開フィールドへの代入](#assigning-a-public-field)を参照)。
+  ([公開フィールドへの代入](#assigning-a-public-field)を参照)。`Terminal` と
+  `TerminalView` は `Font` だけを検査します。
   `TextView.ShowLineNumbers` や `CodeEditor.Language` など他のウィジェットの
   フィールドへ直接代入しても再描画されません。`MarkDirty()` または
   `Scene.Invalidate` を呼ぶか、セッターがあればそれを使ってください。#672 の

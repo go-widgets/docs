@@ -311,7 +311,9 @@ list.Items = newItems        // so is this
   in place is not, nor is refilling it at the same length over the same backing
   array (`l.Items = append(l.Items[:0], ...)`). A func field (`ItemRenderer`,
   `Render`, `CacheKey`) is compared only against nil: setting or clearing it is
-  seen, replacing one func by another is not. `Font` is not compared.
+  seen, replacing one func by another is not. `Font` is not compared, except by `Terminal` and
+  `TerminalView` (toolkit v0.457.0), which re-tile when the effective font
+  changed.
   `VirtualList.RowHeight` is not compared either: call `InvalidateHeights()`.
   `virtual.CardList` checks its own fields too, from v0.439.0: `Selected`,
   `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel`, and whether
@@ -392,7 +394,8 @@ All of these are tracked in go-widgets/toolkit#672.
 - **Writes to most public fields are not reported.** Only `Entry`, `ListBox`,
   `virtual.VirtualList`, `virtual.CardList` and `virtual.VirtualGrid` check their
   fields (see
-  [Assigning a public field](#assigning-a-public-field)). Assigning a field
+  [Assigning a public field](#assigning-a-public-field)); `Terminal` and
+  `TerminalView` check `Font` only. Assigning a field
   directly on another widget, such as `TextView.ShowLineNumbers` or
   `CodeEditor.Language`, repaints nothing; call `MarkDirty()` or
   `Scene.Invalidate`, or use the setter where one exists. The list in #672 names

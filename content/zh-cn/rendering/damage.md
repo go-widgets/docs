@@ -327,7 +327,7 @@ v0.440.2 及更早版本不限制该字段：在这些版本中，请在 `SetBou
   这一调用：网格会在下一次模型变化时根据这些字段重建锚点。v0.440.2 及更早版本中，
   这些写入之后也要调用 `ScrollTo`。
 - **对大多数公开字段的写入不会被报告。** 只有 `Entry`、`ListBox`、
-  `virtual.VirtualList`、`virtual.CardList` 和 `virtual.VirtualGrid` 会检查自己的字段（见[给公开字段赋值](#assigning-a-public-field)）。
+  `virtual.VirtualList`、`virtual.CardList` 和 `virtual.VirtualGrid` 会检查自己的字段（见[给公开字段赋值](#assigning-a-public-field)）；`Terminal` 和 `TerminalView` 只检查 `Font`。
   直接给其他控件的字段赋值，例如 `TextView.ShowLineNumbers` 或
   `CodeEditor.Language`，不会重绘任何内容；请调用 `MarkDirty()` 或
   `Scene.Invalidate`，或在有 setter 时使用它。#672 中的清单按控件列出了每个字段。

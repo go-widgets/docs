@@ -424,7 +424,8 @@ Toutes sont suivies dans go-widgets/toolkit#672.
 - **Les écritures dans la plupart des champs publics ne sont pas signalées.**
   Seuls `Entry`, `ListBox`, `virtual.VirtualList`, `virtual.CardList` et
   `virtual.VirtualGrid` vérifient leurs champs (voir
-  [Affecter un champ public](#assigning-a-public-field)). Affecter directement
+  [Affecter un champ public](#assigning-a-public-field)) ; `Terminal` et
+  `TerminalView` ne vérifient que `Font`. Affecter directement
   un champ d'un autre widget, comme `TextView.ShowLineNumbers` ou
   `CodeEditor.Language`, ne repeint rien ; appelez `MarkDirty()` ou
   `Scene.Invalidate`, ou utilisez le setter quand il existe. La liste de #672
