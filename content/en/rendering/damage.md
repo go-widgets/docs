@@ -240,9 +240,11 @@ Since toolkit v0.437.0 these three report their own damage:
   the whole view.
 - **`Terminal`**: a write damages one band per changed row, from the first to the
   last changed cell, cursor cells included. A scroll or a resize damages the
-  whole view, and a selection change the cells whose highlight flipped. Each
-  glyph is clipped to its cell, so a wide or proportional
-  glyph cannot leave the cell that is damaged. A host that writes to `Screen()`
+  whole view, and a selection change the cells whose highlight flipped. Since
+  toolkit v0.456.0 glyph ink may reach past its cell (an italic lean, the hook
+  of a `j`), as far as the margin `TerminalView` allows, and the damage takes in
+  that margin. Since v0.458.0 a cell larger than the widget is cut at the
+  widget's edge. A host that writes to `Screen()`
   directly, or changes `Palette`, must call `MarkDirty()` itself.
 - **`Spreadsheet`**: `SetCell` damages the visible cells whose value changed,
   dependents included, and the whole sheet when more than 8 changed. A selection

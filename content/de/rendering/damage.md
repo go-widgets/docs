@@ -262,9 +262,11 @@ Seit toolkit v0.437.0 melden diese drei ihre eigene Beschädigung:
 - **`Terminal`**: Ein Schreibvorgang beschädigt ein Band pro geänderter Zeile,
   von der ersten bis zur letzten geänderten Zelle, Cursorzellen eingeschlossen.
   Ein Scrollen oder eine Größenänderung beschädigt die ganze Ansicht, eine
-  Auswahländerung die Zellen, deren Hervorhebung gewechselt hat. Jedes Glyph wird
-  auf seine Zelle beschnitten, sodass ein breites oder
-  proportionales Glyph die beschädigte Zelle nicht verlassen kann. Ein Host, der
+  Auswahländerung die Zellen, deren Hervorhebung gewechselt hat. Seit
+  toolkit v0.456.0 darf die Glyphentinte über die Zelle hinausreichen (eine
+  Kursivneigung, der Haken eines `j`), so weit wie der Rand von `TerminalView`,
+  und der Schaden umfasst diesen Rand. Seit v0.458.0 wird eine Zelle, die größer
+  als das Widget ist, am Rand des Widgets abgeschnitten. Ein Host, der
   direkt in `Screen()` schreibt oder `Palette` ändert, muss selbst `MarkDirty()`
   aufrufen.
 - **`Spreadsheet`**: `SetCell` beschädigt die sichtbaren Zellen, deren Wert sich
@@ -338,7 +340,9 @@ list.Items = newItems        // ebenso
   mit gleicher Länge über demselben Array (`l.Items = append(l.Items[:0], ...)`).
   Ein Funktionsfeld (`ItemRenderer`, `Render`, `CacheKey`) wird nur gegen nil
   verglichen: Setzen oder Löschen wird bemerkt, der Austausch einer Funktion
-  gegen eine andere nicht. `Font` wird nicht verglichen. `VirtualList.RowHeight`
+  gegen eine andere nicht. `Font` wird nicht verglichen, außer von `Terminal`
+  und `TerminalView` (toolkit v0.457.0), die bei geänderter wirksamer Schrift
+  neu kacheln. `VirtualList.RowHeight`
   ebenfalls nicht: rufen Sie `InvalidateHeights()` auf. `virtual.CardList` prüft
   ab v0.439.0 auch seine eigenen Felder: `Selected`,
   `FetchingTop`, `FetchingBottom`, `TopLabel`, `BottomLabel` sowie ob `Dimmed`

@@ -206,8 +206,9 @@ e.SetCaretVisible(!e.CaretVisible())
   淘汰或调整大小会损坏整个视图。
 - **`Terminal`**：一次写入为每个发生变化的行损坏一条色带，范围从第一个到最后一个
   变化的单元格，包括光标单元格。滚动或调整大小会损坏整个视图，选择变化则损坏高亮
-  发生翻转的单元格。每个字形都被裁剪到其单元格，所以宽字形或
-  比例字体的字形不会越出被损坏的单元格。直接写入 `Screen()` 或修改 `Palette` 的宿主，
+  发生翻转的单元格。从 toolkit v0.456.0 起，字形墨迹（斜体的倾斜、`j` 的弯钩）可以超出其单元格，
+  最多到 `TerminalView` 允许的边距，损坏区域包含该边距。从 v0.458.0 起，比控件还大的
+  单元格在控件边缘处被截断。直接写入 `Screen()` 或修改 `Palette` 的宿主，
   必须自己调用 `MarkDirty()`。
 - **`Spreadsheet`**：`SetCell` 损坏值发生变化的可见单元格（包括依赖它的单元格），
   超过 8 个时损坏整张表。选择移动损坏旧单元格和新单元格及其表头，编辑器中的一次
@@ -262,7 +263,8 @@ list.Items = newItems        // 同样如此
   或清空能被发现，原地写入某个元素则不能，在同一数组上以相同长度重新填充
   （`l.Items = append(l.Items[:0], ...)`）也不能。func 字段（`ItemRenderer`、
   `Render`、`CacheKey`）只与 nil 比较：设置或清除能被发现，把一个 func 换成另一个
-  则不能。`Font` 不参与比较。`VirtualList.RowHeight` 也不参与比较：请调用
+  则不能。`Font` 不参与比较，但 `Terminal` 和 `TerminalView`（toolkit v0.457.0）例外：
+  生效字体变化时它们会重新划分网格。`VirtualList.RowHeight` 也不参与比较：请调用
   `InvalidateHeights()`。`virtual.CardList` 从 v0.439.0 起也检查它自己的字段：
   `Selected`、`FetchingTop`、`FetchingBottom`、`TopLabel`、`BottomLabel`，以及
   `Dimmed` 和 `CardRender` 是否为 nil。把一个 func 换成另一个仍然需要 `MarkDirty()`。
