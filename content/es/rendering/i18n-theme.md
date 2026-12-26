@@ -84,7 +84,7 @@ doble) y lo sigue en vivo, así que `ThemeSystem` se repinta sin recargar;
 suscriptores se ejecutan fuera de su cerrojo, por lo que pueden volver a
 llamarlo.
 
-Desde application v0.20.0, `go-widgets/application` lo hace por sí mismo para
+Desde application v0.19.0, `go-widgets/application` lo hace por sí mismo para
 una ventana: véase
 [seguir el modo claro u oscuro del sistema]({{< relref "/surfaces/application.md#light-and-dark" >}}).
-El escritorio y el navegador lo siguen; Android también lo sigue desde application v0.21.0.
+macOS, Windows, X11 y Wayland lo siguen; GTK4 y el navegador desde application v0.20.0, Android desde v0.21.0.

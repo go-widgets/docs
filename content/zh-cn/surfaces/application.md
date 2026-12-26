@@ -43,7 +43,7 @@ err := application.Run(spec, cfg, handler, func() { log.Println("on screen") })
 
 ## 跟随系统的浅色/深色模式 {#light-and-dark}
 
-从 application v0.20.0 起，实现了 `ThemeSink` 的处理器会跟随系统的浅色/深色模式，
+从 application v0.19.0 起，实现了 `ThemeSink` 的处理器会跟随系统的浅色/深色模式，
 无需其他接线：
 
 ```go
@@ -82,7 +82,8 @@ cfg := application.Config{Title: "App", Theme: themes}
 范围的强调色视为未设置；门户未应答的读取保留上一次的值。
 
 上表对应 application v0.21.0，它要求 go-widgets/window v0.116.0 和
-go-widgets/android v0.18.1；Android 从该版本起跟随系统。在 Linux 上，门户回复
+go-widgets/android v0.18.1。v0.19.0 在 macOS、Windows、X11 和 Wayland 上跟随；
+v0.20.0 增加了 GTK4、浏览器标签页和 wasmbox；Android 自 v0.21.0 起跟随。在 Linux 上，门户回复
 `NotFound` 表示该设置未设定，丢失的会话总线最多每 10 秒重拨一次，订阅门户的
 `SettingChanged` 信号（由它触发的读取最多每 500 ms 一次），并且从不启动
 `dbus-launch`。

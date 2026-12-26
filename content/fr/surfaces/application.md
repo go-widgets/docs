@@ -51,7 +51,7 @@ fenêtre — un shell de bureau, un onglet de navigateur — `Bind` et `BindScal
 
 ## Suivre le mode clair ou sombre du système {#light-and-dark}
 
-Depuis application v0.20.0, un handler qui implémente `ThemeSink` suit le mode
+Depuis application v0.19.0, un handler qui implémente `ThemeSink` suit le mode
 clair ou sombre du système, sans autre branchement :
 
 ```go
@@ -96,8 +96,9 @@ l'intervalle 0 à 1 compte comme non définie, et une lecture à laquelle le
 portail ne répond pas conserve la dernière valeur.
 
 Le tableau décrit application v0.21.0, qui exige go-widgets/window v0.116.0 et
-go-widgets/android v0.18.1 ; Android suit depuis cette version. Sous Linux, une
-réponse `NotFound` du portail signifie que le réglage n'est pas défini, un bus
+go-widgets/android v0.18.1. v0.19.0 suivait sous macOS, Windows, X11 et
+Wayland ; v0.20.0 a ajouté GTK4, l'onglet de navigateur et wasmbox ; Android
+suit depuis v0.21.0. Sous Linux, une réponse `NotFound` du portail signifie que le réglage n'est pas défini, un bus
 de session perdu est recontacté au plus une fois toutes les 10 s, le signal
 `SettingChanged` du portail est écouté (les lectures qu'il déclenche ont lieu au
 plus une fois toutes les 500 ms) et `dbus-launch` n'est jamais lancé.

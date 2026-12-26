@@ -48,7 +48,7 @@ tray.ErrNoBackend)`로 이유를 알 수 있습니다. 트레이에 무슨 일�
 
 ## 시스템의 라이트/다크 모드 따르기 {#light-and-dark}
 
-application v0.20.0부터 `ThemeSink`를 구현한 핸들러는 추가 연결 없이 시스템의
+application v0.19.0부터 `ThemeSink`를 구현한 핸들러는 추가 연결 없이 시스템의
 라이트/다크 모드를 따릅니다.
 
 ```go
@@ -89,8 +89,9 @@ GTK4는 XDG 데스크톱 포털에 묻고, 0에서 1 범위를 벗어난 강조 
 것으로 보며, 포털이 응답하지 않는 읽기는 마지막 값을 유지합니다.
 
 이 표는 application v0.21.0 기준입니다. go-widgets/window v0.116.0과
-go-widgets/android v0.18.1이 필요하며, Android는 이 버전부터 따라갑니다.
-Linux에서는 포털이 `NotFound`로 답하면 설정되지 않은 것으로 보고, 끊어진 세션
+go-widgets/android v0.18.1이 필요합니다. v0.19.0은 macOS, Windows, X11, Wayland에서
+따라갔고, v0.20.0에서 GTK4, 브라우저 탭, wasmbox가 추가되었으며, Android는 v0.21.0부터
+따라갑니다. Linux에서는 포털이 `NotFound`로 답하면 설정되지 않은 것으로 보고, 끊어진 세션
 버스는 10초에 한 번까지만 다시 연결하며, 포털의 `SettingChanged` 시그널을
 구독하고(이 시그널로 시작되는 읽기는 500 ms에 한 번까지), `dbus-launch`는 실행하지
 않습니다.
@@ -98,7 +99,7 @@ Linux에서는 포털이 `NotFound`로 답하면 설정되지 않은 것으로 �
 Android에서는 APK의 Java 호스트가 모드를 알려 주므로, `go.mod`가 요구하는 것과 같은
 `go-widgets/android` 버전으로 빌드하십시오. android v0.17.0 이전의 호스트는 아무것도
 알려 주지 않습니다. 강조 색과 시스템 글꼴은 없습니다. 시스템 표시줄과 키보드 아래의
-여백은 `UseTheme`가 받는 것과 같은 테마, 또는 `Config.Theme` 관리자의 테마로
+여백은 `UseTheme`이 받는 것과 같은 테마, 또는 `Config.Theme` 관리자의 테마로
 그려지며, 라이트나 다크를 강제한 경우도 마찬가지입니다.
 
 알려진 제한: Android에서 `ThemeSink`도 `Config.Theme`도 없는 애플리케이션은 여백이

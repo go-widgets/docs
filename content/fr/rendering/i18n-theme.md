@@ -85,7 +85,7 @@ rechargement ; `Close` arrête le suivi. Un gestionnaire est sûr entre
 goroutines, et les abonnés s'exécutent hors de son verrou : ils peuvent le
 rappeler.
 
-Depuis application v0.20.0, `go-widgets/application` le fait lui-même pour une
+Depuis application v0.19.0, `go-widgets/application` le fait lui-même pour une
 fenêtre : voir
 [suivre le mode clair ou sombre du système]({{< relref "/surfaces/application.md#light-and-dark" >}}).
-Le bureau et le navigateur suivent ; Android suit aussi depuis application v0.21.0.
+macOS, Windows, X11 et Wayland suivent ; GTK4 et le navigateur depuis application v0.20.0, Android depuis v0.21.0.

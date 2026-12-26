@@ -51,7 +51,7 @@ window — a desktop shell, a browser tab — `Bind` and `BindScaled` return a
 
 ## Following the system's light or dark mode {#light-and-dark}
 
-Since application v0.20.0, a handler that implements `ThemeSink` follows the
+Since application v0.19.0, a handler that implements `ThemeSink` follows the
 system's light or dark mode, with nothing else to wire:
 
 ```go
@@ -92,8 +92,9 @@ the XDG desktop portal, an accent colour outside the range 0 to 1 counts as
 unset, and a read the portal does not answer keeps the last value.
 
 The table describes application v0.21.0, which requires go-widgets/window
-v0.116.0 and go-widgets/android v0.18.1; Android follows since that version. On
-Linux, a `NotFound` answer from the portal means the setting is unset, a lost
+v0.116.0 and go-widgets/android v0.18.1. v0.19.0 followed on macOS, Windows,
+X11 and Wayland; v0.20.0 added GTK4, the browser tab and wasmbox; Android
+follows since v0.21.0. On Linux, a `NotFound` answer from the portal means the setting is unset, a lost
 session bus is dialled again at most once per 10 s, the portal's
 `SettingChanged` signal is subscribed to (reads it triggers happen at most once
 per 500 ms), and `dbus-launch` is never started.

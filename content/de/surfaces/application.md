@@ -51,7 +51,7 @@ Fenster ist – eine Desktop-Shell, ein Browser-Tab –, geben `Bind` und `BindS
 
 ## Dem hellen oder dunklen Modus des Systems folgen {#light-and-dark}
 
-Seit application v0.20.0 folgt ein Handler, der `ThemeSink` implementiert, dem
+Seit application v0.19.0 folgt ein Handler, der `ThemeSink` implementiert, dem
 hellen oder dunklen Modus des Systems, ohne weitere Verdrahtung:
 
 ```go
@@ -96,8 +96,9 @@ Bereichs 0 bis 1 gilt als nicht gesetzt, und ein vom Portal nicht beantworteter
 Lesevorgang behält den letzten Wert.
 
 Die Tabelle beschreibt application v0.21.0, das go-widgets/window v0.116.0 und
-go-widgets/android v0.18.1 verlangt; Android folgt seit dieser Version. Unter
-Linux bedeutet die Antwort `NotFound` des Portals, dass die Einstellung nicht
+go-widgets/android v0.18.1 verlangt. v0.19.0 folgte unter macOS, Windows, X11
+und Wayland; v0.20.0 brachte GTK4, den Browser-Tab und wasmbox hinzu; Android
+folgt seit v0.21.0. Unter Linux bedeutet die Antwort `NotFound` des Portals, dass die Einstellung nicht
 gesetzt ist, ein verlorener Sitzungsbus wird höchstens einmal in 10 s neu
 angewählt, das Portalsignal `SettingChanged` wird abonniert (davon ausgelöste
 Lesevorgänge erfolgen höchstens einmal je 500 ms), und `dbus-launch` wird nie

@@ -53,7 +53,7 @@ conectado al mismo manejador.
 
 ## Seguir el modo claro u oscuro del sistema {#light-and-dark}
 
-Desde application v0.20.0, un handler que implementa `ThemeSink` sigue el modo
+Desde application v0.19.0, un handler que implementa `ThemeSink` sigue el modo
 claro u oscuro del sistema, sin nada más que conectar:
 
 ```go
@@ -65,8 +65,8 @@ hilo de la interfaz. Los widgets no se reconstruyen, así que la selección, el
 desplazamiento, el foco y el texto en edición sobreviven a un cambio, y el
 fotograma siguiente se presenta entero.
 
-Para ofrecer Sistema / Claro / Oscuro, pasa a `Run` un `toolkit.ThemeManager` y
-llama a `SetMode` desde cualquier sitio; guardar la elección corresponde a la
+Para ofrecer Sistema / Claro / Oscuro, pase a `Run` un `toolkit.ThemeManager` y
+llame a `SetMode` desde cualquier sitio; guardar la elección corresponde a la
 aplicación.
 
 ```go
@@ -98,8 +98,9 @@ del intervalo de 0 a 1 cuenta como no definido, y una lectura a la que el portal
 no responde conserva el último valor.
 
 La tabla describe application v0.21.0, que requiere go-widgets/window v0.116.0 y
-go-widgets/android v0.18.1; Android sigue el sistema desde esa versión. En
-Linux, que el portal responda `NotFound` significa que el ajuste no está
+go-widgets/android v0.18.1. v0.19.0 seguía el sistema en macOS, Windows, X11 y
+Wayland; v0.20.0 añadió GTK4, la pestaña del navegador y wasmbox; Android lo
+sigue desde v0.21.0. En Linux, que el portal responda `NotFound` significa que el ajuste no está
 definido, un bus de sesión perdido se vuelve a marcar como máximo una vez cada
 10 s, se suscribe la señal `SettingChanged` del portal (las lecturas que provoca
 se hacen como máximo una vez cada 500 ms) y `dbus-launch` no se inicia nunca.

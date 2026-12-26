@@ -46,7 +46,7 @@ err := application.Run(spec, cfg, handler, func() { log.Println("on screen") })
 
 ## システムのライト/ダークモードに追従する {#light-and-dark}
 
-application v0.20.0 以降、`ThemeSink` を実装したハンドラーは、追加の配線なしで
+application v0.19.0 以降、`ThemeSink` を実装したハンドラーは、追加の配線なしで
 システムのライト/ダークモードに追従します。
 
 ```go
@@ -88,7 +88,8 @@ GTK4 は XDG デスクトップポータルに問い合わせ、0 から 1 の�
 未設定とみなし、ポータルが応答しない読み取りでは直前の値を保ちます。
 
 この表は application v0.21.0 のものです。go-widgets/window v0.116.0 と
-go-widgets/android v0.18.1 が必要で、Android はこのバージョンから追従します。
+go-widgets/android v0.18.1 が必要です。v0.19.0 は macOS、Windows、X11、Wayland で追従し、
+v0.20.0 で GTK4、ブラウザータブ、wasmbox が加わりました。Android は v0.21.0 から追従します。
 Linux では、ポータルが `NotFound` を返した場合は設定なしとみなし、失われたセッション
 バスへの再接続は 10 秒に 1 回まで、ポータルの `SettingChanged` シグナルを購読し
 (これをきっかけにした読み取りは 500 ms に 1 回まで)、`dbus-launch` は起動しません。
