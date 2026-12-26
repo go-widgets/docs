@@ -267,6 +267,86 @@ data-copied-label="已复制！"
 &lt;p&gt;&lt;code&gt;handler&lt;/code&gt; 实现 &lt;code&gt;Handler&lt;/code&gt;——&lt;code&gt;Frame&lt;/code&gt;、&lt;code&gt;Resize&lt;/code&gt;、鼠标、滚动和按键事件——并且可以实现任何可选能力：外观、快捷键、带修饰键的点击和按键、次要点击、上下文菜单、剪贴板、无障碍、原生控件。循环从不包装 handler；它对每项能力做类型断言，并遵从它找到的那些。有一个测试会遍历该包中的这些断言，如果包文档没有点出每一项，就会失败。&lt;/p&gt;
 &lt;p&gt;无法挂上的托盘是 &lt;code&gt;Run&lt;/code&gt; 的错误，而不是静默：&lt;code&gt;errors.Is(err, tray.ErrNoBackend)&lt;/code&gt; 会说明原因。无论托盘如何都想要窗口的应用，把 &lt;code&gt;Spec.Tray&lt;/code&gt; 留空，自己运行一个托盘。&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;Run&lt;/code&gt; 在循环返回时关闭它的窗口，因此托盘应用的“打开”可以再次调用 &lt;code&gt;Run&lt;/code&gt; 来得到一个新窗口。对于不是窗口的宿主——桌面外壳、浏览器标签页——&lt;code&gt;Bind&lt;/code&gt; 和 &lt;code&gt;BindScaled&lt;/code&gt; 返回一个与同一 handler 相连的&lt;code&gt;*toolkit.Surface&lt;/code&gt;。&lt;/p&gt;
+&lt;h2 data-hextra-search-id="light-and-dark"&gt;跟随系统的浅色/深色模式&lt;span class="hx:absolute hx:-mt-20" id="light-and-dark"&gt;&lt;/span&gt;
+&lt;a href="#light-and-dark" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;从 application v0.19.0 起，实现了 &lt;code&gt;ThemeSink&lt;/code&gt; 的处理器会跟随系统的浅色/深色模式，无需其他接线：&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;View&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;UseTheme&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Theme&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;theme&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// 在 Frame 中用 v.theme 绘制&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="复制代码"
+aria-label="复制代码"
+data-copied-label="已复制！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;UseTheme&lt;/code&gt; 在第一帧之前以及每次变化时调用，始终在 UI 线程上。控件不会重建，因此选中项、滚动位置、焦点和正在编辑的文本在切换后保持不变，下一帧会完整呈现。&lt;/p&gt;
+&lt;p&gt;若要提供“系统 / 浅色 / 深色”，把一个 &lt;code&gt;toolkit.ThemeManager&lt;/code&gt; 交给 &lt;code&gt;Run&lt;/code&gt;，之后可在任何地方调用 &lt;code&gt;SetMode&lt;/code&gt;；保存用户的选择由应用负责。&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;family&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;_&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;ThemeFamilyNamed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s"&gt;&amp;#34;default&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;NewThemeManager&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;family&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SetMode&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;saved&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// toolkit.ThemeSystem、ThemeLight 或 ThemeDark&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;cfg&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;application&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Config&lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="nx"&gt;Title&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="s"&gt;&amp;#34;App&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;Theme&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="复制代码"
+aria-label="复制代码"
+data-copied-label="已复制！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;用 &lt;code&gt;OpenWindow&lt;/code&gt; 打开的窗口共享这个管理器。&lt;code&gt;AppearanceSink&lt;/code&gt;（原始的深色标志、强调色和系统字体）保持不变；强调色不会并入主题。使用 &lt;code&gt;Bind&lt;/code&gt; 的宿主需自行为处理器设置主题。&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;后端&lt;/th&gt;
+&lt;th&gt;启动时的系统模式&lt;/th&gt;
+&lt;th&gt;实时跟随切换&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;macOS&lt;/td&gt;
+&lt;td&gt;是&lt;/td&gt;
+&lt;td&gt;是&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Windows&lt;/td&gt;
+&lt;td&gt;是&lt;/td&gt;
+&lt;td&gt;是&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;X11、Wayland、GTK4&lt;/td&gt;
+&lt;td&gt;是（当 XDG 桌面门户给出时）&lt;/td&gt;
+&lt;td&gt;是（重新读取门户，缓存 500 ms）&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;浏览器标签页&lt;/td&gt;
+&lt;td&gt;是&lt;/td&gt;
+&lt;td&gt;是&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;wasmbox 客户端&lt;/td&gt;
+&lt;td&gt;是（当合成器发送 &lt;code&gt;color_scheme&lt;/code&gt; 时）&lt;/td&gt;
+&lt;td&gt;是&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Android&lt;/td&gt;
+&lt;td&gt;是（宿主给出时）&lt;/td&gt;
+&lt;td&gt;是（切换时重绘窗口）&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;系统未给出设置时，绝不会当作浅色处理：应用保留系统最后一次给出的模式；如果从未给出过，则使用主题的默认值。&lt;code&gt;AppearanceSink&lt;/code&gt; 看到的是&lt;code&gt;SystemAppearance.Unknown&lt;/code&gt;。在 Linux 上，GTK4 向 XDG 桌面门户查询；超出 0 到 1范围的强调色视为未设置；门户未应答的读取保留上一次的值。&lt;/p&gt;
+&lt;p&gt;上表对应 application v0.21.0，它要求 go-widgets/window v0.116.0 和go-widgets/android v0.18.1。v0.19.0 在 macOS、Windows、X11 和 Wayland 上跟随；v0.20.0 增加了 GTK4、浏览器标签页和 wasmbox；Android 自 v0.21.0 起跟随。在 Linux 上，门户回复&lt;code&gt;NotFound&lt;/code&gt; 表示该设置未设定，丢失的会话总线最多每 10 秒重拨一次，订阅门户的&lt;code&gt;SettingChanged&lt;/code&gt; 信号（由它触发的读取最多每 500 ms 一次），并且从不启动&lt;code&gt;dbus-launch&lt;/code&gt;。&lt;/p&gt;
+&lt;p&gt;在 Android 上，模式由 APK 的 Java 宿主给出，因此请用 &lt;code&gt;go.mod&lt;/code&gt; 所要求的同一版本的&lt;code&gt;go-widgets/android&lt;/code&gt; 构建它：android v0.17.0 之前的宿主不会给出任何模式。那里没有强调色，也没有系统字体。系统栏和键盘下方的边距使用 &lt;code&gt;UseTheme&lt;/code&gt; 收到的同一主题，或&lt;code&gt;Config.Theme&lt;/code&gt; 管理器的主题绘制，强制浅色或深色时也一样。&lt;/p&gt;
+&lt;p&gt;已知限制：在 Android 上，既没有 &lt;code&gt;ThemeSink&lt;/code&gt; 也没有 &lt;code&gt;Config.Theme&lt;/code&gt; 的应用，其边距保持深色。请实现 &lt;code&gt;ThemeSink&lt;/code&gt; 或设置 &lt;code&gt;Config.Theme&lt;/code&gt;。&lt;/p&gt;
+&lt;p&gt;未验证：真实的桌面门户、真实的 Android 设备，以及在运行中的桌面上实时切换主题。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="menu-bar"&gt;菜单栏&lt;span class="hx:absolute hx:-mt-20" id="menu-bar"&gt;&lt;/span&gt;
 &lt;a href="#menu-bar" class="subheading-anchor" aria-label="此章节的永久链接"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;application.Config.Menu&lt;/code&gt; 接受与托盘图标相同的 &lt;code&gt;tray.Menu&lt;/code&gt;，并将其安装为应用的菜单栏；&lt;code&gt;application.SetMenu&lt;/code&gt; 之后可在任意 goroutine 中修改，只有菜单变化时才会重新安装。&lt;code&gt;tray.EditMenu()&lt;/code&gt; 是标准的编辑菜单（撤销、剪切、复制、粘贴、全选）。&lt;/p&gt;
 &lt;ul&gt;

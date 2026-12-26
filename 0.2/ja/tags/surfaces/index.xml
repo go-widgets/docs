@@ -268,6 +268,87 @@ data-copied-label="コピーしました！"
 &lt;p&gt;&lt;code&gt;handler&lt;/code&gt; は &lt;code&gt;Handler&lt;/code&gt;（&lt;code&gt;Frame&lt;/code&gt;、&lt;code&gt;Resize&lt;/code&gt;、マウス、スクロール、キーのイベント）を実装し、さらにオプションの機能（外観、ショートカット、修飾キー付きのクリックとキー、副クリック、コンテキストメニュー、クリップボード、アクセシビリティ、ネイティブコントロール）のどれでも実装できます。ループはハンドラをラップしません。各機能を型アサーションで確認し、見つかったものに対応します。テストがパッケージ内のそれらのアサーションを洗い出し、パッケージのドキュメントがそのすべてに言及していなければ失敗します。&lt;/p&gt;
 &lt;p&gt;取り付けられないトレイは、沈黙ではなく &lt;code&gt;Run&lt;/code&gt; のエラーになります。&lt;code&gt;errors.Is(err, tray.ErrNoBackend)&lt;/code&gt; で理由が分かります。トレイがどうなってもウィンドウは必要というアプリケーションは、&lt;code&gt;Spec.Tray&lt;/code&gt; を nil のままにして、自前でトレイを実行します。&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;Run&lt;/code&gt; はループが戻るときにウィンドウを閉じるので、トレイアプリケーションの「開く」から &lt;code&gt;Run&lt;/code&gt; をもう一度呼び出して新しいウィンドウを開けます。ウィンドウではないホスト（デスクトップシェルやブラウザのタブ）向けには、&lt;code&gt;Bind&lt;/code&gt; と&lt;code&gt;BindScaled&lt;/code&gt; が、同じハンドラに接続された &lt;code&gt;*toolkit.Surface&lt;/code&gt; を返します。&lt;/p&gt;
+&lt;h2 data-hextra-search-id="light-and-dark"&gt;システムのライト/ダークモードに追従する&lt;span class="hx:absolute hx:-mt-20" id="light-and-dark"&gt;&lt;/span&gt;
+&lt;a href="#light-and-dark" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;application v0.19.0 以降、&lt;code&gt;ThemeSink&lt;/code&gt; を実装したハンドラーは、追加の配線なしでシステムのライト/ダークモードに追従します。&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;View&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;UseTheme&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Theme&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;theme&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// Frame では v.theme で描画する&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="コードをコピー"
+aria-label="コードをコピー"
+data-copied-label="コピーしました！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;UseTheme&lt;/code&gt; は最初のフレームの前と変更のたびに、常に UI スレッドで呼び出されます。ウィジェットは作り直されないため、選択、スクロール位置、フォーカス、編集中のテキストは切り替え後も保たれ、次のフレームは全体が描画されます。&lt;/p&gt;
+&lt;p&gt;「システム / ライト / ダーク」を提供するには、&lt;code&gt;Run&lt;/code&gt; に &lt;code&gt;toolkit.ThemeManager&lt;/code&gt; を渡し、任意の場所から &lt;code&gt;SetMode&lt;/code&gt; を呼びます。選択の保存はアプリケーションの役目です。&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;family&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;_&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;ThemeFamilyNamed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s"&gt;&amp;#34;default&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;NewThemeManager&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;family&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SetMode&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;saved&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// toolkit.ThemeSystem、ThemeLight、ThemeDark&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;cfg&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;application&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Config&lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="nx"&gt;Title&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="s"&gt;&amp;#34;App&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;Theme&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="コードをコピー"
+aria-label="コードをコピー"
+data-copied-label="コピーしました！"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;OpenWindow&lt;/code&gt; で開いたウィンドウはこのマネージャーを共有します。&lt;code&gt;AppearanceSink&lt;/code&gt;
+(生のダークフラグ、アクセントカラー、システムフォント)は変わりません。アクセントカラーはテーマに取り込まれません。&lt;code&gt;Bind&lt;/code&gt; を使うホストは、ハンドラーのテーマを自分で設定します。&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;バックエンド&lt;/th&gt;
+&lt;th&gt;起動時のシステムモード&lt;/th&gt;
+&lt;th&gt;実行中の切り替えに追従&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;macOS&lt;/td&gt;
+&lt;td&gt;はい&lt;/td&gt;
+&lt;td&gt;はい&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Windows&lt;/td&gt;
+&lt;td&gt;はい&lt;/td&gt;
+&lt;td&gt;はい&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;X11、Wayland、GTK4&lt;/td&gt;
+&lt;td&gt;はい(XDG デスクトップポータルが指定する場合)&lt;/td&gt;
+&lt;td&gt;はい(ポータルを再読み込み、キャッシュ 500 ms)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;ブラウザータブ&lt;/td&gt;
+&lt;td&gt;はい&lt;/td&gt;
+&lt;td&gt;はい&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;wasmbox クライアント&lt;/td&gt;
+&lt;td&gt;はい(コンポジターが &lt;code&gt;color_scheme&lt;/code&gt; を送る場合)&lt;/td&gt;
+&lt;td&gt;はい&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Android&lt;/td&gt;
+&lt;td&gt;はい(ホストが通知する場合)&lt;/td&gt;
+&lt;td&gt;はい(切り替えでウィンドウを再描画)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;何も指定しないシステムがライトと解釈されることはありません。アプリケーションはシステムが最後に指定したモードを保ち、一度も指定がなければテーマの既定値を使います。&lt;code&gt;AppearanceSink&lt;/code&gt; にはこれが &lt;code&gt;SystemAppearance.Unknown&lt;/code&gt; として渡ります。Linux では、GTK4 は XDG デスクトップポータルに問い合わせ、0 から 1 の範囲外のアクセントカラーは未設定とみなし、ポータルが応答しない読み取りでは直前の値を保ちます。&lt;/p&gt;
+&lt;p&gt;この表は application v0.21.0 のものです。go-widgets/window v0.116.0 とgo-widgets/android v0.18.1 が必要です。v0.19.0 は macOS、Windows、X11、Wayland で追従し、v0.20.0 で GTK4、ブラウザータブ、wasmbox が加わりました。Android は v0.21.0 から追従します。Linux では、ポータルが &lt;code&gt;NotFound&lt;/code&gt; を返した場合は設定なしとみなし、失われたセッションバスへの再接続は 10 秒に 1 回まで、ポータルの &lt;code&gt;SettingChanged&lt;/code&gt; シグナルを購読し(これをきっかけにした読み取りは 500 ms に 1 回まで)、&lt;code&gt;dbus-launch&lt;/code&gt; は起動しません。&lt;/p&gt;
+&lt;p&gt;Android では APK の Java ホストがモードを通知するので、&lt;code&gt;go.mod&lt;/code&gt; が要求するのと同じバージョンの &lt;code&gt;go-widgets/android&lt;/code&gt; でビルドしてください。android v0.17.0 より前のホストは何も通知しません。アクセントカラーとシステムフォントはありません。システムバーとキーボードの下の余白は、&lt;code&gt;UseTheme&lt;/code&gt; が受け取るのと同じテーマ、または&lt;code&gt;Config.Theme&lt;/code&gt; のマネージャーのテーマで描かれます。ライトやダークを強制した場合も同じです。&lt;/p&gt;
+&lt;p&gt;既知の制限: Android では、&lt;code&gt;ThemeSink&lt;/code&gt; も &lt;code&gt;Config.Theme&lt;/code&gt; もないアプリケーションの余白は暗いままです。&lt;code&gt;ThemeSink&lt;/code&gt; を実装するか、&lt;code&gt;Config.Theme&lt;/code&gt; を設定してください。&lt;/p&gt;
+&lt;p&gt;未検証: 実際のデスクトップポータル、実際の Android 端末、動作中のデスクトップでのテーマ切り替え。&lt;/p&gt;
 &lt;h2 data-hextra-search-id="menu-bar"&gt;メニューバー&lt;span class="hx:absolute hx:-mt-20" id="menu-bar"&gt;&lt;/span&gt;
 &lt;a href="#menu-bar" class="subheading-anchor" aria-label="このセクションへのパーマリンク"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;application.Config.Menu&lt;/code&gt; はトレイアイコンと同じ &lt;code&gt;tray.Menu&lt;/code&gt; を受け取り、アプリケーションのメニューバーとして設定します。&lt;code&gt;application.SetMenu&lt;/code&gt; は任意の goroutine から後で変更でき、メニューが変わったときだけ再設定します。&lt;code&gt;tray.EditMenu()&lt;/code&gt; は標準の編集メニュー (取り消す、カット、コピー、ペースト、すべてを選択) です。&lt;/p&gt;
 &lt;ul&gt;

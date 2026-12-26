@@ -79,4 +79,6 @@ data-copied-label="Copied!"
 and &lt;code&gt;SetFamily&lt;/code&gt; tell the subscribers when something changed. &lt;code&gt;Follow&lt;/code&gt; reads a&lt;code&gt;ColorScheme&lt;/code&gt; (in a browser, &lt;code&gt;prefers-color-scheme&lt;/code&gt;; in a test, a fake) and
 tracks it live, so &lt;code&gt;ThemeSystem&lt;/code&gt; repaints without a reload; &lt;code&gt;Close&lt;/code&gt; stops
 following. A manager is safe for use from several goroutines, and subscribers
-run outside its lock, so they may call back into it.&lt;/p&gt;</description></item></channel></rss>
+run outside its lock, so they may call back into it.&lt;/p&gt;
+&lt;p&gt;Since application v0.19.0, &lt;code&gt;go-widgets/application&lt;/code&gt; does this itself for a
+window: see&lt;a href="https://go-widgets.github.io/docs/0.2/surfaces/application/#light-and-dark"&gt;following the system&amp;rsquo;s light or dark mode&lt;/a&gt;.macOS, Windows, X11 and Wayland follow; GTK4 and the browser since application v0.20.0, Android since v0.21.0.&lt;/p&gt;</description></item></channel></rss>

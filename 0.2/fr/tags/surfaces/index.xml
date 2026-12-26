@@ -348,6 +348,107 @@ elle-même.&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;Run&lt;/code&gt; ferme sa fenêtre quand la boucle se termine, si bien que l&amp;rsquo;« Open » d&amp;rsquo;une application
 de zone de notification peut rappeler &lt;code&gt;Run&lt;/code&gt; pour une nouvelle fenêtre. Pour un hôte qui n&amp;rsquo;est pas une
 fenêtre — un shell de bureau, un onglet de navigateur — &lt;code&gt;Bind&lt;/code&gt; et &lt;code&gt;BindScaled&lt;/code&gt; renvoient une&lt;code&gt;*toolkit.Surface&lt;/code&gt; branchée sur le même handler.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="light-and-dark"&gt;Suivre le mode clair ou sombre du système&lt;span class="hx:absolute hx:-mt-20" id="light-and-dark"&gt;&lt;/span&gt;
+&lt;a href="#light-and-dark" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis application v0.19.0, un handler qui implémente &lt;code&gt;ThemeSink&lt;/code&gt; suit le mode
+clair ou sombre du système, sans autre branchement :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="kd"&gt;func&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;View&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;UseTheme&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;*&lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Theme&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;theme&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// dessiner avec v.theme dans Frame&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;UseTheme&lt;/code&gt; est appelée avant la première image puis à chaque changement,toujours sur le fil d&amp;rsquo;exécution de l&amp;rsquo;interface. Les widgets ne sont pas
+reconstruits : la sélection, le défilement, le focus et le texte en cours de
+saisie survivent à une bascule, et l&amp;rsquo;image suivante est présentée en entier.&lt;/p&gt;
+&lt;p&gt;Pour proposer Système / Clair / Sombre, donnez à &lt;code&gt;Run&lt;/code&gt; un&lt;code&gt;toolkit.ThemeManager&lt;/code&gt; et appelez &lt;code&gt;SetMode&lt;/code&gt; depuis n&amp;rsquo;importe où ; l&amp;rsquo;application
+se charge d&amp;rsquo;enregistrer le choix.&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-go" data-lang="go"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;family&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;_&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;ThemeFamilyNamed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s"&gt;&amp;#34;default&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;toolkit&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;NewThemeManager&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;family&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;SetMode&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;saved&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="c1"&gt;// toolkit.ThemeSystem, ThemeLight ou ThemeDark&lt;/span&gt;&lt;span class="w"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nx"&gt;cfg&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;application&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;Config&lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="nx"&gt;Title&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="s"&gt;&amp;#34;App&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;Theme&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;themes&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Les fenêtres ouvertes avec &lt;code&gt;OpenWindow&lt;/code&gt; partagent ce gestionnaire.&lt;code&gt;AppearanceSink&lt;/code&gt; (indicateur sombre brut, couleur d&amp;rsquo;accent et police système)est inchangée ; la couleur d&amp;rsquo;accent n&amp;rsquo;est pas intégrée au thème. Un hôte qui
+utilise &lt;code&gt;Bind&lt;/code&gt; applique lui-même le thème à son handler.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;back-end&lt;/th&gt;
+&lt;th&gt;mode du système au démarrage&lt;/th&gt;
+&lt;th&gt;suit une bascule en direct&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;macOS&lt;/td&gt;
+&lt;td&gt;oui&lt;/td&gt;
+&lt;td&gt;oui&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Windows&lt;/td&gt;
+&lt;td&gt;oui&lt;/td&gt;
+&lt;td&gt;oui&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;X11, Wayland, GTK4&lt;/td&gt;
+&lt;td&gt;oui, quand le portail de bureau XDG en indique un&lt;/td&gt;
+&lt;td&gt;oui (relecture du portail, cache de 500 ms)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;onglet de navigateur&lt;/td&gt;
+&lt;td&gt;oui&lt;/td&gt;
+&lt;td&gt;oui&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;client wasmbox&lt;/td&gt;
+&lt;td&gt;oui, quand le compositeur envoie &lt;code&gt;color_scheme&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;oui&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Android&lt;/td&gt;
+&lt;td&gt;oui, quand l&amp;rsquo;hôte l&amp;rsquo;annonce&lt;/td&gt;
+&lt;td&gt;oui (la bascule repeint la fenêtre)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Un système qui ne dit rien n&amp;rsquo;est jamais lu comme clair : l&amp;rsquo;application garde le
+dernier mode indiqué par le système, ou le mode par défaut de son thème s&amp;rsquo;il n&amp;rsquo;y
+en a jamais eu. &lt;code&gt;AppearanceSink&lt;/code&gt; le voit comme &lt;code&gt;SystemAppearance.Unknown&lt;/code&gt;. Sous
+Linux, GTK4 interroge le portail de bureau XDG, une couleur d&amp;rsquo;accent hors de
+l&amp;rsquo;intervalle 0 à 1 compte comme non définie, et une lecture à laquelle le
+portail ne répond pas conserve la dernière valeur.&lt;/p&gt;
+&lt;p&gt;Le tableau décrit application v0.21.0, qui exige go-widgets/window v0.116.0 et
+go-widgets/android v0.18.1. v0.19.0 suivait sous macOS, Windows, X11 et
+Wayland ; v0.20.0 a ajouté GTK4, l&amp;rsquo;onglet de navigateur et wasmbox ; Android
+suit depuis v0.21.0. Sous Linux, une réponse &lt;code&gt;NotFound&lt;/code&gt; du portail signifie que le réglage n&amp;rsquo;est pas défini, un bus
+de session perdu est recontacté au plus une fois toutes les 10 s, le signal&lt;code&gt;SettingChanged&lt;/code&gt; du portail est écouté (les lectures qu&amp;rsquo;il déclenche ont lieu au
+plus une fois toutes les 500 ms) et &lt;code&gt;dbus-launch&lt;/code&gt; n&amp;rsquo;est jamais lancé.&lt;/p&gt;
+&lt;p&gt;Sous Android, c&amp;rsquo;est l&amp;rsquo;hôte Java de l&amp;rsquo;APK qui annonce le mode : construisez-le à
+partir de la même version de &lt;code&gt;go-widgets/android&lt;/code&gt; que celle qu&amp;rsquo;exige &lt;code&gt;go.mod&lt;/code&gt;,un hôte antérieur à android v0.17.0 n&amp;rsquo;en annonce aucun. Il n&amp;rsquo;y a là ni couleur
+d&amp;rsquo;accent ni police système. Les marges sous les barres système et le clavier
+sont peintes avec le même thème que celui reçu par &lt;code&gt;UseTheme&lt;/code&gt;, ou avec celui du
+gestionnaire &lt;code&gt;Config.Theme&lt;/code&gt;, modes clair et sombre forcés compris.&lt;/p&gt;
+&lt;p&gt;Limite connue : sous Android, une application sans &lt;code&gt;ThemeSink&lt;/code&gt; ni &lt;code&gt;Config.Theme&lt;/code&gt;
+garde des marges sombres. Implémentez &lt;code&gt;ThemeSink&lt;/code&gt; ou définissez &lt;code&gt;Config.Theme&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Non vérifié : un portail de bureau réel, un appareil Android réel, ni une
+bascule de thème en direct sur un bureau en fonctionnement.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="menu-bar"&gt;La barre de menus&lt;span class="hx:absolute hx:-mt-20" id="menu-bar"&gt;&lt;/span&gt;
 &lt;a href="#menu-bar" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;application.Config.Menu&lt;/code&gt; prend le même &lt;code&gt;tray.Menu&lt;/code&gt; qu&amp;rsquo;une icône de zone de
 notification et l&amp;rsquo;installe comme barre de menus de l&amp;rsquo;application ;&lt;code&gt;application.SetMenu&lt;/code&gt; la change ensuite, depuis n&amp;rsquo;importe quelle goroutine, et

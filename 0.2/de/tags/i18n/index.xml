@@ -79,4 +79,6 @@ data-copied-label="Kopiert!"
 und &lt;code&gt;SetFamily&lt;/code&gt; benachrichtigen die Abonnenten bei einer Änderung. &lt;code&gt;Follow&lt;/code&gt;
 liest ein &lt;code&gt;ColorScheme&lt;/code&gt; (im Browser &lt;code&gt;prefers-color-scheme&lt;/code&gt;, im Test ein Fake)und folgt ihm live, &lt;code&gt;ThemeSystem&lt;/code&gt; zeichnet also ohne Neuladen neu; &lt;code&gt;Close&lt;/code&gt;
 beendet das Folgen. Ein Manager ist nebenläufig sicher, und Abonnenten laufen
-außerhalb seiner Sperre, dürfen ihn also wieder aufrufen.&lt;/p&gt;</description></item></channel></rss>
+außerhalb seiner Sperre, dürfen ihn also wieder aufrufen.&lt;/p&gt;
+&lt;p&gt;Seit application v0.19.0 erledigt &lt;code&gt;go-widgets/application&lt;/code&gt; das für ein Fenster
+selbst: siehe&lt;a href="https://go-widgets.github.io/docs/0.2/de/surfaces/application/#light-and-dark"&gt;dem hellen oder dunklen Modus des Systems folgen&lt;/a&gt;.macOS, Windows, X11 und Wayland folgen; GTK4 und der Browser seit application v0.20.0, Android seit v0.21.0.&lt;/p&gt;</description></item></channel></rss>
