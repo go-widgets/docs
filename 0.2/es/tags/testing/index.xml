@@ -280,8 +280,10 @@ expulsión o un cambio de tamaño daña toda la vista.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/strong&gt;: una escritura daña una banda por fila modificada, de la primera
 a la última celda modificada, incluidas las celdas del cursor. Un
 desplazamiento o un cambio de tamaño daña toda la vista, y un cambio de
-selección las celdas cuyo resaltado cambió. Cada glifo se recorta a su celda,de modo que un glifo ancho o proporcional no puede salir
-de la celda dañada. Un host que escribe directamente en &lt;code&gt;Screen()&lt;/code&gt; o cambia&lt;code&gt;Palette&lt;/code&gt; debe llamar él mismo a &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
+selección las celdas cuyo resaltado cambió. Desde
+toolkit v0.456.0 la tinta de un glifo puede sobresalir de su celda (una
+inclinación cursiva, el gancho de una &lt;code&gt;j&lt;/code&gt;), hasta el margen que admite&lt;code&gt;TerminalView&lt;/code&gt;, y el daño incluye ese margen. Desde v0.458.0 una celda mayor
+que el widget se corta en el borde del widget. Un host que escribe directamente en &lt;code&gt;Screen()&lt;/code&gt; o cambia&lt;code&gt;Palette&lt;/code&gt; debe llamar él mismo a &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt; daña las celdas visibles cuyo valor cambió,dependientes incluidas, y toda la hoja si cambian más de 8. Un movimiento de la
 selección daña la celda antigua y la nueva y sus cabeceras, una pulsación en el
 editor la celda editada; un desplazamiento, un cambio de foco o un cambio de
@@ -339,7 +341,8 @@ dirección del primer elemento: reemplazarlo, hacerlo crecer o vaciarlo se
 detecta, pero escribir un elemento en su sitio no, ni tampoco rellenarlo con la
 misma longitud sobre el mismo array (&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;). Un
 campo func (&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;) solo se compara con nil:asignarlo o borrarlo se detecta, cambiar una func por otra no. &lt;code&gt;Font&lt;/code&gt; no se
-compara. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; tampoco: llame a &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; comprueba también sus propios campos, desde v0.439.0:&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt; y si&lt;code&gt;Dimmed&lt;/code&gt; y &lt;code&gt;CardRender&lt;/code&gt; son nil. Cambiar una func por otra sigue requiriendo&lt;code&gt;MarkDirty()&lt;/code&gt;. Si &lt;code&gt;CacheKey&lt;/code&gt; está definido, la clave debe cubrir también&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; y todo lo que pinte &lt;code&gt;CardRender&lt;/code&gt;: un campo asignado se
+compara, salvo en &lt;code&gt;Terminal&lt;/code&gt; y &lt;code&gt;TerminalView&lt;/code&gt; (toolkit v0.457.0), que rehacen
+la rejilla cuando cambia la fuente efectiva. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; tampoco: llame a &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; comprueba también sus propios campos, desde v0.439.0:&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt; y si&lt;code&gt;Dimmed&lt;/code&gt; y &lt;code&gt;CardRender&lt;/code&gt; son nil. Cambiar una func por otra sigue requiriendo&lt;code&gt;MarkDirty()&lt;/code&gt;. Si &lt;code&gt;CacheKey&lt;/code&gt; está definido, la clave debe cubrir también&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; y todo lo que pinte &lt;code&gt;CardRender&lt;/code&gt;: un campo asignado se
 notifica sin &lt;code&gt;MarkDirty()&lt;/code&gt;, pero una fila cuya clave no cambió se sirve desde
 su tesela en caché. &lt;code&gt;CardList.Tick&lt;/code&gt; señala solo el indicador de carga de cada banda
 activa cuya fase avanzó.&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; se comprueba desde v0.440.0: &lt;code&gt;Model&lt;/code&gt;, &lt;code&gt;CellSize&lt;/code&gt;,&lt;code&gt;ScrollOffset&lt;/code&gt; y si &lt;code&gt;Render&lt;/code&gt; se define o se borra. Sustituir una func &lt;code&gt;Render&lt;/code&gt;
@@ -411,7 +414,7 @@ anterior; hasta v0.440.3 solo lo hacía el siguiente dibujado. Desde v0.440.3, e
 directamente &lt;code&gt;ScrollOffset&lt;/code&gt; o &lt;code&gt;CellSize&lt;/code&gt; no requiere esa llamada: la
 cuadrícula reconstruye su ancla a partir de esos campos en el siguiente cambio
 del modelo. Hasta v0.440.2, llame también a &lt;code&gt;ScrollTo&lt;/code&gt; tras esas escrituras.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Las escrituras en la mayoría de los campos públicos no se notifican.&lt;/strong&gt; Solo&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; y&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; comprueban sus campos (véase&lt;a href="#assigning-a-public-field"&gt;Asignar un campo público&lt;/a&gt;). Asignar directamente un
+&lt;li&gt;&lt;strong&gt;Las escrituras en la mayoría de los campos públicos no se notifican.&lt;/strong&gt; Solo&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; y&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; comprueban sus campos (véase&lt;a href="#assigning-a-public-field"&gt;Asignar un campo público&lt;/a&gt;); &lt;code&gt;Terminal&lt;/code&gt; y&lt;code&gt;TerminalView&lt;/code&gt; comprueban solo &lt;code&gt;Font&lt;/code&gt;. Asignar directamente un
 campo de otro widget, como &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; o &lt;code&gt;CodeEditor.Language&lt;/code&gt;,no repinta nada; llame a &lt;code&gt;MarkDirty()&lt;/code&gt; o a &lt;code&gt;Scene.Invalidate&lt;/code&gt;, o use el setter
 cuando exista. La lista de #672 nombra cada campo por widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Las notificaciones de un mismo widget en un fotograma se unen en un único

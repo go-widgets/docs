@@ -963,9 +963,10 @@ Schnitt nicht durch.&lt;/p&gt;
 den Streifen der Bildlaufleiste, wenn sie wächst. Ein Scrollen, eine
 Verdrängung oder eine Größenänderung beschädigt die ganze Ansicht.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/strong&gt;: Ein Schreibvorgang beschädigt ein Band pro geänderter Zeile,von der ersten bis zur letzten geänderten Zelle, Cursorzellen eingeschlossen.Ein Scrollen oder eine Größenänderung beschädigt die ganze Ansicht, eine
-Auswahländerung die Zellen, deren Hervorhebung gewechselt hat. Jedes Glyph wird
-auf seine Zelle beschnitten, sodass ein breites oder
-proportionales Glyph die beschädigte Zelle nicht verlassen kann. Ein Host, der
+Auswahländerung die Zellen, deren Hervorhebung gewechselt hat. Seit
+toolkit v0.456.0 darf die Glyphentinte über die Zelle hinausreichen (eine
+Kursivneigung, der Haken eines &lt;code&gt;j&lt;/code&gt;), so weit wie der Rand von &lt;code&gt;TerminalView&lt;/code&gt;,und der Schaden umfasst diesen Rand. Seit v0.458.0 wird eine Zelle, die größer
+als das Widget ist, am Rand des Widgets abgeschnitten. Ein Host, der
 direkt in &lt;code&gt;Screen()&lt;/code&gt; schreibt oder &lt;code&gt;Palette&lt;/code&gt; ändert, muss selbst &lt;code&gt;MarkDirty()&lt;/code&gt;
 aufrufen.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt; beschädigt die sichtbaren Zellen, deren Wert sich
@@ -1029,7 +1030,9 @@ ersten Elements verglichen: Ersetzen, Vergrößern oder Leeren wird bemerkt, das
 Schreiben eines Elements an Ort und Stelle nicht, ebensowenig das Neubefüllen
 mit gleicher Länge über demselben Array (&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;).Ein Funktionsfeld (&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;) wird nur gegen nil
 verglichen: Setzen oder Löschen wird bemerkt, der Austausch einer Funktion
-gegen eine andere nicht. &lt;code&gt;Font&lt;/code&gt; wird nicht verglichen. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt;
+gegen eine andere nicht. &lt;code&gt;Font&lt;/code&gt; wird nicht verglichen, außer von &lt;code&gt;Terminal&lt;/code&gt;
+und &lt;code&gt;TerminalView&lt;/code&gt; (toolkit v0.457.0), die bei geänderter wirksamer Schrift
+neu kacheln. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt;
 ebenfalls nicht: rufen Sie &lt;code&gt;InvalidateHeights()&lt;/code&gt; auf. &lt;code&gt;virtual.CardList&lt;/code&gt; prüft
 ab v0.439.0 auch seine eigenen Felder: &lt;code&gt;Selected&lt;/code&gt;,&lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt; sowie ob &lt;code&gt;Dimmed&lt;/code&gt;
 und &lt;code&gt;CardRender&lt;/code&gt; nil sind. Der Austausch einer Funktion gegen eine andere
@@ -1105,7 +1108,7 @@ v0.440.3 tat das erst das nächste Zeichnen. Ab v0.440.3 braucht ein direktes Sc
 oder &lt;code&gt;CellSize&lt;/code&gt; diesen Aufruf nicht: Das Gitter baut seinen Anker bei der
 nächsten Modelländerung aus diesen Feldern neu auf. Bis v0.440.2 rufen Sie&lt;code&gt;ScrollTo&lt;/code&gt; auch nach solchen Schreibzugriffen auf.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Schreibzugriffe auf die meisten öffentlichen Felder werden nicht gemeldet.&lt;/strong&gt;
-Nur &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; und&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; prüfen ihre Felder (siehe&lt;a href="#assigning-a-public-field"&gt;Ein öffentliches Feld zuweisen&lt;/a&gt;). Ein Feld eines
+Nur &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; und&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; prüfen ihre Felder (siehe&lt;a href="#assigning-a-public-field"&gt;Ein öffentliches Feld zuweisen&lt;/a&gt;); &lt;code&gt;Terminal&lt;/code&gt; und&lt;code&gt;TerminalView&lt;/code&gt; prüfen nur &lt;code&gt;Font&lt;/code&gt;. Ein Feld eines
 anderen Widgets direkt zuzuweisen, etwa &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; oder&lt;code&gt;CodeEditor.Language&lt;/code&gt;, zeichnet nichts neu; rufen Sie &lt;code&gt;MarkDirty()&lt;/code&gt; oder&lt;code&gt;Scene.Invalidate&lt;/code&gt; auf oder nutzen Sie den Setter, wo es einen gibt. Die Liste
 in #672 nennt jedes Feld je Widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Die Meldungen eines einzelnen Widgets in einem Frame werden zu einem

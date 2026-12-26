@@ -956,9 +956,11 @@ pas cette coupe.&lt;/p&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/strong&gt; : une écriture endommage une bande par ligne modifiée, de la
 première à la dernière cellule modifiée, cellules du curseur comprises. Un
 défilement ou un redimensionnement endommage toute la vue, et un changement de
-sélection les cellules dont la surbrillance a basculé. Chaque glyphe est rogné
-à sa cellule, si bien qu&amp;rsquo;un glyphe large ou
-proportionnel ne peut pas sortir de la cellule endommagée. Un hôte qui écrit
+sélection les cellules dont la surbrillance a basculé. Depuis
+toolkit v0.456.0, l&amp;rsquo;encre d&amp;rsquo;un glyphe peut dépasser sa cellule (l&amp;rsquo;inclinaison
+d&amp;rsquo;une italique, le crochet d&amp;rsquo;un &lt;code&gt;j&lt;/code&gt;), jusqu&amp;rsquo;à la marge qu&amp;rsquo;admet&lt;code&gt;TerminalView&lt;/code&gt;, et les dégâts prennent cette marge. Depuis v0.458.0, une
+cellule plus grande que le widget est coupée au bord du widget. Un hôte qui
+écrit
 directement dans &lt;code&gt;Screen()&lt;/code&gt; ou change &lt;code&gt;Palette&lt;/code&gt; doit appeler lui-même&lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt; : &lt;code&gt;SetCell&lt;/code&gt; endommage les cellules visibles dont la valeur a
 changé, dépendantes comprises, et toute la feuille au-delà de 8. Un
@@ -1017,7 +1019,8 @@ l&amp;rsquo;adresse de son premier élément : le remplacer, l&amp;rsquo;agrandi
 longueur sur le même tableau (&lt;code&gt;l.Items = append(l.Items[:0], ...)&lt;/code&gt;). Un champ
 func (&lt;code&gt;ItemRenderer&lt;/code&gt;, &lt;code&gt;Render&lt;/code&gt;, &lt;code&gt;CacheKey&lt;/code&gt;) n&amp;rsquo;est comparé qu&amp;rsquo;à nil : le poser ou
 l&amp;rsquo;effacer est vu, remplacer une func par une autre ne l&amp;rsquo;est pas. &lt;code&gt;Font&lt;/code&gt; n&amp;rsquo;est
-pas comparé. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; non plus : appelez &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; vérifie aussi ses propres champs, depuis v0.439.0 :&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt;, et si&lt;code&gt;Dimmed&lt;/code&gt; et &lt;code&gt;CardRender&lt;/code&gt; sont nil. Remplacer une func par une autre exige
+pas comparé, sauf par &lt;code&gt;Terminal&lt;/code&gt; et &lt;code&gt;TerminalView&lt;/code&gt; (toolkit v0.457.0), qui
+refont leur grille quand la police effective change. &lt;code&gt;VirtualList.RowHeight&lt;/code&gt; non plus : appelez &lt;code&gt;InvalidateHeights()&lt;/code&gt;.&lt;code&gt;virtual.CardList&lt;/code&gt; vérifie aussi ses propres champs, depuis v0.439.0 :&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;FetchingTop&lt;/code&gt;, &lt;code&gt;FetchingBottom&lt;/code&gt;, &lt;code&gt;TopLabel&lt;/code&gt;, &lt;code&gt;BottomLabel&lt;/code&gt;, et si&lt;code&gt;Dimmed&lt;/code&gt; et &lt;code&gt;CardRender&lt;/code&gt; sont nil. Remplacer une func par une autre exige
 toujours &lt;code&gt;MarkDirty()&lt;/code&gt;. Quand &lt;code&gt;CacheKey&lt;/code&gt; est défini, la clé doit aussi couvrir&lt;code&gt;Selected&lt;/code&gt;, &lt;code&gt;Dimmed&lt;/code&gt; et tout ce que peint &lt;code&gt;CardRender&lt;/code&gt; : un champ affecté est
 signalé sans &lt;code&gt;MarkDirty()&lt;/code&gt;, mais une ligne dont la clé n&amp;rsquo;a pas changé est
 servie depuis sa tuile en cache. &lt;code&gt;CardList.Tick&lt;/code&gt; ne signale que l&amp;rsquo;indicateur
@@ -1085,7 +1088,7 @@ l&amp;rsquo;ancien ; jusqu&amp;rsquo;à v0.440.3, seul le dessin suivant le fais
 directement &lt;code&gt;ScrollOffset&lt;/code&gt; ou &lt;code&gt;CellSize&lt;/code&gt; ne demande pas cet appel : la grille
 reconstruit son ancre à partir de ces champs au changement de modèle suivant.Jusqu&amp;rsquo;à v0.440.2, appelez aussi &lt;code&gt;ScrollTo&lt;/code&gt; après ces écritures.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les écritures dans la plupart des champs publics ne sont pas signalées.&lt;/strong&gt;
-Seuls &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; et&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; vérifient leurs champs (voir&lt;a href="#assigning-a-public-field"&gt;Affecter un champ public&lt;/a&gt;). Affecter directement
+Seuls &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;, &lt;code&gt;virtual.CardList&lt;/code&gt; et&lt;code&gt;virtual.VirtualGrid&lt;/code&gt; vérifient leurs champs (voir&lt;a href="#assigning-a-public-field"&gt;Affecter un champ public&lt;/a&gt;) ; &lt;code&gt;Terminal&lt;/code&gt; et&lt;code&gt;TerminalView&lt;/code&gt; ne vérifient que &lt;code&gt;Font&lt;/code&gt;. Affecter directement
 un champ d&amp;rsquo;un autre widget, comme &lt;code&gt;TextView.ShowLineNumbers&lt;/code&gt; ou&lt;code&gt;CodeEditor.Language&lt;/code&gt;, ne repeint rien ; appelez &lt;code&gt;MarkDirty()&lt;/code&gt; ou&lt;code&gt;Scene.Invalidate&lt;/code&gt;, ou utilisez le setter quand il existe. La liste de #672
 nomme chaque champ par widget.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Les signalements d&amp;rsquo;un même widget dans une image sont réunis en un seul
