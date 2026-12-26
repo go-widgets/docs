@@ -81,3 +81,8 @@ and `SetFamily` tell the subscribers when something changed. `Follow` reads a
 tracks it live, so `ThemeSystem` repaints without a reload; `Close` stops
 following. A manager is safe for use from several goroutines, and subscribers
 run outside its lock, so they may call back into it.
+
+Since application v0.19.0, `go-widgets/application` does this itself for a
+window: see
+[following the system's light or dark mode]({{< relref "/surfaces/application.md#light-and-dark" >}}).
+macOS, Windows, X11 and Wayland follow; GTK4 and the browser since application v0.20.0, Android since v0.21.0.
