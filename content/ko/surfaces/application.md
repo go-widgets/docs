@@ -46,6 +46,67 @@ tray.ErrNoBackend)`로 이유를 알 수 있습니다. 트레이에 무슨 일�
 위해서는 `Bind`와 `BindScaled`가 같은 핸들러에 연결된 `*toolkit.Surface`를
 반환합니다.
 
+## 시스템의 라이트/다크 모드 따르기 {#light-and-dark}
+
+application v0.20.0부터 `ThemeSink`를 구현한 핸들러는 추가 연결 없이 시스템의
+라이트/다크 모드를 따릅니다.
+
+```go
+func (v *View) UseTheme(t *toolkit.Theme) { v.theme = t } // Frame에서 v.theme으로 그립니다
+```
+
+`UseTheme`은 첫 프레임 전과 변경이 있을 때마다 항상 UI 스레드에서 호출됩니다.
+위젯은 다시 만들어지지 않으므로 선택, 스크롤 위치, 포커스, 편집 중인 텍스트가
+전환 후에도 유지되며, 다음 프레임은 전체가 표시됩니다.
+
+시스템 / 라이트 / 다크를 제공하려면 `Run`에 `toolkit.ThemeManager`를 넘기고
+어디서든 `SetMode`를 호출하십시오. 선택을 저장하는 일은 애플리케이션의 몫입니다.
+
+```go
+family, _ := toolkit.ThemeFamilyNamed("default")
+themes := toolkit.NewThemeManager(family)
+themes.SetMode(saved) // toolkit.ThemeSystem, ThemeLight 또는 ThemeDark
+cfg := application.Config{Title: "App", Theme: themes}
+```
+
+`OpenWindow`로 연 창은 이 관리자를 공유합니다. `AppearanceSink`(원시 다크 플래그,
+강조 색, 시스템 글꼴)는 그대로이며, 강조 색은 테마에 반영되지 않습니다. `Bind`를
+쓰는 호스트는 핸들러의 테마를 직접 설정합니다.
+
+| 백엔드 | 시작 시 시스템 모드 | 실행 중 전환 따라가기 |
+|---|---|---|
+| macOS | 예 | 예 |
+| Windows | 예 | 예 |
+| X11, Wayland, GTK4 | 예(XDG 데스크톱 포털이 알려 줄 때) | 예(포털 다시 읽기, 500 ms 캐시) |
+| 브라우저 탭 | 예 | 예 |
+| wasmbox 클라이언트 | 예(컴포지터가 `color_scheme`을 보낼 때) | 예 |
+| Android | 예(호스트가 알려 주는 경우) | 예(전환 시 창을 다시 그림) |
+
+아무것도 알려 주지 않는 시스템은 라이트로 해석되지 않습니다. 애플리케이션은
+시스템이 마지막으로 알려 준 모드를 유지하고, 한 번도 없었다면 테마의 기본값을
+씁니다. `AppearanceSink`에는 `SystemAppearance.Unknown`으로 전달됩니다. Linux에서
+GTK4는 XDG 데스크톱 포털에 묻고, 0에서 1 범위를 벗어난 강조 색은 설정되지 않은
+것으로 보며, 포털이 응답하지 않는 읽기는 마지막 값을 유지합니다.
+
+이 표는 application v0.21.0 기준입니다. go-widgets/window v0.116.0과
+go-widgets/android v0.18.1이 필요하며, Android는 이 버전부터 따라갑니다.
+Linux에서는 포털이 `NotFound`로 답하면 설정되지 않은 것으로 보고, 끊어진 세션
+버스는 10초에 한 번까지만 다시 연결하며, 포털의 `SettingChanged` 시그널을
+구독하고(이 시그널로 시작되는 읽기는 500 ms에 한 번까지), `dbus-launch`는 실행하지
+않습니다.
+
+Android에서는 APK의 Java 호스트가 모드를 알려 주므로, `go.mod`가 요구하는 것과 같은
+`go-widgets/android` 버전으로 빌드하십시오. android v0.17.0 이전의 호스트는 아무것도
+알려 주지 않습니다. 강조 색과 시스템 글꼴은 없습니다. 시스템 표시줄과 키보드 아래의
+여백은 `UseTheme`가 받는 것과 같은 테마, 또는 `Config.Theme` 관리자의 테마로
+그려지며, 라이트나 다크를 강제한 경우도 마찬가지입니다.
+
+알려진 제한: Android에서 `ThemeSink`도 `Config.Theme`도 없는 애플리케이션은 여백이
+어두운 상태로 남습니다. `ThemeSink`를 구현하거나 `Config.Theme`를 설정하십시오.
+
+확인하지 않은 것: 실제 데스크톱 포털, 실제 Android 기기, 실행 중인 데스크톱에서의
+테마 전환.
+
 ## 메뉴 막대 {#menu-bar}
 
 `application.Config.Menu`는 트레이 아이콘이 쓰는 것과 같은 `tray.Menu`를 받아

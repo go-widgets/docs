@@ -85,3 +85,8 @@ liest ein `ColorScheme` (im Browser `prefers-color-scheme`, im Test ein Fake)
 und folgt ihm live, `ThemeSystem` zeichnet also ohne Neuladen neu; `Close`
 beendet das Folgen. Ein Manager ist nebenläufig sicher, und Abonnenten laufen
 außerhalb seiner Sperre, dürfen ihn also wieder aufrufen.
+
+Seit application v0.20.0 erledigt `go-widgets/application` das für ein Fenster
+selbst: siehe
+[dem hellen oder dunklen Modus des Systems folgen]({{< relref "/surfaces/application.md#light-and-dark" >}}).
+Desktop und Browser folgen; Android folgt ebenfalls seit application v0.21.0.

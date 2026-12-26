@@ -49,6 +49,74 @@ eines.
 Fenster ist – eine Desktop-Shell, ein Browser-Tab –, geben `Bind` und `BindScaled` eine
 `*toolkit.Surface` zurück, die mit demselben Handler verdrahtet ist.
 
+## Dem hellen oder dunklen Modus des Systems folgen {#light-and-dark}
+
+Seit application v0.20.0 folgt ein Handler, der `ThemeSink` implementiert, dem
+hellen oder dunklen Modus des Systems, ohne weitere Verdrahtung:
+
+```go
+func (v *View) UseTheme(t *toolkit.Theme) { v.theme = t } // in Frame mit v.theme zeichnen
+```
+
+`UseTheme` wird vor dem ersten Frame und bei jeder Änderung aufgerufen, immer
+auf dem UI-Thread. Die Widgets werden nicht neu aufgebaut: Auswahl,
+Bildlaufposition, Fokus und gerade bearbeiteter Text überstehen einen Wechsel,
+und der nächste Frame wird vollständig dargestellt.
+
+Um System / Hell / Dunkel anzubieten, geben Sie `Run` einen
+`toolkit.ThemeManager` und rufen `SetMode` von beliebiger Stelle auf; das
+Speichern der Wahl ist Sache der Anwendung.
+
+```go
+family, _ := toolkit.ThemeFamilyNamed("default")
+themes := toolkit.NewThemeManager(family)
+themes.SetMode(saved) // toolkit.ThemeSystem, ThemeLight oder ThemeDark
+cfg := application.Config{Title: "App", Theme: themes}
+```
+
+Mit `OpenWindow` geöffnete Fenster teilen diesen Manager. `AppearanceSink`
+(rohes Dunkel-Flag, Akzentfarbe und Systemschrift) ist unverändert; die
+Akzentfarbe geht nicht in das Theme ein. Ein Host, der `Bind` verwendet, setzt
+das Theme seines Handlers selbst.
+
+| Backend | Systemmodus beim Start | folgt einem Wechsel zur Laufzeit |
+|---|---|---|
+| macOS | ja | ja |
+| Windows | ja | ja |
+| X11, Wayland, GTK4 | ja, wenn das XDG-Desktop-Portal einen angibt | ja (Portal wird neu gelesen, 500 ms Cache) |
+| Browser-Tab | ja | ja |
+| wasmbox-Client | ja, wenn der Compositor `color_scheme` sendet | ja |
+| Android | ja, wenn der Host einen angibt | ja (der Wechsel zeichnet das Fenster neu) |
+
+Ein System, das nichts angibt, wird nie als hell gelesen: Die Anwendung behält
+den zuletzt vom System genannten Modus oder, wenn es nie einen gab, die Vorgabe
+ihres Themes. `AppearanceSink` sieht das als `SystemAppearance.Unknown`. Unter
+Linux fragt GTK4 das XDG-Desktop-Portal ab, eine Akzentfarbe außerhalb des
+Bereichs 0 bis 1 gilt als nicht gesetzt, und ein vom Portal nicht beantworteter
+Lesevorgang behält den letzten Wert.
+
+Die Tabelle beschreibt application v0.21.0, das go-widgets/window v0.116.0 und
+go-widgets/android v0.18.1 verlangt; Android folgt seit dieser Version. Unter
+Linux bedeutet die Antwort `NotFound` des Portals, dass die Einstellung nicht
+gesetzt ist, ein verlorener Sitzungsbus wird höchstens einmal in 10 s neu
+angewählt, das Portalsignal `SettingChanged` wird abonniert (davon ausgelöste
+Lesevorgänge erfolgen höchstens einmal je 500 ms), und `dbus-launch` wird nie
+gestartet.
+
+Unter Android gibt der Java-Host der APK den Modus an. Bauen Sie ihn daher aus
+derselben `go-widgets/android`-Version, die `go.mod` verlangt: Ein Host aus der
+Zeit vor android v0.17.0 gibt keinen an. Eine Akzentfarbe und eine
+Systemschrift gibt es dort nicht. Die Ränder unter den Systemleisten und der
+Tastatur werden mit demselben Theme gezeichnet, das `UseTheme` erhält, oder mit
+dem des `Config.Theme`-Managers, auch bei erzwungenem Hell oder Dunkel.
+
+Bekannte Einschränkung: Unter Android behält eine Anwendung ohne `ThemeSink` und
+ohne `Config.Theme` dunkle Ränder. Implementieren Sie `ThemeSink` oder setzen
+Sie `Config.Theme`.
+
+Nicht überprüft: ein echtes Desktop-Portal, ein echtes Android-Gerät oder ein
+Themenwechsel zur Laufzeit auf einem laufenden Desktop.
+
 ## Die Menüleiste {#menu-bar}
 
 `application.Config.Menu` nimmt dasselbe `tray.Menu` wie ein Tray-Symbol und

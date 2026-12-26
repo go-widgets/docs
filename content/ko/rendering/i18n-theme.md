@@ -74,3 +74,7 @@ m.SetMode(toolkit.ThemeDark)
 테스트에서는 가짜)을 읽고 실시간으로 따라가므로 `ThemeSystem`은 새로 고침 없이 다시 그려집니다.
 `Close`는 따라가기를 멈춥니다. 매니저는 여러 goroutine에서 안전하게 쓸 수 있고, 구독자는 잠금 밖에서
 호출되므로 매니저를 다시 호출해도 됩니다.
+
+application v0.20.0부터 창에 대해서는 `go-widgets/application`이 이 일을 직접 합니다.
+[시스템의 라이트/다크 모드 따르기]({{< relref "/surfaces/application.md#light-and-dark" >}})를
+참고하십시오. 데스크톱과 브라우저는 따라가며, Android도 application v0.21.0부터 따라갑니다.

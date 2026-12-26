@@ -49,6 +49,72 @@ de zone de notification peut rappeler `Run` pour une nouvelle fenêtre. Pour un 
 fenêtre — un shell de bureau, un onglet de navigateur — `Bind` et `BindScaled` renvoient une
 `*toolkit.Surface` branchée sur le même handler.
 
+## Suivre le mode clair ou sombre du système {#light-and-dark}
+
+Depuis application v0.20.0, un handler qui implémente `ThemeSink` suit le mode
+clair ou sombre du système, sans autre branchement :
+
+```go
+func (v *View) UseTheme(t *toolkit.Theme) { v.theme = t } // dessiner avec v.theme dans Frame
+```
+
+`UseTheme` est appelée avant la première image puis à chaque changement,
+toujours sur le fil d'exécution de l'interface. Les widgets ne sont pas
+reconstruits : la sélection, le défilement, le focus et le texte en cours de
+saisie survivent à une bascule, et l'image suivante est présentée en entier.
+
+Pour proposer Système / Clair / Sombre, donnez à `Run` un
+`toolkit.ThemeManager` et appelez `SetMode` depuis n'importe où ; l'application
+se charge d'enregistrer le choix.
+
+```go
+family, _ := toolkit.ThemeFamilyNamed("default")
+themes := toolkit.NewThemeManager(family)
+themes.SetMode(saved) // toolkit.ThemeSystem, ThemeLight ou ThemeDark
+cfg := application.Config{Title: "App", Theme: themes}
+```
+
+Les fenêtres ouvertes avec `OpenWindow` partagent ce gestionnaire.
+`AppearanceSink` (indicateur sombre brut, couleur d'accent et police système)
+est inchangée ; la couleur d'accent n'est pas intégrée au thème. Un hôte qui
+utilise `Bind` applique lui-même le thème à son handler.
+
+| back-end | mode du système au démarrage | suit une bascule en direct |
+|---|---|---|
+| macOS | oui | oui |
+| Windows | oui | oui |
+| X11, Wayland, GTK4 | oui, quand le portail de bureau XDG en indique un | oui (relecture du portail, cache de 500 ms) |
+| onglet de navigateur | oui | oui |
+| client wasmbox | oui, quand le compositeur envoie `color_scheme` | oui |
+| Android | oui, quand l'hôte l'annonce | oui (la bascule repeint la fenêtre) |
+
+Un système qui ne dit rien n'est jamais lu comme clair : l'application garde le
+dernier mode indiqué par le système, ou le mode par défaut de son thème s'il n'y
+en a jamais eu. `AppearanceSink` le voit comme `SystemAppearance.Unknown`. Sous
+Linux, GTK4 interroge le portail de bureau XDG, une couleur d'accent hors de
+l'intervalle 0 à 1 compte comme non définie, et une lecture à laquelle le
+portail ne répond pas conserve la dernière valeur.
+
+Le tableau décrit application v0.21.0, qui exige go-widgets/window v0.116.0 et
+go-widgets/android v0.18.1 ; Android suit depuis cette version. Sous Linux, une
+réponse `NotFound` du portail signifie que le réglage n'est pas défini, un bus
+de session perdu est recontacté au plus une fois toutes les 10 s, le signal
+`SettingChanged` du portail est écouté (les lectures qu'il déclenche ont lieu au
+plus une fois toutes les 500 ms) et `dbus-launch` n'est jamais lancé.
+
+Sous Android, c'est l'hôte Java de l'APK qui annonce le mode : construisez-le à
+partir de la même version de `go-widgets/android` que celle qu'exige `go.mod`,
+un hôte antérieur à android v0.17.0 n'en annonce aucun. Il n'y a là ni couleur
+d'accent ni police système. Les marges sous les barres système et le clavier
+sont peintes avec le même thème que celui reçu par `UseTheme`, ou avec celui du
+gestionnaire `Config.Theme`, modes clair et sombre forcés compris.
+
+Limite connue : sous Android, une application sans `ThemeSink` ni `Config.Theme`
+garde des marges sombres. Implémentez `ThemeSink` ou définissez `Config.Theme`.
+
+Non vérifié : un portail de bureau réel, un appareil Android réel, ni une
+bascule de thème en direct sur un bureau en fonctionnement.
+
 ## La barre de menus {#menu-bar}
 
 `application.Config.Menu` prend le même `tray.Menu` qu'une icône de zone de
