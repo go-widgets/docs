@@ -68,3 +68,7 @@ m.SetMode(toolkit.ThemeDark)
 `Follow` 读取一个 `ColorScheme`（浏览器中是 `prefers-color-scheme`，测试中是假实现）并实时跟随，
 所以 `ThemeSystem` 无需重新加载即可重绘；`Close` 停止跟随。管理器可在多个 goroutine 中安全使用，订阅者
 在其锁之外运行，因此可以回调管理器。
+
+从 application v0.20.0 起，对于窗口，`go-widgets/application` 会自行完成这一切，参见
+[跟随系统的浅色/深色模式]({{< relref "/surfaces/application.md#light-and-dark" >}})。
+桌面和浏览器会跟随；Android 尚未支持。

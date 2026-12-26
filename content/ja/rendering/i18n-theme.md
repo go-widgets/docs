@@ -72,3 +72,7 @@ m.SetMode(toolkit.ThemeDark)
 購読者へ知らせます。`Follow` は `ColorScheme`(ブラウザでは `prefers-color-scheme`、テストでは偽物)を
 読み、ライブで追従するので、`ThemeSystem` は再読み込みなしで再描画されます。`Close` で追従を止めます。
 マネージャは複数の goroutine から安全に使え、購読者はロックの外で呼ばれるため、マネージャを呼び返せます。
+
+application v0.20.0 以降、ウィンドウについては `go-widgets/application` がこれを自分で行います。
+[システムのライト/ダークモードに追従する]({{< relref "/surfaces/application.md#light-and-dark" >}})を
+参照してください。デスクトップとブラウザーは追従しますが、Android はまだ追従しません。

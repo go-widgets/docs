@@ -44,6 +44,64 @@ err := application.Run(spec, cfg, handler, func() { log.Println("on screen") })
 新しいウィンドウを開けます。ウィンドウではないホスト（デスクトップシェルやブラウザのタブ）向けには、`Bind` と
 `BindScaled` が、同じハンドラに接続された `*toolkit.Surface` を返します。
 
+## システムのライト/ダークモードに追従する {#light-and-dark}
+
+application v0.20.0 以降、`ThemeSink` を実装したハンドラーは、追加の配線なしで
+システムのライト/ダークモードに追従します。
+
+```go
+func (v *View) UseTheme(t *toolkit.Theme) { v.theme = t } // Frame では v.theme で描画する
+```
+
+`UseTheme` は最初のフレームの前と変更のたびに、常に UI スレッドで呼び出されます。
+ウィジェットは作り直されないため、選択、スクロール位置、フォーカス、編集中の
+テキストは切り替え後も保たれ、次のフレームは全体が描画されます。
+
+「システム / ライト / ダーク」を提供するには、`Run` に `toolkit.ThemeManager` を
+渡し、任意の場所から `SetMode` を呼びます。選択の保存はアプリケーションの役目です。
+
+```go
+family, _ := toolkit.ThemeFamilyNamed("default")
+themes := toolkit.NewThemeManager(family)
+themes.SetMode(saved) // toolkit.ThemeSystem、ThemeLight、ThemeDark
+cfg := application.Config{Title: "App", Theme: themes}
+```
+
+`OpenWindow` で開いたウィンドウはこのマネージャーを共有します。`AppearanceSink`
+(生のダークフラグ、アクセントカラー、システムフォント)は変わりません。
+アクセントカラーはテーマに取り込まれません。`Bind` を使うホストは、ハンドラーの
+テーマを自分で設定します。
+
+| バックエンド | 起動時のシステムモード | 実行中の切り替えに追従 |
+|---|---|---|
+| macOS | はい | はい |
+| Windows | はい | はい |
+| X11、Wayland、GTK4 | はい(XDG デスクトップポータルが指定する場合) | はい(ポータルを再読み込み、キャッシュ 500 ms) |
+| ブラウザータブ | はい | はい |
+| wasmbox クライアント | はい(コンポジターが `color_scheme` を送る場合) | はい |
+| Android | いいえ | いいえ |
+
+何も指定しないシステムがライトと解釈されることはありません。アプリケーションは
+システムが最後に指定したモードを保ち、一度も指定がなければテーマの既定値を使います。
+`AppearanceSink` にはこれが `SystemAppearance.Unknown` として渡ります。Linux では、
+GTK4 は XDG デスクトップポータルに問い合わせ、0 から 1 の範囲外のアクセントカラーは
+未設定とみなし、ポータルが応答しない読み取りでは直前の値を保ちます。
+
+### go-widgets/window にはあるが、application のリリースにはまだ含まれないもの
+
+application v0.20.0 が要求するのは go-widgets/window v0.114.1 です。次の内容は
+それより新しい `window` のリリースに含まれます。
+
+- window v0.115.0: ポータルが `NotFound` を返した場合は設定なしとみなします。
+  失われたセッションバスへの再接続は 10 秒に 1 回までです。ポータルの
+  `SettingChanged` シグナルを購読します。`dbus-launch` は起動しません。
+- window v0.116.0: Android バックエンドが `AppearanceReader` を実装します
+  (ライトかダークのみで、アクセントカラーとシステムフォントはありません)。
+  ポータルのシグナルをきっかけにした読み取りは 500 ms に 1 回までです。
+
+未検証: 実際のデスクトップポータル、実際の Android 端末、動作中のデスクトップでの
+テーマ切り替え。
+
 ## メニューバー {#menu-bar}
 
 `application.Config.Menu` はトレイアイコンと同じ `tray.Menu` を受け取り、

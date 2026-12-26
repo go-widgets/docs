@@ -84,3 +84,8 @@ dans un test, un faux) et le suit en direct : `ThemeSystem` se repeint sans
 rechargement ; `Close` arrête le suivi. Un gestionnaire est sûr entre
 goroutines, et les abonnés s'exécutent hors de son verrou : ils peuvent le
 rappeler.
+
+Depuis application v0.20.0, `go-widgets/application` le fait lui-même pour une
+fenêtre : voir
+[suivre le mode clair ou sombre du système]({{< relref "/surfaces/application.md#light-and-dark" >}}).
+Le bureau et le navigateur suivent ; Android pas encore.

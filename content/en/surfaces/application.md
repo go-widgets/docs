@@ -49,6 +49,63 @@ itself.
 window — a desktop shell, a browser tab — `Bind` and `BindScaled` return a
 `*toolkit.Surface` wired to the same handler.
 
+## Following the system's light or dark mode {#light-and-dark}
+
+Since application v0.20.0, a handler that implements `ThemeSink` follows the
+system's light or dark mode, with nothing else to wire:
+
+```go
+func (v *View) UseTheme(t *toolkit.Theme) { v.theme = t } // draw with v.theme in Frame
+```
+
+`UseTheme` is called before the first frame and on each change, always on the UI
+thread. Widgets are not rebuilt, so selection, scroll, focus and text being
+edited survive a switch, and the next frame is presented whole.
+
+To offer System / Light / Dark, give `Run` a `toolkit.ThemeManager` and call
+`SetMode` from anywhere; saving the choice is up to the application.
+
+```go
+family, _ := toolkit.ThemeFamilyNamed("default")
+themes := toolkit.NewThemeManager(family)
+themes.SetMode(saved) // toolkit.ThemeSystem, ThemeLight or ThemeDark
+cfg := application.Config{Title: "App", Theme: themes}
+```
+
+Windows opened with `OpenWindow` share that manager. `AppearanceSink` (the raw
+dark flag, accent and system font) is unchanged; the accent colour is not folded
+into the theme. A host that uses `Bind` themes its handler itself.
+
+| back-end | system mode at start | follows a switch live |
+|---|---|---|
+| macOS | yes | yes |
+| Windows | yes | yes |
+| X11, Wayland, GTK4 | yes, when the XDG desktop portal states one | yes (portal re-read, 500 ms cache) |
+| browser tab | yes | yes |
+| wasmbox client | yes, when the compositor sends `color_scheme` | yes |
+| Android | no | no |
+
+A system that does not say is never read as light: the application keeps the
+last mode the system stated, or its theme's default when there never was one.
+`AppearanceSink` sees this as `SystemAppearance.Unknown`. On Linux, GTK4 asks
+the XDG desktop portal, an accent colour outside the range 0 to 1 counts as
+unset, and a read the portal does not answer keeps the last value.
+
+### In go-widgets/window, not yet in an application release
+
+application v0.20.0 requires go-widgets/window v0.114.1. The following is in
+`window` releases newer than that one:
+
+- window v0.115.0: the portal answering `NotFound` means the setting is unset;
+  a lost session bus is dialled again at most once per 10 s; the portal's
+  `SettingChanged` signal is subscribed to; `dbus-launch` is never started.
+- window v0.116.0: the Android back-end implements `AppearanceReader` (light or
+  dark, no accent colour and no system font), and reads triggered by the portal
+  signal happen at most once per 500 ms.
+
+Not verified: a real desktop portal, a real Android device, or a live theme
+switch on a running desktop.
+
 ## The menu bar {#menu-bar}
 
 `application.Config.Menu` takes the same `tray.Menu` a tray icon uses and

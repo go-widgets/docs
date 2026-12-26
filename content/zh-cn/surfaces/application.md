@@ -41,6 +41,58 @@ err := application.Run(spec, cfg, handler, func() { log.Println("on screen") })
 对于不是窗口的宿主——桌面外壳、浏览器标签页——`Bind` 和 `BindScaled` 返回一个与同一 handler 相连的
 `*toolkit.Surface`。
 
+## 跟随系统的浅色/深色模式 {#light-and-dark}
+
+从 application v0.20.0 起，实现了 `ThemeSink` 的处理器会跟随系统的浅色/深色模式，
+无需其他接线：
+
+```go
+func (v *View) UseTheme(t *toolkit.Theme) { v.theme = t } // 在 Frame 中用 v.theme 绘制
+```
+
+`UseTheme` 在第一帧之前以及每次变化时调用，始终在 UI 线程上。控件不会重建，
+因此选中项、滚动位置、焦点和正在编辑的文本在切换后保持不变，下一帧会完整呈现。
+
+若要提供“系统 / 浅色 / 深色”，把一个 `toolkit.ThemeManager` 交给 `Run`，之后可在
+任何地方调用 `SetMode`；保存用户的选择由应用负责。
+
+```go
+family, _ := toolkit.ThemeFamilyNamed("default")
+themes := toolkit.NewThemeManager(family)
+themes.SetMode(saved) // toolkit.ThemeSystem、ThemeLight 或 ThemeDark
+cfg := application.Config{Title: "App", Theme: themes}
+```
+
+用 `OpenWindow` 打开的窗口共享这个管理器。`AppearanceSink`（原始的深色标志、
+强调色和系统字体）保持不变；强调色不会并入主题。使用 `Bind` 的宿主需自行为处理器
+设置主题。
+
+| 后端 | 启动时的系统模式 | 实时跟随切换 |
+|---|---|---|
+| macOS | 是 | 是 |
+| Windows | 是 | 是 |
+| X11、Wayland、GTK4 | 是（当 XDG 桌面门户给出时） | 是（重新读取门户，缓存 500 ms） |
+| 浏览器标签页 | 是 | 是 |
+| wasmbox 客户端 | 是（当合成器发送 `color_scheme` 时） | 是 |
+| Android | 否 | 否 |
+
+系统未给出设置时，绝不会当作浅色处理：应用保留系统最后一次给出的模式；如果从未
+给出过，则使用主题的默认值。`AppearanceSink` 看到的是
+`SystemAppearance.Unknown`。在 Linux 上，GTK4 向 XDG 桌面门户查询；超出 0 到 1
+范围的强调色视为未设置；门户未应答的读取保留上一次的值。
+
+### 已在 go-widgets/window 中、但尚无 application 版本包含的内容
+
+application v0.20.0 要求的是 go-widgets/window v0.114.1。以下内容位于更新的
+`window` 版本中：
+
+- window v0.115.0：门户回复 `NotFound` 表示该设置未设定；丢失的会话总线最多每
+  10 秒重拨一次；订阅门户的 `SettingChanged` 信号；从不启动 `dbus-launch`。
+- window v0.116.0：Android 后端实现了 `AppearanceReader`（只有浅色或深色，没有
+  强调色和系统字体）；由门户信号触发的读取最多每 500 ms 一次。
+
+未验证：真实的桌面门户、真实的 Android 设备，以及在运行中的桌面上实时切换主题。
+
 ## 菜单栏 {#menu-bar}
 
 `application.Config.Menu` 接受与托盘图标相同的 `tray.Menu`，并将其安装为应用的
