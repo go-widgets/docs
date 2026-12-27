@@ -266,7 +266,12 @@ Seit toolkit v0.437.0 melden diese drei ihre eigene Beschädigung:
   toolkit v0.456.0 darf die Glyphentinte über die Zelle hinausreichen (eine
   Kursivneigung, der Haken eines `j`), so weit wie der Rand von `TerminalView`,
   und der Schaden umfasst diesen Rand. Seit v0.458.0 wird eine Zelle, die größer
-  als das Widget ist, am Rand des Widgets abgeschnitten. Ein Host, der
+  als das Widget ist, am Rand des Widgets abgeschnitten. Seit v0.459.0 zeichnet
+  `Terminal.Draw` nichts außerhalb von `Bounds()`, auch wenn `Screen().Resize`
+  das Raster größer als den Kasten gemacht hat. Mit einem Painter, der kein
+  `painter.Clipper` ist, werden Hintergründe, Unter- und Durchstreichung am Rand
+  abgeschnitten und eine Glyphe, die nicht ganz passt, weggelassen; Tinte, die
+  über eine Glyphenbox hinausragt, kann `Bounds()` weiterhin verlassen. Ein Host, der
   direkt in `Screen()` schreibt oder `Palette` ändert, muss selbst `MarkDirty()`
   aufrufen.
 - **`Spreadsheet`**: `SetCell` beschädigt die sichtbaren Zellen, deren Wert sich
@@ -314,6 +319,29 @@ Umbenennen oder Anlegen), `Agenda` und `AgendaSidebar` (die Inline-Editoren),
 die Quelle ändert). `Inspector`, `DatabaseEditor` und `ForgePane` brauchten
 nichts, weil ihre Kinder über `Children()` Szenenknoten sind. Die Regel für Ihre
 eigenen Komposita steht unter [Was ein Widget tun muss](#what-a-widget-must-do).
+
+## Außerhalb der Grenzen zeichnen {#paint-outside-bounds}
+
+Seit toolkit v0.460.0 kann ein Widget, das außerhalb seiner `Bounds()` zeichnet,
+etwa ein Popup, die optionale Schnittstelle
+`toolkit.PaintBounder { PaintBounds() Rect }` implementieren, in denselben
+Koordinaten wie `Bounds()`. Die Szene liest sie in jedem Frame, sie darf also
+nichts allozieren. Die Meldungen dieses Widgets werden auf diesen Bereich statt
+auf `Bounds()` beschnitten, und neu gezeichnet wird sowohl, was das Widget im
+letzten Frame gezeichnet hat, als auch, was es jetzt zeichnen darf: ein Popup,
+das sich schließt oder schrumpft, hinterlässt nichts.
+
+- Die `Bounds()` gehören immer dazu: ein leeres Rechteck fügt nichts hinzu, eines,
+  das sie nicht enthält, ergänzt sie. Koordinaten werden auf +-2^29 begrenzt.
+- Container, die ihre Kinder verschieben oder beschneiden (ein `ScrollView`), tun
+  das weiterhin.
+- Das Widget wird dort nicht deckend, und wohin Klicks gehen, ändert sich nicht.
+- `FileTree` implementiert sie: Kontextmenü und Untermenüs werden auch außerhalb
+  des Baums neu gezeichnet. Ein Composite, das einen `FileTree` privat hält und
+  [dessen Meldungen weiterreicht](#composite-forwarding), muss `PaintBounds`
+  selbst implementieren (`return tree.PaintBounds()`, wenn beide dieselben
+  Koordinaten verwenden), sonst wird der äußere Teil weiter auf das Composite
+  beschnitten.
 
 ## Ein öffentliches Feld zuweisen {#assigning-a-public-field}
 
@@ -410,7 +438,9 @@ beschneidet dann auf `Bounds()`, sofern der Painter Beschneiden unterstützt
 
 Alle sind in go-widgets/toolkit#672 erfasst.
 
-- **Überlagerungen werden auf das Widget beschnitten.** Der Schaden eines
+- **Überlagerungen werden auf das Widget beschnitten**, sofern es nicht
+  [`PaintBounder`](#paint-outside-bounds) implementiert (ein allein verwendetes
+  `ContextMenu` tut das nicht). Der Schaden eines
   Widgets wird auf `Bounds()` beschnitten; das Vervollständigungs-Popup des
   `CodeEditor` wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
   Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird

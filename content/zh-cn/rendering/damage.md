@@ -208,7 +208,10 @@ e.SetCaretVisible(!e.CaretVisible())
   变化的单元格，包括光标单元格。滚动或调整大小会损坏整个视图，选择变化则损坏高亮
   发生翻转的单元格。从 toolkit v0.456.0 起，字形墨迹（斜体的倾斜、`j` 的弯钩）可以超出其单元格，
   最多到 `TerminalView` 允许的边距，损坏区域包含该边距。从 v0.458.0 起，比控件还大的
-  单元格在控件边缘处被截断。直接写入 `Screen()` 或修改 `Palette` 的宿主，
+  单元格在控件边缘处被截断。从 v0.459.0 起，`Terminal.Draw` 不会在 `Bounds()`
+  之外绘制任何内容，即使 `Screen().Resize` 使网格大于控件框也是如此。如果画笔
+  不是 `painter.Clipper`，背景、下划线和删除线在边缘处截断，放不下的整个字形不绘制；
+  超出字形框的倾斜墨迹仍可能越出 `Bounds()`。直接写入 `Screen()` 或修改 `Palette` 的宿主，
   必须自己调用 `MarkDirty()`。
 - **`Spreadsheet`**：`SetCell` 损坏值发生变化的可见单元格（包括依赖它的单元格），
   超过 8 个时损坏整张表。选择移动损坏旧单元格和新单元格及其表头，编辑器中的一次
@@ -243,6 +246,22 @@ e.SetCaretVisible(!e.CaretVisible())
 （其 `Source` 视图；源码变化时预览也会被损坏）。`Inspector`、`DatabaseEditor` 和
 `ForgePane` 不需要任何改动，因为它们的子控件通过 `Children()` 就是场景节点。自己的
 组合控件应遵循的规则见[控件必须做什么](#what-a-widget-must-do)。
+
+## 在边界之外绘制 {#paint-outside-bounds}
+
+从 toolkit v0.460.0 起，像弹窗这样在 `Bounds()` 之外绘制的控件，可以实现可选接口
+`toolkit.PaintBounder { PaintBounds() Rect }`，坐标系与 `Bounds()` 相同。场景每一帧都会
+读取它，因此它不得分配内存。场景将该控件的报告裁剪到这个区域而不是 `Bounds()`，
+并重绘上一帧绘制过的区域和当前可能绘制的区域，所以关闭或缩小的弹窗不会留下残影。
+
+- `Bounds()` 始终属于重绘区域：空矩形不增加任何内容，不包含它的矩形则与它合并。
+  坐标限制在 +-2^29 以内。
+- 平移或裁剪子控件的容器（`ScrollView`）仍然照常处理。
+- 这不会使控件在该处变为不透明，也不改变点击的去向。
+- `FileTree` 实现了它：上下文菜单和子菜单在树之外也会被重绘。将 `FileTree` 保持为
+  私有并[转发其报告](#composite-forwarding)的组合控件必须自己实现 `PaintBounds`
+  （两者使用相同坐标系时写 `return tree.PaintBounds()`），否则外部部分仍会被裁剪到
+  组合控件。
 
 ## 给公开字段赋值 {#assigning-a-public-field}
 
@@ -316,9 +335,10 @@ v0.440.2 及更早版本不限制该字段：在这些版本中，请在 `SetBou
 
 全部在 go-widgets/toolkit#672 中跟踪。
 
-- **叠加层被裁剪到控件范围。** 控件的损坏区域被裁剪到 `Bounds()`，所以
+- **叠加层被裁剪到控件范围**，除非控件实现了
+  [`PaintBounder`](#paint-outside-bounds)。控件的损坏区域被裁剪到 `Bounds()`，所以
   `CodeEditor` 的补全弹窗只有在位于编辑器内时才会被重绘。翻转到光标上方的弹窗，
-  或比编辑器更高的弹窗，在边界之外不会被报告。
+  或比编辑器更高的弹窗，在边界之外不会被报告。单独使用的 `ContextMenu` 也没有实现它。
 - **给 `VirtualGrid.Model` 赋值不会移动网格的锚点。** 新模型会被重绘，但网格
   保留旧模型的锚定条目，所以新模型第一次变化时视图可能跳动。给 `Model` 赋值之后请
   调用 `ScrollTo`。自 v0.440.4 起，这一调用（或 `SetBounds`、`CheckFields`）还会把

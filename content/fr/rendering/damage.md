@@ -265,7 +265,12 @@ Depuis toolkit v0.437.0, ces trois widgets signalent leur propre dommage :
   toolkit v0.456.0, l'encre d'un glyphe peut dépasser sa cellule (l'inclinaison
   d'une italique, le crochet d'un `j`), jusqu'à la marge qu'admet
   `TerminalView`, et les dégâts prennent cette marge. Depuis v0.458.0, une
-  cellule plus grande que le widget est coupée au bord du widget. Un hôte qui
+  cellule plus grande que le widget est coupée au bord du widget. Depuis
+  v0.459.0, `Terminal.Draw` ne peint rien hors de `Bounds()`, même quand
+  `Screen().Resize` a rendu la grille plus grande que la boîte. Avec un painter
+  qui n'est pas un `painter.Clipper`, les fonds, le soulignement et le barré sont
+  coupés au bord et un glyphe qui ne tient pas entier est omis ; l'encre qui
+  déborde de la boîte d'un glyphe peut encore sortir de `Bounds()`. Un hôte qui
   écrit
   directement dans `Screen()` ou change `Palette` doit appeler lui-même
   `MarkDirty()`.
@@ -314,6 +319,29 @@ quand la source change). `Inspector`, `DatabaseEditor` et `ForgePane` n'avaient
 besoin de rien, car leurs enfants sont des nœuds de la scène via `Children()`.
 La règle pour vos propres composites est celle de
 [Ce que doit faire un widget](#what-a-widget-must-do).
+
+## Peindre hors des limites {#paint-outside-bounds}
+
+Depuis toolkit v0.460.0, un widget qui peint hors de ses `Bounds()`, comme une
+fenêtre surgissante, peut implémenter l'interface facultative
+`toolkit.PaintBounder { PaintBounds() Rect }`, dans les mêmes coordonnées que
+`Bounds()`. La scène la lit à chaque image, elle ne doit donc rien allouer. Elle
+découpe les signalements de ce widget à cette zone au lieu de `Bounds()`, et
+repeint à la fois ce que le widget a peint à l'image précédente et ce qu'il peut
+peindre maintenant : un menu qui se ferme ou rétrécit ne laisse rien derrière lui.
+
+- Les `Bounds()` font toujours partie de ce qui est repeint : un rectangle vide
+  n'ajoute rien, et un rectangle qui ne les contient pas s'y ajoute. Les
+  coordonnées sont bornées à +-2^29.
+- Les conteneurs qui déplacent ou découpent leurs enfants (un `ScrollView`)
+  continuent de le faire.
+- Le widget ne devient pas opaque dans cette zone, et la destination des clics ne
+  change pas.
+- `FileTree` l'implémente : son menu contextuel et ses sous-menus sont repeints
+  aussi hors de l'arbre. Un composite qui garde un `FileTree` privé et
+  [transmet ses signalements](#composite-forwarding) doit implémenter
+  `PaintBounds` lui-même (`return tree.PaintBounds()` quand les deux utilisent les
+  mêmes coordonnées), sinon la partie extérieure reste découpée au composite.
 
 ## Affecter un champ public {#assigning-a-public-field}
 
@@ -406,11 +434,12 @@ le dessin et `CellRect` couvrent les mêmes pixels.
 
 Toutes sont suivies dans go-widgets/toolkit#672.
 
-- **Les surcouches sont rognées au widget.** Les dégâts locaux d'un widget sont
+- **Les surcouches sont rognées au widget**, sauf s'il implémente
+  [`PaintBounder`](#paint-outside-bounds). Les dégâts locaux d'un widget sont
   rognés à `Bounds()` : la fenêtre de complétion de `CodeEditor` n'est donc
   repeinte que tant qu'elle reste dans l'éditeur. Une fenêtre retournée
   au-dessus du curseur, ou plus haute que l'éditeur, n'est pas signalée hors
-  des bornes.
+  des bornes. Un `ContextMenu` utilisé seul ne l'implémente pas non plus.
 - **Affecter `VirtualGrid.Model` ne déplace pas l'ancre de la grille.** Le
   nouveau modèle est repeint, mais la grille garde l'élément ancré de l'ancien,
   si bien que la vue peut sauter au premier changement du nouveau modèle.

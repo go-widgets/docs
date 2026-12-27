@@ -261,7 +261,12 @@ Desde toolkit v0.437.0, estos tres notifican su propio daño:
   toolkit v0.456.0 la tinta de un glifo puede sobresalir de su celda (una
   inclinación cursiva, el gancho de una `j`), hasta el margen que admite
   `TerminalView`, y el daño incluye ese margen. Desde v0.458.0 una celda mayor
-  que el widget se corta en el borde del widget. Un host que escribe directamente en `Screen()` o cambia
+  que el widget se corta en el borde del widget. Desde v0.459.0 `Terminal.Draw`
+  no pinta nada fuera de `Bounds()`, tampoco cuando `Screen().Resize` ha hecho la
+  cuadrícula más grande que la caja. Con un painter que no es un
+  `painter.Clipper`, los fondos, el subrayado y el tachado se cortan en el borde
+  y un glifo que no cabe entero se omite; la tinta que sobresale de la caja de un
+  glifo aún puede salir de `Bounds()`. Un host que escribe directamente en `Screen()` o cambia
   `Palette` debe llamar él mismo a `MarkDirty()`.
 - **`Spreadsheet`**: `SetCell` daña las celdas visibles cuyo valor cambió,
   dependientes incluidas, y toda la hoja si cambian más de 8. Un movimiento de la
@@ -306,6 +311,28 @@ de renombrar o crear), `Agenda` y `AgendaSidebar` (los editores en línea),
 origen). `Inspector`, `DatabaseEditor` y `ForgePane` no necesitaron nada, porque
 sus hijos son nodos de la escena mediante `Children()`. La regla para sus propios
 compuestos es la de [Lo que debe hacer un widget](#what-a-widget-must-do).
+
+## Pintar fuera de los límites {#paint-outside-bounds}
+
+Desde toolkit v0.460.0, un widget que pinta fuera de sus `Bounds()`, como una
+ventana emergente, puede implementar la interfaz opcional
+`toolkit.PaintBounder { PaintBounds() Rect }`, en las mismas coordenadas que
+`Bounds()`. La escena la lee en cada fotograma, así que no debe asignar memoria.
+Recorta las notificaciones de ese widget a esa zona en lugar de a `Bounds()`, y
+repinta tanto lo que el widget pintó en el fotograma anterior como lo que puede
+pintar ahora: una ventana que se cierra o encoge no deja restos.
+
+- Los `Bounds()` siempre forman parte de lo repintado: un rectángulo vacío no
+  añade nada, y uno que no los contiene se suma a ellos. Las coordenadas se
+  limitan a +-2^29.
+- Los contenedores que desplazan o recortan a sus hijos (un `ScrollView`) lo
+  siguen haciendo.
+- No hace opaco al widget en esa zona ni cambia adónde van los clics.
+- `FileTree` la implementa: su menú contextual y sus submenús se repintan también
+  fuera del árbol. Un composite que guarda un `FileTree` privado y
+  [reenvía sus notificaciones](#composite-forwarding) debe implementar
+  `PaintBounds` él mismo (`return tree.PaintBounds()` cuando ambos usan las mismas
+  coordenadas), o la parte exterior se sigue recortando al composite.
 
 ## Asignar un campo público {#assigning-a-public-field}
 
@@ -399,7 +426,9 @@ píxeles.
 
 Todos se siguen en go-widgets/toolkit#672.
 
-- **Las superposiciones se recortan al widget.** El daño local de un widget se
+- **Las superposiciones se recortan al widget** salvo que implemente
+  [`PaintBounder`](#paint-outside-bounds) (un `ContextMenu` usado solo tampoco lo
+  hace). El daño local de un widget se
   recorta a `Bounds()`, así que la ventana de autocompletado de `CodeEditor` solo
   se repinta mientras queda dentro del editor. Una ventana volteada sobre el
   cursor, o más alta que el editor, no se notifica fuera de los límites.
