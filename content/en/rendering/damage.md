@@ -244,8 +244,12 @@ Since toolkit v0.437.0 these three report their own damage:
   toolkit v0.456.0 glyph ink may reach past its cell (an italic lean, the hook
   of a `j`), as far as the margin `TerminalView` allows, and the damage takes in
   that margin. Since v0.458.0 a cell larger than the widget is cut at the
-  widget's edge. A host that writes to `Screen()`
-  directly, or changes `Palette`, must call `MarkDirty()` itself.
+  widget's edge. Since v0.459.0 `Terminal.Draw` paints nothing outside
+  `Bounds()`, also when `Screen().Resize` made the grid larger than the box.
+  With a painter that is not a `painter.Clipper`, backgrounds, underline and
+  strike are cut at the edge and a glyph that does not fit whole is dropped; ink
+  leaning past a glyph box can still leave `Bounds()`. A host that writes to
+  `Screen()` directly, or changes `Palette`, must call `MarkDirty()` itself.
 - **`Spreadsheet`**: `SetCell` damages the visible cells whose value changed,
   dependents included, and the whole sheet when more than 8 changed. A selection
   move damages the old and new cell and their headers, an editor keystroke the
@@ -287,6 +291,28 @@ preview is damaged when the source changes). `Inspector`, `DatabaseEditor` and
 `ForgePane` needed nothing, because their children are scene nodes through
 `Children()`. The rule for your own composites is the one in
 [What a widget must do](#what-a-widget-must-do).
+
+## Painting outside the bounds {#paint-outside-bounds}
+
+Since toolkit v0.460.0 a widget that paints outside its `Bounds()`, such as a
+popup, can implement the optional interface
+`toolkit.PaintBounder { PaintBounds() Rect }`, in the same coordinates as
+`Bounds()`. The scene reads it on every frame, so it must not allocate. It clips
+that widget's reports to the area instead of `Bounds()`, and repaints both what
+the widget painted last frame and what it may paint now, so a popup that closes
+or shrinks leaves nothing behind.
+
+- The `Bounds()` are always part of what is repainted: an empty rectangle adds
+  nothing, and one that does not contain them adds to them. Coordinates are
+  clamped to +-2^29.
+- Containers that translate or clip their children (a `ScrollView`) still do.
+- It does not make the widget opaque there, and it does not change where clicks
+  go.
+- `FileTree` implements it: its context menu and submenus are repainted also
+  outside the tree. A composite that keeps a `FileTree` private and
+  [forwards its reports](#composite-forwarding) must implement `PaintBounds`
+  itself (`return tree.PaintBounds()` when both use the same coordinates), or
+  the outside part is still clipped to the composite.
 
 ## Assigning a public field {#assigning-a-public-field}
 
@@ -377,10 +403,12 @@ and `CellRect` cover the same pixels.
 
 All of these are tracked in go-widgets/toolkit#672.
 
-- **Overlays are clipped to the widget.** Widget-local damage is clipped to
+- **Overlays are clipped to the widget** unless it implements
+  [`PaintBounder`](#paint-outside-bounds). Widget-local damage is clipped to
   `Bounds()`, so the `CodeEditor` completion popup is repainted only while it
   stays inside the editor. A popup flipped above the caret, or taller than the
-  editor, is not damaged outside the bounds.
+  editor, is not damaged outside the bounds. A `ContextMenu` used on its own
+  does not implement it either.
 - **Assigning `VirtualGrid.Model` does not move the grid's anchor.** The new
   model is repainted, but the grid keeps the anchored item of the old one, so
   the view can jump at the new model's first change. Call `ScrollTo` after
