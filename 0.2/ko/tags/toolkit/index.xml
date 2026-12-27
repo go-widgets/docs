@@ -867,7 +867,10 @@ data-copied-label="복사됨!"
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Terminal&lt;/code&gt;&lt;/strong&gt;: 쓰기는 바뀐 행마다 첫 번째부터 마지막으로 바뀐 셀(커서 셀 포함)까지의
 띠 하나를 손상시킵니다. 스크롤과 크기 조절은 뷰 전체를, 선택 변경은 강조가
 바뀐 셀을 손상시킵니다. toolkit v0.456.0부터 글리프 잉크(이탤릭의 기울기, &lt;code&gt;j&lt;/code&gt;의 갈고리)는&lt;code&gt;TerminalView&lt;/code&gt;가 허용하는 여백까지 셀 밖으로 나갈 수 있고, 손상은 그 여백을
-포함합니다. v0.458.0부터 위젯보다 큰 셀은 위젯 가장자리에서 잘립니다. &lt;code&gt;Screen()&lt;/code&gt;에 직접
+포함합니다. v0.458.0부터 위젯보다 큰 셀은 위젯 가장자리에서 잘립니다. v0.459.0부터&lt;code&gt;Terminal.Draw&lt;/code&gt;는 &lt;code&gt;Screen().Resize&lt;/code&gt;로 그리드가 상자보다 커진 경우에도 &lt;code&gt;Bounds()&lt;/code&gt; 밖에
+아무것도 그리지 않습니다. &lt;code&gt;painter.Clipper&lt;/code&gt;가 아닌 페인터에서는 배경, 밑줄, 취소선이
+가장자리에서 잘리고, 전체가 들어가지 않는 글리프는 그려지지 않습니다. 글리프 상자를
+벗어나 기울어지는 잉크는 여전히 &lt;code&gt;Bounds()&lt;/code&gt; 밖으로 나갈 수 있습니다. &lt;code&gt;Screen()&lt;/code&gt;에 직접
 쓰거나 &lt;code&gt;Palette&lt;/code&gt;를 바꾸는 호스트는 직접 &lt;code&gt;MarkDirty()&lt;/code&gt;를 호출합니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt;은 값이 바뀐 보이는 셀(의존하는 셀 포함)을 손상시키고,8개를 넘게 바뀌면 시트 전체를 손상시킵니다. 선택 이동은 이전 셀과 새 셀 및 그
 머리글을, 편집기의 키 입력은 편집 중인 셀을 손상시키며, 스크롤, 포커스 변경,크기 조절은 시트 전체를 손상시킵니다. 인라인 편집기는 열릴 때 셀 크기에 맞춰지고,편집기 자신의 손상(키 입력, 캐럿 깜박임)은 &lt;code&gt;SetDamageSink&lt;/code&gt;를 통해 시트의
@@ -893,6 +896,19 @@ data-copied-label="복사됨!"
 경로 입력), &lt;code&gt;ColumnBrowser&lt;/code&gt;(모든 열 목록), &lt;code&gt;FileTree&lt;/code&gt;(이름 바꾸기와 만들기 편집기),&lt;code&gt;Agenda&lt;/code&gt;와 &lt;code&gt;AgendaSidebar&lt;/code&gt;(인라인 편집기), &lt;code&gt;Spreadsheet&lt;/code&gt;(셀 편집기), &lt;code&gt;Table&lt;/code&gt;(인라인
 셀 편집기), &lt;code&gt;MarkdownEditor&lt;/code&gt;(&lt;code&gt;Source&lt;/code&gt; 뷰이며, 소스가 바뀌면 미리보기도 손상됩니다).&lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt;, &lt;code&gt;ForgePane&lt;/code&gt;은 자식이 &lt;code&gt;Children()&lt;/code&gt;을 통한 씬 노드이므로
 아무것도 필요하지 않았습니다. 직접 만든 컴포지트의 규칙은&lt;a href="#what-a-widget-must-do"&gt;위젯이 해야 할 일&lt;/a&gt;에 있습니다.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="paint-outside-bounds"&gt;영역 밖에 그리기&lt;span class="hx:absolute hx:-mt-20" id="paint-outside-bounds"&gt;&lt;/span&gt;
+&lt;a href="#paint-outside-bounds" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.460.0부터 팝업처럼 &lt;code&gt;Bounds()&lt;/code&gt; 밖에 그리는 위젯은 선택적 인터페이스&lt;code&gt;toolkit.PaintBounder { PaintBounds() Rect }&lt;/code&gt;를 구현할 수 있습니다. 좌표계는&lt;code&gt;Bounds()&lt;/code&gt;와 같습니다. 씬이 매 프레임 읽으므로 할당해서는 안 됩니다. 씬은 그 위젯의
+보고를 &lt;code&gt;Bounds()&lt;/code&gt; 대신 이 영역으로 자르고, 지난 프레임에 그린 영역과 지금 그릴 수
+있는 영역을 모두 다시 그리므로, 닫히거나 줄어든 팝업이 흔적을 남기지 않습니다.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;Bounds()&lt;/code&gt;는 항상 다시 그리는 영역에 포함됩니다. 빈 사각형은 아무것도 더하지 않고,&lt;code&gt;Bounds()&lt;/code&gt;를 포함하지 않는 사각형은 거기에 더해집니다. 좌표는 +-2^29로 제한됩니다.&lt;/li&gt;
+&lt;li&gt;자식을 평행 이동하거나 자르는 컨테이너(&lt;code&gt;ScrollView&lt;/code&gt;)는 계속 그렇게 합니다.&lt;/li&gt;
+&lt;li&gt;그 위치에서 위젯이 불투명해지지 않으며, 클릭이 가는 곳도 바뀌지 않습니다.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;FileTree&lt;/code&gt;가 이를 구현합니다. 컨텍스트 메뉴와 하위 메뉴는 트리 밖에서도 다시
+그려집니다. &lt;code&gt;FileTree&lt;/code&gt;를 비공개로 두고 &lt;a href="#composite-forwarding"&gt;그 보고를 전달하는&lt;/a&gt;
+컴포지트는 직접 &lt;code&gt;PaintBounds&lt;/code&gt;를 구현해야 합니다(둘이 같은 좌표계를 쓰면&lt;code&gt;return tree.PaintBounds()&lt;/code&gt;). 그렇지 않으면 바깥 부분은 여전히 컴포지트에서
+잘립니다.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="assigning-a-public-field"&gt;공개 필드 대입&lt;span class="hx:absolute hx:-mt-20" id="assigning-a-public-field"&gt;&lt;/span&gt;
 &lt;a href="#assigning-a-public-field" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;toolkit v0.438.0부터 &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt;, &lt;code&gt;virtual.VirtualList&lt;/code&gt;의 공개 필드를
 대입하면 씬이 이를 알아채고 &lt;code&gt;MarkDirty()&lt;/code&gt; 호출 없이 같은 프레임에 다시 그립니다.&lt;/p&gt;
@@ -975,10 +991,10 @@ data-copied-label="복사됨!"
 &lt;h2 data-hextra-search-id="known-limits"&gt;알려진 한계&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="이 섹션에 대한 고유 링크"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;모두 go-widgets/toolkit#672에서 추적합니다.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;오버레이는 위젯 영역으로 잘립니다.&lt;/strong&gt; 위젯의 손상은 &lt;code&gt;Bounds()&lt;/code&gt;로
+&lt;li&gt;&lt;strong&gt;오버레이는 위젯 영역으로 잘립니다.&lt;/strong&gt; 단,&lt;a href="#paint-outside-bounds"&gt;&lt;code&gt;PaintBounder&lt;/code&gt;&lt;/a&gt;를 구현하면 예외입니다. 위젯의 손상은 &lt;code&gt;Bounds()&lt;/code&gt;로
 클리핑되므로, &lt;code&gt;CodeEditor&lt;/code&gt;의 자동 완성 팝업은 에디터 안에 있는 동안만 다시
 그려집니다. 커서 위로 뒤집힌 팝업이나 에디터보다 높은 팝업은 경계 밖에서
-보고되지 않습니다.&lt;/li&gt;
+보고되지 않습니다. 단독으로 쓰는 &lt;code&gt;ContextMenu&lt;/code&gt;도 이를 구현하지 않습니다.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;VirtualGrid.Model&lt;/code&gt;을 대입해도 그리드의 앵커는 옮겨지지 않습니다.&lt;/strong&gt; 새
 모델은 다시 그려지지만 그리드는 이전 모델의 앵커 항목을 유지하므로, 새 모델이
 처음 바뀔 때 뷰가 튈 수 있습니다. &lt;code&gt;Model&lt;/code&gt;을 대입한 뒤 &lt;code&gt;ScrollTo&lt;/code&gt;를 호출하세요.v0.440.4부터는 이 호출(또는 &lt;code&gt;SetBounds&lt;/code&gt;, &lt;code&gt;CheckFields&lt;/code&gt;)이 그리드의 구독도 새

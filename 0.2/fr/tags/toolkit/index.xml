@@ -959,7 +959,11 @@ défilement ou un redimensionnement endommage toute la vue, et un changement de
 sélection les cellules dont la surbrillance a basculé. Depuis
 toolkit v0.456.0, l&amp;rsquo;encre d&amp;rsquo;un glyphe peut dépasser sa cellule (l&amp;rsquo;inclinaison
 d&amp;rsquo;une italique, le crochet d&amp;rsquo;un &lt;code&gt;j&lt;/code&gt;), jusqu&amp;rsquo;à la marge qu&amp;rsquo;admet&lt;code&gt;TerminalView&lt;/code&gt;, et les dégâts prennent cette marge. Depuis v0.458.0, une
-cellule plus grande que le widget est coupée au bord du widget. Un hôte qui
+cellule plus grande que le widget est coupée au bord du widget. Depuis
+v0.459.0, &lt;code&gt;Terminal.Draw&lt;/code&gt; ne peint rien hors de &lt;code&gt;Bounds()&lt;/code&gt;, même quand&lt;code&gt;Screen().Resize&lt;/code&gt; a rendu la grille plus grande que la boîte. Avec un painter
+qui n&amp;rsquo;est pas un &lt;code&gt;painter.Clipper&lt;/code&gt;, les fonds, le soulignement et le barré sont
+coupés au bord et un glyphe qui ne tient pas entier est omis ; l&amp;rsquo;encre qui
+déborde de la boîte d&amp;rsquo;un glyphe peut encore sortir de &lt;code&gt;Bounds()&lt;/code&gt;. Un hôte qui
 écrit
 directement dans &lt;code&gt;Screen()&lt;/code&gt; ou change &lt;code&gt;Palette&lt;/code&gt; doit appeler lui-même&lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt; : &lt;code&gt;SetCell&lt;/code&gt; endommage les cellules visibles dont la valeur a
@@ -993,6 +997,23 @@ et le champ de chemin), &lt;code&gt;ColumnBrowser&lt;/code&gt; (chaque liste de 
 cellule en ligne) et &lt;code&gt;MarkdownEditor&lt;/code&gt; (sa vue &lt;code&gt;Source&lt;/code&gt; ; l&amp;rsquo;aperçu est endommagé
 quand la source change). &lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt; et &lt;code&gt;ForgePane&lt;/code&gt; n&amp;rsquo;avaient
 besoin de rien, car leurs enfants sont des nœuds de la scène via &lt;code&gt;Children()&lt;/code&gt;.La règle pour vos propres composites est celle de&lt;a href="#what-a-widget-must-do"&gt;Ce que doit faire un widget&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="paint-outside-bounds"&gt;Peindre hors des limites&lt;span class="hx:absolute hx:-mt-20" id="paint-outside-bounds"&gt;&lt;/span&gt;
+&lt;a href="#paint-outside-bounds" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis toolkit v0.460.0, un widget qui peint hors de ses &lt;code&gt;Bounds()&lt;/code&gt;, comme une
+fenêtre surgissante, peut implémenter l&amp;rsquo;interface facultative&lt;code&gt;toolkit.PaintBounder { PaintBounds() Rect }&lt;/code&gt;, dans les mêmes coordonnées que&lt;code&gt;Bounds()&lt;/code&gt;. La scène la lit à chaque image, elle ne doit donc rien allouer. Elle
+découpe les signalements de ce widget à cette zone au lieu de &lt;code&gt;Bounds()&lt;/code&gt;, et
+repeint à la fois ce que le widget a peint à l&amp;rsquo;image précédente et ce qu&amp;rsquo;il peut
+peindre maintenant : un menu qui se ferme ou rétrécit ne laisse rien derrière lui.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Les &lt;code&gt;Bounds()&lt;/code&gt; font toujours partie de ce qui est repeint : un rectangle vide
+n&amp;rsquo;ajoute rien, et un rectangle qui ne les contient pas s&amp;rsquo;y ajoute. Les
+coordonnées sont bornées à +-2^29.&lt;/li&gt;
+&lt;li&gt;Les conteneurs qui déplacent ou découpent leurs enfants (un &lt;code&gt;ScrollView&lt;/code&gt;)continuent de le faire.&lt;/li&gt;
+&lt;li&gt;Le widget ne devient pas opaque dans cette zone, et la destination des clics ne
+change pas.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;FileTree&lt;/code&gt; l&amp;rsquo;implémente : son menu contextuel et ses sous-menus sont repeints
+aussi hors de l&amp;rsquo;arbre. Un composite qui garde un &lt;code&gt;FileTree&lt;/code&gt; privé et&lt;a href="#composite-forwarding"&gt;transmet ses signalements&lt;/a&gt; doit implémenter&lt;code&gt;PaintBounds&lt;/code&gt; lui-même (&lt;code&gt;return tree.PaintBounds()&lt;/code&gt; quand les deux utilisent les
+mêmes coordonnées), sinon la partie extérieure reste découpée au composite.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="assigning-a-public-field"&gt;Affecter un champ public&lt;span class="hx:absolute hx:-mt-20" id="assigning-a-public-field"&gt;&lt;/span&gt;
 &lt;a href="#assigning-a-public-field" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis toolkit v0.438.0, la scène voit l&amp;rsquo;affectation d&amp;rsquo;un champ public de &lt;code&gt;Entry&lt;/code&gt;,&lt;code&gt;ListBox&lt;/code&gt; ou &lt;code&gt;virtual.VirtualList&lt;/code&gt; et repeint dans la même image, sans appel à&lt;code&gt;MarkDirty()&lt;/code&gt; :&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
@@ -1077,11 +1098,11 @@ le dessin et &lt;code&gt;CellRect&lt;/code&gt; couvrent les mêmes pixels.&lt;/p
 &lt;h2 data-hextra-search-id="known-limits"&gt;Limites connues&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Toutes sont suivies dans go-widgets/toolkit#672.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Les surcouches sont rognées au widget.&lt;/strong&gt; Les dégâts locaux d&amp;rsquo;un widget sont
+&lt;li&gt;&lt;strong&gt;Les surcouches sont rognées au widget&lt;/strong&gt;, sauf s&amp;rsquo;il implémente&lt;a href="#paint-outside-bounds"&gt;&lt;code&gt;PaintBounder&lt;/code&gt;&lt;/a&gt;. Les dégâts locaux d&amp;rsquo;un widget sont
 rognés à &lt;code&gt;Bounds()&lt;/code&gt; : la fenêtre de complétion de &lt;code&gt;CodeEditor&lt;/code&gt; n&amp;rsquo;est donc
 repeinte que tant qu&amp;rsquo;elle reste dans l&amp;rsquo;éditeur. Une fenêtre retournée
 au-dessus du curseur, ou plus haute que l&amp;rsquo;éditeur, n&amp;rsquo;est pas signalée hors
-des bornes.&lt;/li&gt;
+des bornes. Un &lt;code&gt;ContextMenu&lt;/code&gt; utilisé seul ne l&amp;rsquo;implémente pas non plus.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Affecter &lt;code&gt;VirtualGrid.Model&lt;/code&gt; ne déplace pas l&amp;rsquo;ancre de la grille.&lt;/strong&gt; Le
 nouveau modèle est repeint, mais la grille garde l&amp;rsquo;élément ancré de l&amp;rsquo;ancien,si bien que la vue peut sauter au premier changement du nouveau modèle.Appelez &lt;code&gt;ScrollTo&lt;/code&gt; après avoir affecté &lt;code&gt;Model&lt;/code&gt;. Depuis v0.440.4, cet appel(ou &lt;code&gt;SetBounds&lt;/code&gt;, ou &lt;code&gt;CheckFields&lt;/code&gt;) abonne aussi la grille au nouveau modèle :elle entend ses changements avant le prochain dessin et n&amp;rsquo;entend plus ceux de
 l&amp;rsquo;ancien ; jusqu&amp;rsquo;à v0.440.3, seul le dessin suivant le faisait. Depuis v0.440.3, écrire

@@ -966,7 +966,10 @@ Verdrängung oder eine Größenänderung beschädigt die ganze Ansicht.&lt;/li&g
 Auswahländerung die Zellen, deren Hervorhebung gewechselt hat. Seit
 toolkit v0.456.0 darf die Glyphentinte über die Zelle hinausreichen (eine
 Kursivneigung, der Haken eines &lt;code&gt;j&lt;/code&gt;), so weit wie der Rand von &lt;code&gt;TerminalView&lt;/code&gt;,und der Schaden umfasst diesen Rand. Seit v0.458.0 wird eine Zelle, die größer
-als das Widget ist, am Rand des Widgets abgeschnitten. Ein Host, der
+als das Widget ist, am Rand des Widgets abgeschnitten. Seit v0.459.0 zeichnet&lt;code&gt;Terminal.Draw&lt;/code&gt; nichts außerhalb von &lt;code&gt;Bounds()&lt;/code&gt;, auch wenn &lt;code&gt;Screen().Resize&lt;/code&gt;
+das Raster größer als den Kasten gemacht hat. Mit einem Painter, der kein&lt;code&gt;painter.Clipper&lt;/code&gt; ist, werden Hintergründe, Unter- und Durchstreichung am Rand
+abgeschnitten und eine Glyphe, die nicht ganz passt, weggelassen; Tinte, die
+über eine Glyphenbox hinausragt, kann &lt;code&gt;Bounds()&lt;/code&gt; weiterhin verlassen. Ein Host, der
 direkt in &lt;code&gt;Screen()&lt;/code&gt; schreibt oder &lt;code&gt;Palette&lt;/code&gt; ändert, muss selbst &lt;code&gt;MarkDirty()&lt;/code&gt;
 aufrufen.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt; beschädigt die sichtbaren Zellen, deren Wert sich
@@ -1001,6 +1004,23 @@ Umbenennen oder Anlegen), &lt;code&gt;Agenda&lt;/code&gt; und &lt;code&gt;Agenda
 die Quelle ändert). &lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt; und &lt;code&gt;ForgePane&lt;/code&gt; brauchten
 nichts, weil ihre Kinder über &lt;code&gt;Children()&lt;/code&gt; Szenenknoten sind. Die Regel für Ihre
 eigenen Komposita steht unter &lt;a href="#what-a-widget-must-do"&gt;Was ein Widget tun muss&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="paint-outside-bounds"&gt;Außerhalb der Grenzen zeichnen&lt;span class="hx:absolute hx:-mt-20" id="paint-outside-bounds"&gt;&lt;/span&gt;
+&lt;a href="#paint-outside-bounds" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Seit toolkit v0.460.0 kann ein Widget, das außerhalb seiner &lt;code&gt;Bounds()&lt;/code&gt; zeichnet,etwa ein Popup, die optionale Schnittstelle&lt;code&gt;toolkit.PaintBounder { PaintBounds() Rect }&lt;/code&gt; implementieren, in denselben
+Koordinaten wie &lt;code&gt;Bounds()&lt;/code&gt;. Die Szene liest sie in jedem Frame, sie darf also
+nichts allozieren. Die Meldungen dieses Widgets werden auf diesen Bereich statt
+auf &lt;code&gt;Bounds()&lt;/code&gt; beschnitten, und neu gezeichnet wird sowohl, was das Widget im
+letzten Frame gezeichnet hat, als auch, was es jetzt zeichnen darf: ein Popup,das sich schließt oder schrumpft, hinterlässt nichts.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Die &lt;code&gt;Bounds()&lt;/code&gt; gehören immer dazu: ein leeres Rechteck fügt nichts hinzu, eines,das sie nicht enthält, ergänzt sie. Koordinaten werden auf +-2^29 begrenzt.&lt;/li&gt;
+&lt;li&gt;Container, die ihre Kinder verschieben oder beschneiden (ein &lt;code&gt;ScrollView&lt;/code&gt;), tun
+das weiterhin.&lt;/li&gt;
+&lt;li&gt;Das Widget wird dort nicht deckend, und wohin Klicks gehen, ändert sich nicht.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;FileTree&lt;/code&gt; implementiert sie: Kontextmenü und Untermenüs werden auch außerhalb
+des Baums neu gezeichnet. Ein Composite, das einen &lt;code&gt;FileTree&lt;/code&gt; privat hält und&lt;a href="#composite-forwarding"&gt;dessen Meldungen weiterreicht&lt;/a&gt;, muss &lt;code&gt;PaintBounds&lt;/code&gt;
+selbst implementieren (&lt;code&gt;return tree.PaintBounds()&lt;/code&gt;, wenn beide dieselben
+Koordinaten verwenden), sonst wird der äußere Teil weiter auf das Composite
+beschnitten.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="assigning-a-public-field"&gt;Ein öffentliches Feld zuweisen&lt;span class="hx:absolute hx:-mt-20" id="assigning-a-public-field"&gt;&lt;/span&gt;
 &lt;a href="#assigning-a-public-field" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Seit toolkit v0.438.0 bemerkt die Szene die Zuweisung eines öffentlichen Felds von&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; oder &lt;code&gt;virtual.VirtualList&lt;/code&gt; und zeichnet im selben Frame neu,ohne &lt;code&gt;MarkDirty()&lt;/code&gt;-Aufruf:&lt;/p&gt;
 &lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
@@ -1094,7 +1114,7 @@ beschneidet dann auf &lt;code&gt;Bounds()&lt;/code&gt;, sofern der Painter Besch
 &lt;h2 data-hextra-search-id="known-limits"&gt;Bekannte Grenzen&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Alle sind in go-widgets/toolkit#672 erfasst.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Überlagerungen werden auf das Widget beschnitten.&lt;/strong&gt; Der Schaden eines
+&lt;li&gt;&lt;strong&gt;Überlagerungen werden auf das Widget beschnitten&lt;/strong&gt;, sofern es nicht&lt;a href="#paint-outside-bounds"&gt;&lt;code&gt;PaintBounder&lt;/code&gt;&lt;/a&gt; implementiert (ein allein verwendetes&lt;code&gt;ContextMenu&lt;/code&gt; tut das nicht). Der Schaden eines
 Widgets wird auf &lt;code&gt;Bounds()&lt;/code&gt; beschnitten; das Vervollständigungs-Popup des&lt;code&gt;CodeEditor&lt;/code&gt; wird daher nur neu gezeichnet, solange es im Editor bleibt. Ein
 Popup, das über den Cursor geklappt wird oder höher als der Editor ist, wird
 außerhalb der Grenzen nicht gemeldet.&lt;/li&gt;

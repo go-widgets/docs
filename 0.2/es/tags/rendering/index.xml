@@ -510,7 +510,11 @@ desplazamiento o un cambio de tamaño daña toda la vista, y un cambio de
 selección las celdas cuyo resaltado cambió. Desde
 toolkit v0.456.0 la tinta de un glifo puede sobresalir de su celda (una
 inclinación cursiva, el gancho de una &lt;code&gt;j&lt;/code&gt;), hasta el margen que admite&lt;code&gt;TerminalView&lt;/code&gt;, y el daño incluye ese margen. Desde v0.458.0 una celda mayor
-que el widget se corta en el borde del widget. Un host que escribe directamente en &lt;code&gt;Screen()&lt;/code&gt; o cambia&lt;code&gt;Palette&lt;/code&gt; debe llamar él mismo a &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
+que el widget se corta en el borde del widget. Desde v0.459.0 &lt;code&gt;Terminal.Draw&lt;/code&gt;
+no pinta nada fuera de &lt;code&gt;Bounds()&lt;/code&gt;, tampoco cuando &lt;code&gt;Screen().Resize&lt;/code&gt; ha hecho la
+cuadrícula más grande que la caja. Con un painter que no es un&lt;code&gt;painter.Clipper&lt;/code&gt;, los fondos, el subrayado y el tachado se cortan en el borde
+y un glifo que no cabe entero se omite; la tinta que sobresale de la caja de un
+glifo aún puede salir de &lt;code&gt;Bounds()&lt;/code&gt;. Un host que escribe directamente en &lt;code&gt;Screen()&lt;/code&gt; o cambia&lt;code&gt;Palette&lt;/code&gt; debe llamar él mismo a &lt;code&gt;MarkDirty()&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt; daña las celdas visibles cuyo valor cambió,dependientes incluidas, y toda la hoja si cambian más de 8. Un movimiento de la
 selección daña la celda antigua y la nueva y sus cabeceras, una pulsación en el
 editor la celda editada; un desplazamiento, un cambio de foco o un cambio de
@@ -540,6 +544,22 @@ de renombrar o crear), &lt;code&gt;Agenda&lt;/code&gt; y &lt;code&gt;AgendaSideb
 origen). &lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt; y &lt;code&gt;ForgePane&lt;/code&gt; no necesitaron nada, porque
 sus hijos son nodos de la escena mediante &lt;code&gt;Children()&lt;/code&gt;. La regla para sus propios
 compuestos es la de &lt;a href="#what-a-widget-must-do"&gt;Lo que debe hacer un widget&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="paint-outside-bounds"&gt;Pintar fuera de los límites&lt;span class="hx:absolute hx:-mt-20" id="paint-outside-bounds"&gt;&lt;/span&gt;
+&lt;a href="#paint-outside-bounds" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.460.0, un widget que pinta fuera de sus &lt;code&gt;Bounds()&lt;/code&gt;, como una
+ventana emergente, puede implementar la interfaz opcional&lt;code&gt;toolkit.PaintBounder { PaintBounds() Rect }&lt;/code&gt;, en las mismas coordenadas que&lt;code&gt;Bounds()&lt;/code&gt;. La escena la lee en cada fotograma, así que no debe asignar memoria.Recorta las notificaciones de ese widget a esa zona en lugar de a &lt;code&gt;Bounds()&lt;/code&gt;, y
+repinta tanto lo que el widget pintó en el fotograma anterior como lo que puede
+pintar ahora: una ventana que se cierra o encoge no deja restos.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Los &lt;code&gt;Bounds()&lt;/code&gt; siempre forman parte de lo repintado: un rectángulo vacío no
+añade nada, y uno que no los contiene se suma a ellos. Las coordenadas se
+limitan a +-2^29.&lt;/li&gt;
+&lt;li&gt;Los contenedores que desplazan o recortan a sus hijos (un &lt;code&gt;ScrollView&lt;/code&gt;) lo
+siguen haciendo.&lt;/li&gt;
+&lt;li&gt;No hace opaco al widget en esa zona ni cambia adónde van los clics.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;FileTree&lt;/code&gt; la implementa: su menú contextual y sus submenús se repintan también
+fuera del árbol. Un composite que guarda un &lt;code&gt;FileTree&lt;/code&gt; privado y&lt;a href="#composite-forwarding"&gt;reenvía sus notificaciones&lt;/a&gt; debe implementar&lt;code&gt;PaintBounds&lt;/code&gt; él mismo (&lt;code&gt;return tree.PaintBounds()&lt;/code&gt; cuando ambos usan las mismas
+coordenadas), o la parte exterior se sigue recortando al composite.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="assigning-a-public-field"&gt;Asignar un campo público&lt;span class="hx:absolute hx:-mt-20" id="assigning-a-public-field"&gt;&lt;/span&gt;
 &lt;a href="#assigning-a-public-field" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Desde toolkit v0.438.0, la escena detecta la asignación de un campo público de&lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; o &lt;code&gt;virtual.VirtualList&lt;/code&gt; y repinta en el mismo fotograma, sin
 llamar a &lt;code&gt;MarkDirty()&lt;/code&gt;:&lt;/p&gt;
@@ -628,7 +648,8 @@ píxeles.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="known-limits"&gt;Límites conocidos&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Todos se siguen en go-widgets/toolkit#672.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Las superposiciones se recortan al widget.&lt;/strong&gt; El daño local de un widget se
+&lt;li&gt;&lt;strong&gt;Las superposiciones se recortan al widget&lt;/strong&gt; salvo que implemente&lt;a href="#paint-outside-bounds"&gt;&lt;code&gt;PaintBounder&lt;/code&gt;&lt;/a&gt; (un &lt;code&gt;ContextMenu&lt;/code&gt; usado solo tampoco lo
+hace). El daño local de un widget se
 recorta a &lt;code&gt;Bounds()&lt;/code&gt;, así que la ventana de autocompletado de &lt;code&gt;CodeEditor&lt;/code&gt; solo
 se repinta mientras queda dentro del editor. Una ventana volteada sobre el
 cursor, o más alta que el editor, no se notifica fuera de los límites.&lt;/li&gt;

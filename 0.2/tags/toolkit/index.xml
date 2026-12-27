@@ -1015,8 +1015,9 @@ whole view, and a selection change the cells whose highlight flipped. Since
 toolkit v0.456.0 glyph ink may reach past its cell (an italic lean, the hook
 of a &lt;code&gt;j&lt;/code&gt;), as far as the margin &lt;code&gt;TerminalView&lt;/code&gt; allows, and the damage takes in
 that margin. Since v0.458.0 a cell larger than the widget is cut at the
-widget&amp;rsquo;s edge. A host that writes to &lt;code&gt;Screen()&lt;/code&gt;
-directly, or changes &lt;code&gt;Palette&lt;/code&gt;, must call &lt;code&gt;MarkDirty()&lt;/code&gt; itself.&lt;/li&gt;
+widget&amp;rsquo;s edge. Since v0.459.0 &lt;code&gt;Terminal.Draw&lt;/code&gt; paints nothing outside&lt;code&gt;Bounds()&lt;/code&gt;, also when &lt;code&gt;Screen().Resize&lt;/code&gt; made the grid larger than the box.With a painter that is not a &lt;code&gt;painter.Clipper&lt;/code&gt;, backgrounds, underline and
+strike are cut at the edge and a glyph that does not fit whole is dropped; ink
+leaning past a glyph box can still leave &lt;code&gt;Bounds()&lt;/code&gt;. A host that writes to&lt;code&gt;Screen()&lt;/code&gt; directly, or changes &lt;code&gt;Palette&lt;/code&gt;, must call &lt;code&gt;MarkDirty()&lt;/code&gt; itself.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;&lt;code&gt;Spreadsheet&lt;/code&gt;&lt;/strong&gt;: &lt;code&gt;SetCell&lt;/code&gt; damages the visible cells whose value changed,dependents included, and the whole sheet when more than 8 changed. A selection
 move damages the old and new cell and their headers, an editor keystroke the
 edited cell; a scroll, a focus change or a resize damages the whole sheet. The
@@ -1042,6 +1043,24 @@ child&amp;rsquo;s damage to the scene through &lt;code&gt;OffsetSink&lt;/code&gt
 column list), &lt;code&gt;FileTree&lt;/code&gt; (the rename or create editor), &lt;code&gt;Agenda&lt;/code&gt; and&lt;code&gt;AgendaSidebar&lt;/code&gt; (the inline editors), &lt;code&gt;Spreadsheet&lt;/code&gt; (the cell editor), &lt;code&gt;Table&lt;/code&gt;
 (the inline cell editor) and &lt;code&gt;MarkdownEditor&lt;/code&gt; (its &lt;code&gt;Source&lt;/code&gt; view, and the
 preview is damaged when the source changes). &lt;code&gt;Inspector&lt;/code&gt;, &lt;code&gt;DatabaseEditor&lt;/code&gt; and&lt;code&gt;ForgePane&lt;/code&gt; needed nothing, because their children are scene nodes through&lt;code&gt;Children()&lt;/code&gt;. The rule for your own composites is the one in&lt;a href="#what-a-widget-must-do"&gt;What a widget must do&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="paint-outside-bounds"&gt;Painting outside the bounds&lt;span class="hx:absolute hx:-mt-20" id="paint-outside-bounds"&gt;&lt;/span&gt;
+&lt;a href="#paint-outside-bounds" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Since toolkit v0.460.0 a widget that paints outside its &lt;code&gt;Bounds()&lt;/code&gt;, such as a
+popup, can implement the optional interface&lt;code&gt;toolkit.PaintBounder { PaintBounds() Rect }&lt;/code&gt;, in the same coordinates as&lt;code&gt;Bounds()&lt;/code&gt;. The scene reads it on every frame, so it must not allocate. It clips
+that widget&amp;rsquo;s reports to the area instead of &lt;code&gt;Bounds()&lt;/code&gt;, and repaints both what
+the widget painted last frame and what it may paint now, so a popup that closes
+or shrinks leaves nothing behind.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The &lt;code&gt;Bounds()&lt;/code&gt; are always part of what is repainted: an empty rectangle adds
+nothing, and one that does not contain them adds to them. Coordinates are
+clamped to +-2^29.&lt;/li&gt;
+&lt;li&gt;Containers that translate or clip their children (a &lt;code&gt;ScrollView&lt;/code&gt;) still do.&lt;/li&gt;
+&lt;li&gt;It does not make the widget opaque there, and it does not change where clicks
+go.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;FileTree&lt;/code&gt; implements it: its context menu and submenus are repainted also
+outside the tree. A composite that keeps a &lt;code&gt;FileTree&lt;/code&gt; private and&lt;a href="#composite-forwarding"&gt;forwards its reports&lt;/a&gt; must implement &lt;code&gt;PaintBounds&lt;/code&gt;
+itself (&lt;code&gt;return tree.PaintBounds()&lt;/code&gt; when both use the same coordinates), or
+the outside part is still clipped to the composite.&lt;/li&gt;
+&lt;/ul&gt;
 &lt;h2 data-hextra-search-id="assigning-a-public-field"&gt;Assigning a public field&lt;span class="hx:absolute hx:-mt-20" id="assigning-a-public-field"&gt;&lt;/span&gt;
 &lt;a href="#assigning-a-public-field" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Since toolkit v0.438.0, assigning a public field of &lt;code&gt;Entry&lt;/code&gt;, &lt;code&gt;ListBox&lt;/code&gt; or&lt;code&gt;virtual.VirtualList&lt;/code&gt; is seen by the scene and repainted in the same frame, with
 no &lt;code&gt;MarkDirty()&lt;/code&gt; call:&lt;/p&gt;
@@ -1125,9 +1144,10 @@ and &lt;code&gt;CellRect&lt;/code&gt; cover the same pixels.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="known-limits"&gt;Known limits&lt;span class="hx:absolute hx:-mt-20" id="known-limits"&gt;&lt;/span&gt;
 &lt;a href="#known-limits" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;All of these are tracked in go-widgets/toolkit#672.&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Overlays are clipped to the widget.&lt;/strong&gt; Widget-local damage is clipped to&lt;code&gt;Bounds()&lt;/code&gt;, so the &lt;code&gt;CodeEditor&lt;/code&gt; completion popup is repainted only while it
+&lt;li&gt;&lt;strong&gt;Overlays are clipped to the widget&lt;/strong&gt; unless it implements&lt;a href="#paint-outside-bounds"&gt;&lt;code&gt;PaintBounder&lt;/code&gt;&lt;/a&gt;. Widget-local damage is clipped to&lt;code&gt;Bounds()&lt;/code&gt;, so the &lt;code&gt;CodeEditor&lt;/code&gt; completion popup is repainted only while it
 stays inside the editor. A popup flipped above the caret, or taller than the
-editor, is not damaged outside the bounds.&lt;/li&gt;
+editor, is not damaged outside the bounds. A &lt;code&gt;ContextMenu&lt;/code&gt; used on its own
+does not implement it either.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Assigning &lt;code&gt;VirtualGrid.Model&lt;/code&gt; does not move the grid&amp;rsquo;s anchor.&lt;/strong&gt; The new
 model is repainted, but the grid keeps the anchored item of the old one, so
 the view can jump at the new model&amp;rsquo;s first change. Call &lt;code&gt;ScrollTo&lt;/code&gt; after
